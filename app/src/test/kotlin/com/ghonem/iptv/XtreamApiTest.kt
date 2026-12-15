@@ -163,4 +163,85 @@ class XtreamApiTest {
             panel.shutdown()
         }
     }
+
+    @Test
+    fun providerLinkWithTypeAndOutputIsSentVerbatim() {
+        val panel = MockWebServer()
+        panel.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val url = request.requestUrl!!
+                val body = if (url.queryParameter("type") == "m3u_plus" && url.queryParameter("output") == "ts") {
+                    "#EXTM3U\n#EXTINF:-1 group-title=\"عام\",قناة\nhttp://stream.example/1.ts\n"
+                } else {
+                    "not a playlist"
+                }
+                return MockResponse().setResponseCode(200).setBody(body)
+            }
+        }
+        panel.start()
+        try {
+            val link = panel.url("/get.php?username=mohamedghonem&password=secret&type=m3u_plus&output=ts").toString()
+            val client = XtreamApi(OkHttpClient())
+            val text = client.fetchPlaylistUrl(link)
+            val catalog = XtreamApi.parsePlaylist(text)
+            assertEquals(1, catalog.live.size)
+            val sent = panel.takeRequest().requestUrl!!
+            assertEquals("m3u_plus", sent.queryParameter("type"))
+            assertEquals("ts", sent.queryParameter("output"))
+            assertEquals("mohamedghonem", sent.queryParameter("username"))
+        } finally {
+            panel.shutdown()
+        }
+    }
+
+    @Test
+    fun largePlaylistParsesQuickly() {
+        val builder = StringBuilder("#EXTM3U\n")
+        for (i in 1..5000) {
+            builder.append("#EXTINF:-1 tvg-logo=\"http://img/").append(i)
+                .append(".png\" group-title=\"جروب ").append(i % 20).append("\",قناة رقم ")
+                .append(i).append("\n")
+            builder.append("http://stream.example/live/").append(i).append(".ts\n")
+        }
+        for (i in 1..1000) {
+            builder.append("#EXTINF:-1 group-title=\"أفلام\",فيلم ").append(i).append("\n")
+            builder.append("http://stream.example/movie/").append(i).append(".mp4\n")
+        }
+        val text = builder.toString()
+        val started = System.currentTimeMillis()
+        val catalog = XtreamApi.parsePlaylist(text)
+        val elapsed = System.currentTimeMillis() - started
+        println("parsed 6000 entries in " + elapsed + " ms")
+        assertEquals(5000, catalog.live.size)
+        assertEquals(1000, catalog.movies.size)
+        assertEquals(20, catalog.liveCategories.size)
+        assertTrue("parse took too long: " + elapsed + " ms", elapsed < 3000)
+    }
+
+    @Test
+    fun aPanelThatRejectsOneUserAgentStillWorks() {
+        val panel = MockWebServer()
+        panel.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val agent = request.getHeader("User-Agent") ?: ""
+                return if (agent.contains("VLC")) {
+                    MockResponse().setResponseCode(404).setBody("Not Found")
+                } else {
+                    MockResponse().setResponseCode(200)
+                        .setBody("""{"user_info":{"auth":1,"status":"Active","exp_date":"1767225600"}}""")
+                }
+            }
+        }
+        panel.start()
+        try {
+            val client = XtreamApi(OkHttpClient())
+            val session = client.connect(panel.url("/").toString(), "user1", "pass1")
+            assertEquals("player_api.php", session.apiPath)
+            val success = session.attempts.first { it.status == 200 }
+            assertEquals("متصفح", success.agent)
+            assertTrue(session.attempts.any { it.agent == "VLC" && it.status == 404 })
+        } finally {
+            panel.shutdown()
+        }
+    }
 }

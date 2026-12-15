@@ -9,10 +9,27 @@ import java.io.IOException
 
 open class XtreamException(message: String) : Exception(message)
 
+data class UserAgent(val label: String, val value: String)
+
+/**
+ * The identity we present to the panel. Some IPTV panels answer 404 to clients they
+ * do not recognise, so this is the first thing to change if a working link fails here.
+ */
+object UserAgents {
+    const val PLAYER_VALUE = "VLC/3.0.20 LibVLC/3.0.20"
+    val PLAYER = UserAgent("VLC", PLAYER_VALUE)
+    val BROWSER = UserAgent(
+        "متصفح",
+        "Mozilla/5.0 (Linux; Android 13; SM-A536B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+    )
+    val ALL = listOf(PLAYER, BROWSER)
+    const val DEFAULT = PLAYER_VALUE
+}
+
 /** Wrong username or password: trying another link will not help. */
 class CredentialException(message: String) : XtreamException(message)
 
-data class Attempt(val path: String, val status: Int?, val note: String, val url: String)
+data class Attempt(val path: String, val status: Int?, val note: String, val url: String, val agent: String = "")
 
 /**
  * What we ended up talking to on one server.
@@ -67,10 +84,10 @@ class XtreamApi(private val client: OkHttpClient) {
     }
 
     /** Returns (httpCode, body); httpCode -1 means we could not reach the host at all. */
-    private fun getRaw(url: String): Pair<Int, String> {
+    private fun getRaw(url: String, agent: UserAgent = UserAgents.PLAYER): Pair<Int, String> {
         val request = Request.Builder()
             .url(url)
-            .header("User-Agent", "GhonemIPTV/1.0")
+            .header("User-Agent", agent.value)
             .build()
         return try {
             client.newCall(request).execute().use { response ->
@@ -84,7 +101,7 @@ class XtreamApi(private val client: OkHttpClient) {
     private fun fetch(baseUrl: String, params: Map<String, String>): String {
         val request = Request.Builder()
             .url(endpoint(baseUrl, params))
-            .header("User-Agent", "GhonemIPTV/1.0")
+            .header("User-Agent", UserAgents.DEFAULT)
             .build()
         try {
             client.newCall(request).execute().use { response ->
@@ -143,66 +160,81 @@ class XtreamApi(private val client: OkHttpClient) {
         val attempts = ArrayList<Attempt>()
 
         for (path in API_PATHS) {
-            val requestUrl = panelUrl(base, path, user, pass)
-            val (code, body) = getRaw(requestUrl)
-            if (code == -1) {
-                attempts.add(Attempt(path, null, "مفيش اتصال", requestUrl))
-                continue
-            }
-            if (code == 404) {
-                attempts.add(Attempt(path, 404, "مش موجود", requestUrl))
-                continue
-            }
-            if (code != 200) {
-                attempts.add(Attempt(path, code, "خطأ", requestUrl))
-                continue
-            }
-            val json = try {
-                JSONObject(body)
-            } catch (e: Exception) {
-                null
-            }
-            if (json == null) {
-                attempts.add(Attempt(path, code, "رد مش JSON", requestUrl))
-                continue
-            }
-            val info = json.optJSONObject("user_info")
-            val auth = info?.optInt("auth", 0) ?: 0
-            if (auth == 1) {
-                attempts.add(Attempt(path, 200, "تمام", requestUrl))
-                apiPath = path
-                return PanelSession(base, path, false, AuthResult(info?.text("status"), info?.text("exp_date")), attempts)
-            }
-            attempts.add(Attempt(path, 200, "بيانات غلط", requestUrl))
-            throw CredentialException((info?.text("message") ?: "اسم المستخدم أو كلمة المرور غلط") + "\nالرابط: " + requestUrl)
+            val url = panelUrl(base, path, user, pass)
+            val found = tryApiPath(base, path, url, attempts)
+            if (found != null) return found
         }
 
         val playlistUrl = panelUrl(base, "get.php", user, pass)
-        val (playlistCode, playlistBody) = getRaw(playlistUrl)
-        if (playlistCode == 200 && playlistBody.contains("#EXTM3U")) {
-            attempts.add(Attempt("get.php", 200, "قائمة M3U", playlistUrl))
-            return PanelSession(base, null, true, null, attempts)
+        for (agent in UserAgents.ALL) {
+            val (code, body) = getRaw(playlistUrl, agent)
+            if (code == 200 && body.contains("#EXTM3U")) {
+                attempts.add(Attempt("get.php", 200, "قائمة M3U", playlistUrl, agent.label))
+                return PanelSession(base, null, true, null, attempts, playlistUrl)
+            }
+            attempts.add(Attempt("get.php", code.takeIf { it > 0 }, noteFor(code), playlistUrl, agent.label))
+            if (code != 404) break
         }
-        attempts.add(
-            Attempt(
-                "get.php",
-                if (playlistCode == -1) null else playlistCode,
-                if (playlistCode == 200) "رد مش قائمة" else "مش متاح",
-                playlistUrl
-            )
-        )
-        val lines = attempts.joinToString("\n") { it.path + " → " + (it.status?.toString() ?: "مفيش اتصال") }
+
+        val lines = attempts.joinToString("\n") {
+            it.path + " → " + (it.status?.toString() ?: "مفيش اتصال") + " (" + it.agent + ")"
+        }
         val firstUrl = attempts.firstOrNull()?.url ?: playlistUrl
         throw XtreamException("مفيش مسار بيرد\n" + lines + "\nالرابط: " + firstUrl)
     }
 
+    /**
+     * One API path, tried with each identity. A 404 means "try the next identity",
+     * anything else means this path is not the API and we move on.
+     */
+    private fun tryApiPath(base: String, path: String, url: String, attempts: MutableList<Attempt>): PanelSession? {
+        for (agent in UserAgents.ALL) {
+            val (code, body) = getRaw(url, agent)
+            if (code == 200) {
+                val json = try {
+                    JSONObject(body)
+                } catch (e: Exception) {
+                    null
+                }
+                if (json == null) {
+                    attempts.add(Attempt(path, 200, "رد مش JSON", url, agent.label))
+                    return null
+                }
+                val info = json.optJSONObject("user_info")
+                val auth = info?.optInt("auth", 0) ?: 0
+                if (auth == 1) {
+                    attempts.add(Attempt(path, 200, "تمام", url, agent.label))
+                    apiPath = path
+                    return PanelSession(base, path, false, AuthResult(info?.text("status"), info?.text("exp_date")), attempts)
+                }
+                attempts.add(Attempt(path, 200, "بيانات غلط", url, agent.label))
+                throw CredentialException((info?.text("message") ?: "اسم المستخدم أو كلمة المرور غلط") + "\nالرابط: " + url)
+            }
+            attempts.add(Attempt(path, code.takeIf { it > 0 }, noteFor(code), url, agent.label))
+            if (code != 404) return null
+        }
+        return null
+    }
+
+    private fun noteFor(code: Int): String = when (code) {
+        -1 -> "مفيش اتصال"
+        404 -> "مش موجود"
+        else -> "خطأ"
+    }
+
     /** Reads a playlist from a link the operator pasted, exactly as given. */
     fun fetchPlaylistUrl(link: String): String {
-        val (code, body) = getRaw(link.trim())
-        if (code == -1) throw XtreamException("مش قادر أوصل للرابط ده")
-        if (code != 200) throw XtreamException("الرابط رد بخطأ HTTP " + code)
-        if (!body.contains("#EXTM3U")) throw XtreamException("الرد مش قائمة M3U (مفيش #EXTM3U)")
-        return body
+        var lastCode = -1
+        for (agent in UserAgents.ALL) {
+            val (code, body) = getRaw(link.trim(), agent)
+            lastCode = code
+            if (code == 200 && body.contains("#EXTM3U")) return body
+            if (code != 404) break
+        }
+        if (lastCode == -1) throw XtreamException("مش قادر أوصل للرابط ده")
+        if (lastCode == 404) throw XtreamException("الرابط رد 404 (مش موجود) بالاتنين: VLC والمتصفح")
+        if (lastCode != 200) throw XtreamException("الرابط رد بخطأ HTTP " + lastCode)
+        throw XtreamException("الرد مش قائمة M3U (مفيش #EXTM3U)")
     }
 
     fun fetchPlaylist(baseUrl: String, user: String, pass: String): String {

@@ -97,14 +97,14 @@ fun LoginScreen(state: AppState) {
             OutlinedTextField(
                 value = link,
                 onValueChange = { link = it },
-                label = { Text("رابط الاشتراك (اختياري)") },
+                label = { Text("رابط الاشتراك (اختياري - للتجربة)") },
                 placeholder = { Text("الصق رابط M3U أو رابط السيرفر") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                "سيبها فاضية عشان تستخدم الروابط المحفوظة جوه التطبيق.",
+                "الخانة دي مؤقتة للتجربة وهتتشال في النسخة النهائية. سيبها فاضية عشان تستخدم الروابط المحفوظة.",
                 color = TextDim,
                 fontSize = 11.sp,
                 textAlign = TextAlign.Center

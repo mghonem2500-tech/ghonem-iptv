@@ -141,7 +141,7 @@ class AppState(context: Context) {
             try {
                 if (XtreamApi.isPlaylistLink(link)) {
                     val text = withContext(Dispatchers.IO) { api.fetchPlaylistUrl(link) }
-                    val catalog = XtreamApi.parsePlaylist(text)
+                    val catalog = withContext(Dispatchers.Default) { XtreamApi.parsePlaylist(text) }
                     customLink = link
                     customActive = true
                     session = PanelSession(
@@ -265,7 +265,7 @@ class AppState(context: Context) {
                         if (link != null) api.fetchPlaylistUrl(link)
                         else api.fetchPlaylist(current.baseUrl, username, password)
                     }
-                    val catalog = XtreamApi.parsePlaylist(text)
+                    val catalog = withContext(Dispatchers.Default) { XtreamApi.parsePlaylist(text) }
                     liveCats = catalog.liveCategories
                     live = catalog.live
                     vodCats = catalog.vodCategories
