@@ -1,8 +1,24 @@
+import java.io.File
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
+val signingPropsFile = localProps.getProperty("signing.properties")?.let { File(it) }
+val signingProps = Properties().apply {
+    if (signingPropsFile != null && signingPropsFile.exists()) {
+        signingPropsFile.inputStream().use { load(it) }
+    }
+}
+val hasReleaseKey = signingPropsFile != null && signingPropsFile.exists()
 
 android {
     namespace = "com.ghonem.iptv"
@@ -12,14 +28,40 @@ android {
         applicationId = "com.ghonem.iptv"
         minSdk = 23
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.0.5"
+        versionCode = 6
+        versionName = "1.0.6"
         resourceConfigurations += listOf("ar", "en")
+    }
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                storeFile = File(signingProps.getProperty("storeFile"))
+                storePassword = signingProps.getProperty("storePassword")
+                keyAlias = signingProps.getProperty("keyAlias")
+                keyPassword = signingProps.getProperty("keyPassword")
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (hasReleaseKey) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+        debug {
+            // The variant we can actually build on this machine: no minification,
+            // but signed with the permanent release key and not debuggable, so what
+            // we ship behaves exactly like a release build.
+            isDebuggable = false
+            if (hasReleaseKey) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
