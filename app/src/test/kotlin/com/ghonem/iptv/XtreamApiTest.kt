@@ -1,0 +1,135 @@
+package com.ghonem.iptv
+
+import com.ghonem.iptv.data.XtreamApi
+import com.ghonem.iptv.data.XtreamException
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+class XtreamApiTest {
+
+    private lateinit var server: MockWebServer
+    private lateinit var api: XtreamApi
+
+    @Before
+    fun setUp() {
+        server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val url = request.requestUrl!!
+                assertEquals("/player_api.php", url.encodedPath)
+                val user = url.queryParameter("username")
+                val action = url.queryParameter("action")
+                val body = when {
+                    user == "blocked" -> """{"user_info":{"auth":0,"message":"الحساب موقوف"}}"""
+                    action == null -> """{"user_info":{"auth":1,"status":"Active","exp_date":"1767225600"}}"""
+                    action == "get_live_categories" -> """[{"category_id":"1","category_name":"قنوات عربية"},{"category_id":"2","category_name":"رياضة"}]"""
+                    action == "get_live_streams" -> """[{"stream_id":101,"name":"MBC 1","stream_icon":"http://img/1.png","category_id":"1","epg_channel_id":"mbc1"}]"""
+                    action == "get_vod_streams" -> """[{"stream_id":201,"name":"فيلم","rating":"7.5","container_extension":"mkv","category_id":"10"}]"""
+                    action == "get_series" -> """[{"series_id":301,"name":"مسلسل","cover":"http://img/c.png","rating":"8.1","category_id":"20"}]"""
+                    action == "get_series_info" -> """{"episodes":{"2":[{"id":"9002","episode_num":1,"title":"عودة","container_extension":"mp4"}],"1":[{"id":"9001","episode_num":1,"title":"بداية","container_extension":"mp4"}]}}"""
+                    else -> "[]"
+                }
+                return MockResponse().setResponseCode(200).setBody(body)
+            }
+        }
+        server.start()
+        api = XtreamApi(OkHttpClient())
+    }
+
+    @After
+    fun tearDown() {
+        server.shutdown()
+    }
+
+    private fun base(): String = server.url("/").toString()
+
+    @Test
+    fun loginSendsCredentialsAndReadsStatus() {
+        val result = api.login(base(), "user1", "pass1")
+        assertEquals("Active", result.status)
+        assertEquals("1767225600", result.expires)
+        val request = server.takeRequest()
+        assertEquals("user1", request.requestUrl!!.queryParameter("username"))
+        assertEquals("pass1", request.requestUrl!!.queryParameter("password"))
+    }
+
+    @Test
+    fun rejectedLoginRaisesWithServerMessage() {
+        try {
+            api.login(base(), "blocked", "pass1")
+            throw AssertionError("expected XtreamException")
+        } catch (e: XtreamException) {
+            assertTrue(e.message!!.contains("موقوف"))
+        }
+    }
+
+    @Test
+    fun categoriesAndStreamsParse() {
+        val categories = api.liveCategories(base(), "user1", "pass1")
+        assertEquals(2, categories.size)
+        assertEquals("قنوات عربية", categories[0].name)
+
+        val channels = api.liveStreams(base(), "user1", "pass1")
+        assertEquals(1, channels.size)
+        assertEquals(101, channels[0].id)
+        assertEquals("mbc1", channels[0].epgId)
+
+        val movies = api.vodStreams(base(), "user1", "pass1")
+        assertEquals("mkv", movies[0].ext)
+
+        val shows = api.seriesList(base(), "user1", "pass1")
+        assertEquals(301, shows[0].id)
+    }
+
+    @Test
+    fun episodesComeBackSortedAcrossSeasons() {
+        val episodes = api.seriesEpisodes(base(), "user1", "pass1", 301)
+        assertEquals(2, episodes.size)
+        assertEquals(1, episodes[0].season)
+        assertEquals(2, episodes[1].season)
+        assertEquals("9001", episodes[0].id)
+    }
+
+    @Test
+    fun requestUrlIsSentExactlyAsConfigured() {
+        api.connect(base(), "user1", "pass1")
+        val request = server.takeRequest()
+        val expected = server.url("/player_api.php?username=user1&password=pass1").toString()
+        assertEquals(expected, request.requestUrl.toString())
+    }
+
+    @Test
+    fun fallsBackToPanelApiWhenPlayerApiIs404() {
+        val fallback = MockWebServer()
+        fallback.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.requestUrl!!.encodedPath
+                return when (path) {
+                    "/player_api.php" -> MockResponse().setResponseCode(404).setBody("Not Found")
+                    "/panel_api.php" -> MockResponse().setResponseCode(200)
+                        .setBody("""{"user_info":{"auth":1,"status":"Active","exp_date":"1767225600"}}""")
+                    else -> MockResponse().setResponseCode(404)
+                }
+            }
+        }
+        fallback.start()
+        try {
+            val session = api.connect(fallback.url("/").toString(), "user1", "pass1")
+            assertEquals("panel_api.php", session.apiPath)
+            assertEquals(false, session.m3u)
+            assertEquals("Active", session.auth!!.status)
+            assertEquals("player_api.php", session.attempts[0].path)
+            assertEquals(404, session.attempts[0].status)
+        } finally {
+            fallback.shutdown()
+        }
+    }
+}

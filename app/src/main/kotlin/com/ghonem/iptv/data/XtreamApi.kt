@@ -1,0 +1,386 @@
+package com.ghonem.iptv.data
+
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
+
+open class XtreamException(message: String) : Exception(message)
+
+/** Wrong username or password: trying another link will not help. */
+class CredentialException(message: String) : XtreamException(message)
+
+data class Attempt(val path: String, val status: Int?, val note: String, val url: String)
+
+/**
+ * What we ended up talking to on one server.
+ * apiPath is null when the panel only exposes an M3U playlist.
+ */
+data class PanelSession(
+    val baseUrl: String,
+    val apiPath: String?,
+    val m3u: Boolean,
+    val auth: AuthResult?,
+    val attempts: List<Attempt>
+) {
+    fun summary(): String = attempts.joinToString(" • ") { it.path + ":" + (it.status?.toString() ?: "x") }
+}
+
+data class M3uCatalog(
+    val liveCategories: List<Category>,
+    val live: List<LiveChannel>,
+    val vodCategories: List<Category>,
+    val movies: List<VodItem>
+)
+
+/**
+ * Xtream Codes client with path discovery. Panels of this family put the API at
+ * player_api.php, sometimes at panel_api.php, and some expose only get.php as an
+ * M3U playlist. connect() finds out which one answers and remembers it.
+ */
+class XtreamApi(private val client: OkHttpClient) {
+
+    var apiPath: String = "player_api.php"
+
+    private fun endpoint(baseUrl: String, params: Map<String, String>): String {
+        val base = baseUrl.trim().trimEnd('/')
+        val url = base.toHttpUrlOrNull() ?: throw XtreamException("عنوان السيرفر غير صحيح")
+        val builder = url.newBuilder().addPathSegment(apiPath)
+        for ((key, value) in params) builder.addQueryParameter(key, value)
+        return builder.build().toString()
+    }
+
+    private fun panelUrl(baseUrl: String, path: String, user: String, pass: String): String {
+        val base = baseUrl.trim().trimEnd('/')
+        val url = base.toHttpUrlOrNull() ?: throw XtreamException("عنوان السيرفر غير صحيح")
+        val builder = url.newBuilder().addPathSegment(path)
+        builder.addQueryParameter("username", user)
+        builder.addQueryParameter("password", pass)
+        if (path == "get.php") {
+            builder.addQueryParameter("type", "m3u_plus")
+            builder.addQueryParameter("output", "ts")
+        }
+        return builder.build().toString()
+    }
+
+    /** Returns (httpCode, body); httpCode -1 means we could not reach the host at all. */
+    private fun getRaw(url: String): Pair<Int, String> {
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", "GhonemIPTV/1.0")
+            .build()
+        return try {
+            client.newCall(request).execute().use { response ->
+                Pair(response.code, response.body?.string() ?: "")
+            }
+        } catch (e: IOException) {
+            Pair(-1, e.javaClass.simpleName)
+        }
+    }
+
+    private fun fetch(baseUrl: String, params: Map<String, String>): String {
+        val request = Request.Builder()
+            .url(endpoint(baseUrl, params))
+            .header("User-Agent", "GhonemIPTV/1.0")
+            .build()
+        try {
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string()
+                if (!response.isSuccessful) throw XtreamException("السيرفر رد بخطأ HTTP " + response.code)
+                if (body.isNullOrBlank()) throw XtreamException("السيرفر رد فاضي")
+                return body
+            }
+        } catch (e: XtreamException) {
+            throw e
+        } catch (e: java.net.SocketTimeoutException) {
+            throw XtreamException("السيرفر مش بيرد (انتهت مهلة الاتصال)")
+        } catch (e: java.net.ConnectException) {
+            throw XtreamException("الاتصال مرفوض (البورت مقفول أو السيرفر واقف)")
+        } catch (e: java.net.UnknownHostException) {
+            throw XtreamException("اسم السيرفر مش معروف (مشكلة في DNS)")
+        } catch (e: java.net.NoRouteToHostException) {
+            throw XtreamException("مفيش طريق للسيرفر (الشبكة بتحجبه)")
+        } catch (e: javax.net.ssl.SSLException) {
+            throw XtreamException("مشكلة في شهادة الأمان")
+        } catch (e: IOException) {
+            throw XtreamException("مشكلة في الشبكة (" + e.javaClass.simpleName + ")")
+        }
+    }
+
+    private fun credentials(user: String, pass: String): MutableMap<String, String> {
+        val params = mutableMapOf<String, String>()
+        params["username"] = user
+        params["password"] = pass
+        return params
+    }
+
+    private fun jsonObject(text: String): JSONObject = try {
+        JSONObject(text)
+    } catch (e: Exception) {
+        throw XtreamException("رد غير مفهوم من السيرفر")
+    }
+
+    private fun jsonArray(text: String): JSONArray = try {
+        JSONArray(text)
+    } catch (e: Exception) {
+        throw XtreamException("رد غير مفهوم من السيرفر")
+    }
+
+    private fun JSONObject.text(key: String): String? {
+        val value = optString(key, "")
+        return if (value.isBlank() || value == "null") null else value
+    }
+
+    /**
+     * Finds the working API path on this server, then falls back to the M3U playlist.
+     * The attempts list is kept so the app can tell the user exactly what each path answered.
+     */
+    fun connect(baseUrl: String, user: String, pass: String): PanelSession {
+        val base = baseUrl.trim().trimEnd('/')
+        val attempts = ArrayList<Attempt>()
+
+        for (path in API_PATHS) {
+            val requestUrl = panelUrl(base, path, user, pass)
+            val (code, body) = getRaw(requestUrl)
+            if (code == -1) {
+                attempts.add(Attempt(path, null, "مفيش اتصال", requestUrl))
+                continue
+            }
+            if (code == 404) {
+                attempts.add(Attempt(path, 404, "مش موجود", requestUrl))
+                continue
+            }
+            if (code != 200) {
+                attempts.add(Attempt(path, code, "خطأ", requestUrl))
+                continue
+            }
+            val json = try {
+                JSONObject(body)
+            } catch (e: Exception) {
+                null
+            }
+            if (json == null) {
+                attempts.add(Attempt(path, code, "رد مش JSON", requestUrl))
+                continue
+            }
+            val info = json.optJSONObject("user_info")
+            val auth = info?.optInt("auth", 0) ?: 0
+            if (auth == 1) {
+                attempts.add(Attempt(path, 200, "تمام", requestUrl))
+                apiPath = path
+                return PanelSession(base, path, false, AuthResult(info?.text("status"), info?.text("exp_date")), attempts)
+            }
+            attempts.add(Attempt(path, 200, "بيانات غلط", requestUrl))
+            throw CredentialException((info?.text("message") ?: "اسم المستخدم أو كلمة المرور غلط") + "\nالرابط: " + requestUrl)
+        }
+
+        val playlistUrl = panelUrl(base, "get.php", user, pass)
+        val (playlistCode, playlistBody) = getRaw(playlistUrl)
+        if (playlistCode == 200 && playlistBody.contains("#EXTM3U")) {
+            attempts.add(Attempt("get.php", 200, "قائمة M3U", playlistUrl))
+            return PanelSession(base, null, true, null, attempts)
+        }
+        attempts.add(
+            Attempt(
+                "get.php",
+                if (playlistCode == -1) null else playlistCode,
+                if (playlistCode == 200) "رد مش قائمة" else "مش متاح",
+                playlistUrl
+            )
+        )
+        val lines = attempts.joinToString("\n") { it.path + " → " + (it.status?.toString() ?: "مفيش اتصال") }
+        val firstUrl = attempts.firstOrNull()?.url ?: playlistUrl
+        throw XtreamException("مفيش مسار بيرد\n" + lines + "\nالرابط: " + firstUrl)
+    }
+
+    fun fetchPlaylist(baseUrl: String, user: String, pass: String): String {
+        val (code, body) = getRaw(panelUrl(baseUrl.trim().trimEnd('/'), "get.php", user, pass))
+        if (code != 200) throw XtreamException("قائمة M3U مش متاحة (" + code + ")")
+        if (!body.contains("#EXTM3U")) throw XtreamException("الرد مش قائمة M3U")
+        return body
+    }
+
+    fun login(baseUrl: String, user: String, pass: String): AuthResult {
+        val json = jsonObject(fetch(baseUrl, credentials(user, pass)))
+        val info = json.optJSONObject("user_info")
+        val auth = info?.optInt("auth", 0) ?: 0
+        if (auth != 1) {
+            throw CredentialException(info?.text("message") ?: "اسم المستخدم أو كلمة المرور غلط")
+        }
+        return AuthResult(info?.text("status"), info?.text("exp_date"))
+    }
+
+    fun liveCategories(baseUrl: String, user: String, pass: String): List<Category> =
+        categories(baseUrl, user, pass, "get_live_categories")
+
+    fun vodCategories(baseUrl: String, user: String, pass: String): List<Category> =
+        categories(baseUrl, user, pass, "get_vod_categories")
+
+    fun seriesCategories(baseUrl: String, user: String, pass: String): List<Category> =
+        categories(baseUrl, user, pass, "get_series_categories")
+
+    private fun categories(baseUrl: String, user: String, pass: String, action: String): List<Category> {
+        val params = credentials(user, pass)
+        params["action"] = action
+        val array = jsonArray(fetch(baseUrl, params))
+        val result = ArrayList<Category>(array.length())
+        for (i in 0 until array.length()) {
+            val item = array.optJSONObject(i) ?: continue
+            val id = item.text("category_id") ?: continue
+            result.add(Category(id, item.text("category_name") ?: id))
+        }
+        return result
+    }
+
+    fun liveStreams(baseUrl: String, user: String, pass: String): List<LiveChannel> {
+        val params = credentials(user, pass)
+        params["action"] = "get_live_streams"
+        val array = jsonArray(fetch(baseUrl, params))
+        val result = ArrayList<LiveChannel>(array.length())
+        for (i in 0 until array.length()) {
+            val item = array.optJSONObject(i) ?: continue
+            val id = item.optInt("stream_id", 0)
+            if (id == 0) continue
+            result.add(
+                LiveChannel(
+                    id = id,
+                    name = item.text("name") ?: "قناة " + id,
+                    icon = item.text("stream_icon"),
+                    categoryId = item.text("category_id"),
+                    epgId = item.text("epg_channel_id")
+                )
+            )
+        }
+        return result
+    }
+
+    fun vodStreams(baseUrl: String, user: String, pass: String): List<VodItem> {
+        val params = credentials(user, pass)
+        params["action"] = "get_vod_streams"
+        val array = jsonArray(fetch(baseUrl, params))
+        val result = ArrayList<VodItem>(array.length())
+        for (i in 0 until array.length()) {
+            val item = array.optJSONObject(i) ?: continue
+            val id = item.optInt("stream_id", 0)
+            if (id == 0) continue
+            result.add(
+                VodItem(
+                    id = id,
+                    name = item.text("name") ?: "فيلم " + id,
+                    icon = item.text("stream_icon"),
+                    rating = item.text("rating"),
+                    ext = item.text("container_extension") ?: "mp4",
+                    categoryId = item.text("category_id")
+                )
+            )
+        }
+        return result
+    }
+
+    fun seriesList(baseUrl: String, user: String, pass: String): List<SeriesItem> {
+        val params = credentials(user, pass)
+        params["action"] = "get_series"
+        val array = jsonArray(fetch(baseUrl, params))
+        val result = ArrayList<SeriesItem>(array.length())
+        for (i in 0 until array.length()) {
+            val item = array.optJSONObject(i) ?: continue
+            val id = item.optInt("series_id", 0)
+            if (id == 0) continue
+            result.add(
+                SeriesItem(
+                    id = id,
+                    name = item.text("name") ?: "مسلسل " + id,
+                    cover = item.text("cover"),
+                    rating = item.text("rating"),
+                    categoryId = item.text("category_id")
+                )
+            )
+        }
+        return result
+    }
+
+    fun seriesEpisodes(baseUrl: String, user: String, pass: String, seriesId: Int): List<Episode> {
+        val params = credentials(user, pass)
+        params["action"] = "get_series_info"
+        params["series_id"] = seriesId.toString()
+        val json = jsonObject(fetch(baseUrl, params))
+        val episodes = json.optJSONObject("episodes") ?: return emptyList()
+        val result = ArrayList<Episode>()
+        val seasons = episodes.keys()
+        while (seasons.hasNext()) {
+            val seasonKey = seasons.next()
+            val seasonNumber = seasonKey.toIntOrNull() ?: 1
+            val array = episodes.optJSONArray(seasonKey) ?: continue
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val id = item.text("id") ?: continue
+                val number = item.text("episode_num")?.toIntOrNull() ?: (i + 1)
+                result.add(
+                    Episode(
+                        id = id,
+                        title = item.text("title") ?: "حلقة " + number,
+                        season = seasonNumber,
+                        number = number,
+                        ext = item.text("container_extension") ?: "mp4",
+                        icon = item.text("movie_image")
+                    )
+                )
+            }
+        }
+        result.sortWith(compareBy({ it.season }, { it.number }))
+        return result
+    }
+
+    companion object {
+        private val API_PATHS = listOf("player_api.php", "panel_api.php")
+        private val MOVIE_EXTENSIONS = listOf(".mp4", ".mkv", ".avi", ".mov", ".m4v", ".wmv", ".flv")
+        private val ATTRIBUTE = Regex("([a-zA-Z0-9-]+)=\"([^\"]*)\"")
+
+        /** Turns an M3U playlist into the same shapes the Xtream path produces. */
+        fun parsePlaylist(text: String): M3uCatalog {
+            val liveCategories = LinkedHashMap<String, Category>()
+            val vodCategories = LinkedHashMap<String, Category>()
+            val live = ArrayList<LiveChannel>()
+            val movies = ArrayList<VodItem>()
+            var pendingInfo: String? = null
+            var index = 0
+            for (rawLine in text.lineSequence()) {
+                val line = rawLine.trim()
+                if (line.isEmpty()) continue
+                if (line.startsWith("#EXTINF")) {
+                    pendingInfo = line
+                    continue
+                }
+                if (line.startsWith("#")) continue
+                val info = pendingInfo ?: continue
+                pendingInfo = null
+                val attributes = HashMap<String, String>()
+                for (match in ATTRIBUTE.findAll(info)) {
+                    attributes[match.groupValues[1].lowercase()] = match.groupValues[2]
+                }
+                val name = info.substringAfterLast(",").trim().ifBlank {
+                    attributes["tvg-name"] ?: "بدون اسم"
+                }
+                val group = attributes["group-title"]?.takeIf { it.isNotBlank() } ?: "عام"
+                val logo = attributes["tvg-logo"]?.takeIf { it.isNotBlank() }
+                val url = line
+                index += 1
+                val path = url.substringBefore("?").lowercase()
+                val isMovie = path.contains("/movie/") || MOVIE_EXTENSIONS.any { path.endsWith(it) }
+                if (isMovie) {
+                    val categoryId = "v:" + group
+                    vodCategories.getOrPut(categoryId) { Category(categoryId, group) }
+                    val extension = path.substringAfterLast('.', "")
+                    movies.add(VodItem(index, name, logo, null, extension, categoryId, url))
+                } else {
+                    val categoryId = "l:" + group
+                    liveCategories.getOrPut(categoryId) { Category(categoryId, group) }
+                    live.add(LiveChannel(index, name, logo, categoryId, null, url))
+                }
+            }
+            return M3uCatalog(liveCategories.values.toList(), live, vodCategories.values.toList(), movies)
+        }
+    }
+}

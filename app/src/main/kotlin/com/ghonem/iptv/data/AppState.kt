@@ -1,0 +1,296 @@
+package com.ghonem.iptv.data
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
+
+class AppState(context: Context) {
+
+    val store = Store(context)
+
+    private val client: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(25, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
+        .build()
+
+    private val api = XtreamApi(client)
+
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    var user by mutableStateOf<String?>(null)
+        internal set
+    var pass by mutableStateOf<String?>(null)
+        internal set
+    var serverIndex by mutableStateOf(0)
+        internal set
+    var loggedIn by mutableStateOf(false)
+        internal set
+    var busy by mutableStateOf(false)
+        internal set
+    var error by mutableStateOf<String?>(null)
+    var status by mutableStateOf<String?>(null)
+        internal set
+    var session by mutableStateOf<PanelSession?>(null)
+        internal set
+
+    var catalogueBusy by mutableStateOf(false)
+        internal set
+    var catalogueError by mutableStateOf<String?>(null)
+
+    var liveCats by mutableStateOf<List<Category>>(emptyList())
+        internal set
+    var vodCats by mutableStateOf<List<Category>>(emptyList())
+        internal set
+    var seriesCats by mutableStateOf<List<Category>>(emptyList())
+        internal set
+    var live by mutableStateOf<List<LiveChannel>>(emptyList())
+        internal set
+    var vod by mutableStateOf<List<VodItem>>(emptyList())
+        internal set
+    var series by mutableStateOf<List<SeriesItem>>(emptyList())
+        internal set
+
+    var progressList by mutableStateOf<List<ProgressEntry>>(emptyList())
+        internal set
+    var favList by mutableStateOf<List<FavEntry>>(emptyList())
+        internal set
+
+    init {
+        progressList = store.progress()
+        favList = store.favourites()
+        serverIndex = store.serverIndex().coerceIn(0, Servers.list.lastIndex)
+    }
+
+    fun currentServer(): ServerConfig = Servers.byIndex(serverIndex)
+
+    fun login(username: String, password: String) {
+        if (busy) return
+        error = null
+        busy = true
+        scope.launch {
+            val order = ArrayList<Int>()
+            order.add(serverIndex)
+            for (index in Servers.list.indices) {
+                if (index != serverIndex) order.add(index)
+            }
+            var lastError: String? = null
+            for (index in order) {
+                val server = Servers.byIndex(index)
+                try {
+                    val connected = withContext(Dispatchers.IO) { api.connect(server.baseUrl, username, password) }
+                    val previous = Servers.byIndex(serverIndex).label
+                    val switched = index != serverIndex
+                    serverIndex = index
+                    session = connected
+                    user = username
+                    pass = password
+                    status = describe(connected, if (switched) previous + " مش بيرد، اتصلت بـ " + server.label else null)
+                    store.saveLogin(username, password, index)
+                    loggedIn = true
+                    busy = false
+                    error = null
+                    loadCatalogue()
+                    return@launch
+                } catch (e: CredentialException) {
+                    busy = false
+                    loggedIn = false
+                    error = friendly(e, server)
+                    return@launch
+                } catch (e: Exception) {
+                    lastError = friendly(e, server)
+                }
+            }
+            busy = false
+            loggedIn = false
+            error = lastError ?: "مش قادر أوصل لأي سيرفر من الموجودين"
+        }
+    }
+
+    fun switchServer(index: Int) {
+        if (index == serverIndex || busy) return
+        if (index < 0 || index > Servers.list.lastIndex) return
+        val username = user ?: return
+        val password = pass ?: return
+        error = null
+        busy = true
+        val target = Servers.byIndex(index)
+        scope.launch {
+            try {
+                val connected = withContext(Dispatchers.IO) { api.connect(target.baseUrl, username, password) }
+                serverIndex = index
+                session = connected
+                status = describe(connected, null)
+                store.saveLogin(username, password, index)
+                liveCats = emptyList()
+                vodCats = emptyList()
+                seriesCats = emptyList()
+                live = emptyList()
+                vod = emptyList()
+                series = emptyList()
+                busy = false
+                loadCatalogue()
+            } catch (e: Exception) {
+                busy = false
+                error = friendly(e, target)
+            }
+        }
+    }
+
+    fun restore() {
+        val savedUser = store.user() ?: return
+        val savedPass = store.pass() ?: return
+        if (loggedIn || busy) return
+        login(savedUser, savedPass)
+    }
+
+    fun logout() {
+        store.clearLogin()
+        loggedIn = false
+        user = null
+        pass = null
+        status = null
+        error = null
+        session = null
+        liveCats = emptyList()
+        vodCats = emptyList()
+        seriesCats = emptyList()
+        live = emptyList()
+        vod = emptyList()
+        series = emptyList()
+    }
+
+    fun loadCatalogue() {
+        val current = session ?: return
+        val username = user ?: return
+        val password = pass ?: return
+        catalogueBusy = true
+        catalogueError = null
+        scope.launch {
+            try {
+                if (current.m3u) {
+                    val text = withContext(Dispatchers.IO) { api.fetchPlaylist(current.baseUrl, username, password) }
+                    val catalog = XtreamApi.parsePlaylist(text)
+                    liveCats = catalog.liveCategories
+                    live = catalog.live
+                    vodCats = catalog.vodCategories
+                    vod = catalog.movies
+                    seriesCats = emptyList()
+                    series = emptyList()
+                    status = describe(current, null) + "  •  " + live.size + " قناة و" + vod.size + " فيلم"
+                } else {
+                    api.apiPath = current.apiPath ?: "player_api.php"
+                    val liveCategories = async(Dispatchers.IO) { api.liveCategories(current.baseUrl, username, password) }
+                    val liveStreams = async(Dispatchers.IO) { api.liveStreams(current.baseUrl, username, password) }
+                    val vodCategories = async(Dispatchers.IO) { api.vodCategories(current.baseUrl, username, password) }
+                    val vodStreams = async(Dispatchers.IO) { api.vodStreams(current.baseUrl, username, password) }
+                    val seriesCategories = async(Dispatchers.IO) { api.seriesCategories(current.baseUrl, username, password) }
+                    val seriesItems = async(Dispatchers.IO) { api.seriesList(current.baseUrl, username, password) }
+                    liveCats = liveCategories.await()
+                    live = liveStreams.await()
+                    vodCats = vodCategories.await()
+                    vod = vodStreams.await()
+                    seriesCats = seriesCategories.await()
+                    series = seriesItems.await()
+                }
+            } catch (e: Exception) {
+                catalogueError = friendly(e, currentServer())
+            } finally {
+                catalogueBusy = false
+            }
+        }
+    }
+
+    fun episodesFor(seriesId: Int, onResult: (List<Episode>?, String?) -> Unit) {
+        val server = currentServer()
+        val username = user ?: return
+        val password = pass ?: return
+        if (session?.m3u == true) {
+            onResult(null, "السيرفر ده بيوفر قائمة M3U بس، فمفيش تفاصيل مسلسلات")
+            return
+        }
+        scope.launch {
+            try {
+                val list = withContext(Dispatchers.IO) { api.seriesEpisodes(server.baseUrl, username, password, seriesId) }
+                onResult(list, null)
+            } catch (e: Exception) {
+                onResult(null, friendly(e, server))
+            }
+        }
+    }
+
+    private fun base(): String = currentServer().baseUrl.trim().trimEnd('/')
+
+    fun streamUrl(kind: String, id: String, ext: String): String {
+        val numeric = id.toIntOrNull()
+        if (numeric != null) {
+            if (kind == "live") {
+                live.firstOrNull { it.id == numeric && it.url != null }?.url?.let { return it }
+            }
+            if (kind == "movie") {
+                vod.firstOrNull { it.id == numeric && it.url != null }?.url?.let { return it }
+            }
+        }
+        val username = user ?: return ""
+        val password = pass ?: return ""
+        val extension = ext.ifBlank { "mp4" }
+        return when (kind) {
+            "live" -> base() + "/live/" + username + "/" + password + "/" + id + ".m3u8"
+            "movie" -> base() + "/movie/" + username + "/" + password + "/" + id + "." + extension
+            "episode" -> base() + "/series/" + username + "/" + password + "/" + id + "." + extension
+            else -> ""
+        }
+    }
+
+    fun resumeFor(key: String): Long = progressList.firstOrNull { it.key == key }?.posMs ?: 0L
+
+    fun saveProgress(entry: ProgressEntry) {
+        store.saveProgress(entry)
+        progressList = store.progress()
+    }
+
+    fun isFavourite(key: String): Boolean = favList.any { it.key == key }
+
+    fun toggleFavourite(entry: FavEntry): Boolean {
+        val list = favList.toMutableList()
+        val existing = list.indexOfFirst { it.key == entry.key }
+        val added: Boolean
+        if (existing >= 0) {
+            list.removeAt(existing)
+            added = false
+        } else {
+            list.add(0, entry)
+            added = true
+        }
+        store.persistFavourites(list)
+        favList = list
+        return added
+    }
+
+    private fun describe(connected: PanelSession, note: String?): String {
+        val parts = ArrayList<String>()
+        if (note != null) parts.add(note)
+        if (connected.m3u) {
+            parts.add("متصل بقائمة M3U على get.php")
+        } else {
+            connected.auth?.status?.let { parts.add("الحساب: " + it) }
+            connected.auth?.expires?.let { if (it != "null" && it.isNotBlank()) parts.add("ينتهي: " + it) }
+            connected.apiPath?.let { parts.add("المسار: " + it) }
+        }
+        return parts.joinToString("  •  ")
+    }
+
+    private fun friendly(e: Exception, server: ServerConfig): String {
+        val message = e.message ?: "خطأ غير معروف"
+        return server.label + ": " + message
+    }
+}

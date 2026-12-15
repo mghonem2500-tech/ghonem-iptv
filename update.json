@@ -1,0 +1,7 @@
+{
+  "versionCode": 2,
+  "versionName": "1.0.2",
+  "apkUrl": "https://github.com/OWNER/ghonem-iptv/releases/download/v1.0.2/GhonemIPTV-1.0.2.apk",
+  "sha256": "FILL",
+  "notes": "أول نسخة: اكتشاف مسار السيرفر تلقائيًا، وروابط ١ و٢ و٣، ورسالة خطأ بتقول المسار والرابط اللي اتجرب."
+}

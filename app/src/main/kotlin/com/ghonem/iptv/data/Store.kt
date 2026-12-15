@@ -1,0 +1,136 @@
+package com.ghonem.iptv.data
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class ProgressEntry(
+    val key: String,
+    val kind: String,
+    val title: String,
+    val subtitle: String,
+    val icon: String?,
+    val id: String,
+    val ext: String,
+    val posMs: Long,
+    val durMs: Long,
+    val at: Long
+)
+
+data class FavEntry(
+    val key: String,
+    val kind: String,
+    val title: String,
+    val subtitle: String,
+    val icon: String?,
+    val id: String,
+    val ext: String
+)
+
+class Store(context: Context) {
+
+    private val prefs = context.applicationContext.getSharedPreferences("ghonem_iptv", Context.MODE_PRIVATE)
+
+    fun user(): String? = prefs.getString("user", null)
+    fun pass(): String? = prefs.getString("pass", null)
+    fun serverIndex(): Int = prefs.getInt("server", 0)
+
+    fun saveLogin(user: String, pass: String, serverIndex: Int) {
+        prefs.edit().putString("user", user).putString("pass", pass).putInt("server", serverIndex).apply()
+    }
+
+    fun clearLogin() {
+        prefs.edit().remove("user").remove("pass").apply()
+    }
+
+    fun progress(): List<ProgressEntry> {
+        val raw = prefs.getString("progress", null) ?: return emptyList()
+        return try {
+            val array = JSONArray(raw)
+            val out = ArrayList<ProgressEntry>(array.length())
+            for (i in 0 until array.length()) {
+                val o = array.optJSONObject(i) ?: continue
+                out.add(
+                    ProgressEntry(
+                        key = o.optString("key"),
+                        kind = o.optString("kind"),
+                        title = o.optString("title"),
+                        subtitle = o.optString("subtitle"),
+                        icon = o.optString("icon").ifBlank { null },
+                        id = o.optString("id"),
+                        ext = o.optString("ext"),
+                        posMs = o.optLong("pos"),
+                        durMs = o.optLong("dur"),
+                        at = o.optLong("at")
+                    )
+                )
+            }
+            out.sortedByDescending { it.at }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    fun saveProgress(entry: ProgressEntry) {
+        val current = progress().filter { it.key != entry.key }.toMutableList()
+        current.add(entry)
+        val trimmed = current.sortedByDescending { it.at }.take(40)
+        val array = JSONArray()
+        for (e in trimmed) {
+            val o = JSONObject()
+            o.put("key", e.key)
+            o.put("kind", e.kind)
+            o.put("title", e.title)
+            o.put("subtitle", e.subtitle)
+            o.put("icon", e.icon ?: "")
+            o.put("id", e.id)
+            o.put("ext", e.ext)
+            o.put("pos", e.posMs)
+            o.put("dur", e.durMs)
+            o.put("at", e.at)
+            array.put(o)
+        }
+        prefs.edit().putString("progress", array.toString()).apply()
+    }
+
+    fun favourites(): List<FavEntry> {
+        val raw = prefs.getString("favourites", null) ?: return emptyList()
+        return try {
+            val array = JSONArray(raw)
+            val out = ArrayList<FavEntry>(array.length())
+            for (i in 0 until array.length()) {
+                val o = array.optJSONObject(i) ?: continue
+                out.add(
+                    FavEntry(
+                        key = o.optString("key"),
+                        kind = o.optString("kind"),
+                        title = o.optString("title"),
+                        subtitle = o.optString("subtitle"),
+                        icon = o.optString("icon").ifBlank { null },
+                        id = o.optString("id"),
+                        ext = o.optString("ext")
+                    )
+                )
+            }
+            out
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    fun persistFavourites(list: List<FavEntry>) {
+        val array = JSONArray()
+        for (e in list) {
+            val o = JSONObject()
+            o.put("key", e.key)
+            o.put("kind", e.kind)
+            o.put("title", e.title)
+            o.put("subtitle", e.subtitle)
+            o.put("icon", e.icon ?: "")
+            o.put("id", e.id)
+            o.put("ext", e.ext)
+            array.put(o)
+        }
+        prefs.edit().putString("favourites", array.toString()).apply()
+    }
+}
