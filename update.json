@@ -1,7 +1,7 @@
 {
-  "versionCode": 6,
-  "versionName": "1.0.6",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.6/GhonemIPTV-1.0.6.apk",
-  "sha256": "d5fa6e5fa6294c96d5cc2d818fd910c3ee864685c5de4f100178cede41a83b02",
-  "notes": "النسخة دي موقعة بمفتاح دائم للتطبيق، ومش هتحتاج تحذفها تاني قبل أي تحديث. لازم تشيل النسخة القديمة مرة واحدة بس قبل تثبيت دي. وفيها كمان إصلاح الرابط الملصوق من 1.0.5."
+  "versionCode": 7,
+  "versionName": "1.0.7",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.7/GhonemIPTV-1.0.7.apk",
+  "sha256": "3f22a58a0eae97253dc7f87392943a233973212de9f299a05fe77e129825580f",
+  "notes": "حزمة معاد بناؤها وتوقيعها يدويًا: zipalign ثم توقيع v1+v2، والموارد بأسمائها الطبيعية. لو النسخة دي رفضت، جرّب ملف -v123 في نفس صفحة الإصدار."
 }
