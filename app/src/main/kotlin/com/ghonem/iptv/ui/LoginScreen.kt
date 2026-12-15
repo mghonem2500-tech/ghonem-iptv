@@ -44,6 +44,7 @@ import com.ghonem.iptv.ui.theme.TextDim
 fun LoginScreen(state: AppState) {
     var username by remember { mutableStateOf(state.store.user().orEmpty()) }
     var password by remember { mutableStateOf(state.store.pass().orEmpty()) }
+    var link by remember { mutableStateOf(state.store.customLink().orEmpty()) }
 
     Box(
         modifier = Modifier
@@ -92,10 +93,26 @@ fun LoginScreen(state: AppState) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = link,
+                onValueChange = { link = it },
+                label = { Text("رابط الاشتراك (اختياري)") },
+                placeholder = { Text("الصق رابط M3U أو رابط السيرفر") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "سيبها فاضية عشان تستخدم الروابط المحفوظة جوه التطبيق.",
+                color = TextDim,
+                fontSize = 11.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(16.dp))
             Button(
-                onClick = { state.login(username.trim(), password) },
-                enabled = !state.busy && username.isNotBlank() && password.isNotBlank(),
+                onClick = { state.login(username.trim(), password, link) },
+                enabled = !state.busy && ((username.isNotBlank() && password.isNotBlank()) || link.isNotBlank()),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp),

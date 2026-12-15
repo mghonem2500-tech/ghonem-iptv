@@ -132,4 +132,35 @@ class XtreamApiTest {
             fallback.shutdown()
         }
     }
+
+    @Test
+    fun pastedPlaylistLinkIsReadAndParsed() {
+        val panel = MockWebServer()
+        panel.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val body = "#EXTM3U\n" +
+                    "#EXTINF:-1 tvg-logo=\"http://img/1.png\" group-title=\"قنوات عربية\",MBC 1\n" +
+                    "http://stream.example/1.m3u8\n" +
+                    "#EXTINF:-1 group-title=\"أفلام\",فيلم تجريبي\n" +
+                    "http://stream.example/movie/9.mp4\n"
+                return MockResponse().setResponseCode(200).setBody(body)
+            }
+        }
+        panel.start()
+        try {
+            val link = panel.url("/get.php?username=u&password=p&type=m3u_plus&output=ts").toString()
+            assertTrue(XtreamApi.isPlaylistLink(link))
+            val client = XtreamApi(OkHttpClient())
+            val catalog = XtreamApi.parsePlaylist(client.fetchPlaylistUrl(link))
+            assertEquals(1, catalog.live.size)
+            assertEquals("MBC 1", catalog.live[0].name)
+            assertEquals("http://stream.example/1.m3u8", catalog.live[0].url)
+            assertEquals("قنوات عربية", catalog.liveCategories[0].name)
+            assertEquals(1, catalog.movies.size)
+            assertEquals("mp4", catalog.movies[0].ext)
+            assertEquals(XtreamApi.originOf(link), "http://" + panel.hostName + ":" + panel.port)
+        } finally {
+            panel.shutdown()
+        }
+    }
 }

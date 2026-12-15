@@ -42,6 +42,10 @@ class AppState(context: Context) {
         internal set
     var session by mutableStateOf<PanelSession?>(null)
         internal set
+    var customActive by mutableStateOf(false)
+        internal set
+    var customLink by mutableStateOf<String?>(null)
+        internal set
 
     var catalogueBusy by mutableStateOf(false)
         internal set
@@ -71,12 +75,26 @@ class AppState(context: Context) {
         serverIndex = store.serverIndex().coerceIn(0, Servers.list.lastIndex)
     }
 
-    fun currentServer(): ServerConfig = Servers.byIndex(serverIndex)
+    fun currentServer(): ServerConfig {
+        if (customActive) {
+            val link = session?.baseUrl ?: customLink ?: ""
+            return ServerConfig("custom", "رابط مخصص", link)
+        }
+        return Servers.byIndex(serverIndex)
+    }
 
-    fun login(username: String, password: String) {
+    fun login(username: String, password: String, link: String? = null) {
         if (busy) return
+        val pasted = link?.trim().orEmpty()
+        if (pasted.isNotBlank()) {
+            loginWithLink(pasted, username, password)
+            return
+        }
         error = null
         busy = true
+        customActive = false
+        customLink = null
+        store.saveCustomLink(null)
         scope.launch {
             val order = ArrayList<Int>()
             order.add(serverIndex)
@@ -116,13 +134,72 @@ class AppState(context: Context) {
         }
     }
 
+    private fun loginWithLink(link: String, username: String, password: String) {
+        error = null
+        busy = true
+        scope.launch {
+            try {
+                if (XtreamApi.isPlaylistLink(link)) {
+                    val text = withContext(Dispatchers.IO) { api.fetchPlaylistUrl(link) }
+                    val catalog = XtreamApi.parsePlaylist(text)
+                    customLink = link
+                    customActive = true
+                    session = PanelSession(
+                        baseUrl = XtreamApi.originOf(link),
+                        apiPath = null,
+                        m3u = true,
+                        auth = null,
+                        attempts = listOf(Attempt("link", 200, "قائمة M3U", link)),
+                        playlistUrl = link
+                    )
+                    store.saveCustomLink(link)
+                    user = username.ifBlank { null }
+                    pass = password.ifBlank { null }
+                    store.saveLogin(username, password, serverIndex)
+                    liveCats = catalog.liveCategories
+                    live = catalog.live
+                    vodCats = catalog.vodCategories
+                    vod = catalog.movies
+                    seriesCats = emptyList()
+                    series = emptyList()
+                    status = "متصل بالرابط المخصص  •  " + live.size + " قناة و" + vod.size + " فيلم"
+                    loggedIn = true
+                    busy = false
+                    error = null
+                } else {
+                    val connected = withContext(Dispatchers.IO) { api.connect(link, username, password) }
+                    customLink = link
+                    customActive = true
+                    session = connected
+                    store.saveCustomLink(link)
+                    user = username.ifBlank { null }
+                    pass = password.ifBlank { null }
+                    status = describe(connected, "رابط مخصص")
+                    store.saveLogin(username, password, serverIndex)
+                    loggedIn = true
+                    busy = false
+                    error = null
+                    loadCatalogue()
+                }
+            } catch (e: Exception) {
+                busy = false
+                loggedIn = false
+                error = "الرابط المخصص: " + (e.message ?: "خطأ غير معروف")
+            }
+        }
+    }
+
     fun switchServer(index: Int) {
-        if (index == serverIndex || busy) return
+        if (busy) return
+        if (index == serverIndex && !customActive) return
         if (index < 0 || index > Servers.list.lastIndex) return
         val username = user ?: return
         val password = pass ?: return
         error = null
         busy = true
+        customActive = false
+        customLink = null
+        store.saveCustomLink(null)
         val target = Servers.byIndex(index)
         scope.launch {
             try {
@@ -147,14 +224,19 @@ class AppState(context: Context) {
     }
 
     fun restore() {
-        val savedUser = store.user() ?: return
-        val savedPass = store.pass() ?: return
+        val savedLink = store.customLink()
+        val savedUser = store.user()
+        val savedPass = store.pass()
+        if (savedLink == null && (savedUser == null || savedPass == null)) return
         if (loggedIn || busy) return
-        login(savedUser, savedPass)
+        login(savedUser.orEmpty(), savedPass.orEmpty(), savedLink)
     }
 
     fun logout() {
         store.clearLogin()
+        store.saveCustomLink(null)
+        customActive = false
+        customLink = null
         loggedIn = false
         user = null
         pass = null
@@ -171,14 +253,18 @@ class AppState(context: Context) {
 
     fun loadCatalogue() {
         val current = session ?: return
-        val username = user ?: return
-        val password = pass ?: return
+        val username = user.orEmpty()
+        val password = pass.orEmpty()
         catalogueBusy = true
         catalogueError = null
         scope.launch {
             try {
                 if (current.m3u) {
-                    val text = withContext(Dispatchers.IO) { api.fetchPlaylist(current.baseUrl, username, password) }
+                    val text = withContext(Dispatchers.IO) {
+                        val link = current.playlistUrl
+                        if (link != null) api.fetchPlaylistUrl(link)
+                        else api.fetchPlaylist(current.baseUrl, username, password)
+                    }
                     val catalog = XtreamApi.parsePlaylist(text)
                     liveCats = catalog.liveCategories
                     live = catalog.live

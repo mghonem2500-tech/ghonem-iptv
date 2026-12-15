@@ -1,7 +1,7 @@
 {
-  "versionCode": 2,
-  "versionName": "1.0.2",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.2/GhonemIPTV-1.0.2.apk",
-  "sha256": "2fa6c10298184c0281594514d68e5e3427de38247664c75f0a9d5b90119cfc98",
-  "notes": "اكتشاف مسار السيرفر تلقائيًا (player_api ثم panel_api ثم قائمة M3U)، وروابط ١ و٢ و٣، ورسالة خطأ بتوضح المسار والرابط اللي اتجرب."
+  "versionCode": 3,
+  "versionName": "1.0.3",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.3/GhonemIPTV-1.0.3.apk",
+  "sha256": "93a6beac3ebe8844a399265d0274ef8c0da32254298ab9ec0306814802f76b0e",
+  "notes": "حقل اختياري في شاشة الدخول تلصق فيه رابط الاشتراك اللي الموزّع بيديه لك (M3U أو رابط سيرفر)، والتطبيق يستخدمه على طول من غير تخمين. ولو سيبته فاضي هيشتغل على الروابط المحفوظة زي الأول."
 }

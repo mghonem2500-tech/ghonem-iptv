@@ -23,7 +23,8 @@ data class PanelSession(
     val apiPath: String?,
     val m3u: Boolean,
     val auth: AuthResult?,
-    val attempts: List<Attempt>
+    val attempts: List<Attempt>,
+    val playlistUrl: String? = null
 ) {
     fun summary(): String = attempts.joinToString(" • ") { it.path + ":" + (it.status?.toString() ?: "x") }
 }
@@ -195,6 +196,15 @@ class XtreamApi(private val client: OkHttpClient) {
         throw XtreamException("مفيش مسار بيرد\n" + lines + "\nالرابط: " + firstUrl)
     }
 
+    /** Reads a playlist from a link the operator pasted, exactly as given. */
+    fun fetchPlaylistUrl(link: String): String {
+        val (code, body) = getRaw(link.trim())
+        if (code == -1) throw XtreamException("مش قادر أوصل للرابط ده")
+        if (code != 200) throw XtreamException("الرابط رد بخطأ HTTP " + code)
+        if (!body.contains("#EXTM3U")) throw XtreamException("الرد مش قائمة M3U (مفيش #EXTM3U)")
+        return body
+    }
+
     fun fetchPlaylist(baseUrl: String, user: String, pass: String): String {
         val (code, body) = getRaw(panelUrl(baseUrl.trim().trimEnd('/'), "get.php", user, pass))
         if (code != 200) throw XtreamException("قائمة M3U مش متاحة (" + code + ")")
@@ -335,6 +345,20 @@ class XtreamApi(private val client: OkHttpClient) {
 
     companion object {
         private val API_PATHS = listOf("player_api.php", "panel_api.php")
+
+        /** A link that is a playlist rather than a panel base. */
+        fun isPlaylistLink(link: String): Boolean {
+            val lower = link.lowercase()
+            return lower.contains("get.php") || lower.contains("/playlist") ||
+                lower.contains(".m3u") || lower.contains("type=m3u")
+        }
+
+        /** scheme://host:port of a link, used for display and for stream urls. */
+        fun originOf(link: String): String {
+            val parsed = link.trim().toHttpUrlOrNull() ?: return link.trim()
+            val port = if (parsed.port == okhttp3.HttpUrl.defaultPort(parsed.scheme)) "" else ":" + parsed.port
+            return parsed.scheme + "://" + parsed.host + port
+        }
         private val MOVIE_EXTENSIONS = listOf(".mp4", ".mkv", ".avi", ".mov", ".m4v", ".wmv", ".flv")
         private val ATTRIBUTE = Regex("([a-zA-Z0-9-]+)=\"([^\"]*)\"")
 

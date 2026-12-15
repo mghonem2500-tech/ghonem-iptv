@@ -39,6 +39,13 @@ class Store(context: Context) {
         prefs.edit().putString("user", user).putString("pass", pass).putInt("server", serverIndex).apply()
     }
 
+    fun customLink(): String? = prefs.getString("custom_link", null)
+
+    fun saveCustomLink(link: String?) {
+        if (link == null) prefs.edit().remove("custom_link").apply()
+        else prefs.edit().putString("custom_link", link).apply()
+    }
+
     fun clearLogin() {
         prefs.edit().remove("user").remove("pass").apply()
     }
