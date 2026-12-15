@@ -155,9 +155,30 @@ class XtreamApi(private val client: OkHttpClient) {
      * Finds the working API path on this server, then falls back to the M3U playlist.
      * The attempts list is kept so the app can tell the user exactly what each path answered.
      */
-    fun connect(baseUrl: String, user: String, pass: String): PanelSession {
-        val base = baseUrl.trim().trimEnd('/')
+    fun connect(baseUrl: String, user: String, pass: String): PanelSession =
+        connectWith(baseUrl, user, pass, ArrayList())
+
+    /**
+     * What the login field does with a pasted link. The link is used exactly as typed:
+     * same scheme, same path, same query. If it can be a playlist we fetch it first and
+     * never run discovery on it, because discovery would strip the query the panel needs.
+     */
+    fun connectAny(rawLink: String, user: String, pass: String): PanelSession {
+        val link = normaliseLink(rawLink)
         val attempts = ArrayList<Attempt>()
+
+        if (hasQuery(link) || isPlaylistLink(link)) {
+            val text = tryFetchPlaylist(link, attempts)
+            if (text != null) {
+                return PanelSession(originOf(link), null, true, null, attempts, link)
+            }
+        }
+
+        return connectWith(link, user, pass, attempts)
+    }
+
+    private fun connectWith(baseUrl: String, user: String, pass: String, attempts: MutableList<Attempt>): PanelSession {
+        val base = baseUrl.trim().trimEnd('/')
 
         for (path in API_PATHS) {
             val url = panelUrl(base, path, user, pass)
@@ -179,8 +200,27 @@ class XtreamApi(private val client: OkHttpClient) {
         val lines = attempts.joinToString("\n") {
             it.path + " → " + (it.status?.toString() ?: "مفيش اتصال") + " (" + it.agent + ")"
         }
-        val firstUrl = attempts.firstOrNull()?.url ?: playlistUrl
-        throw XtreamException("مفيش مسار بيرد\n" + lines + "\nالرابط: " + firstUrl)
+        throw XtreamException("مفيش مسار بيرد\n" + lines + "\nالرابط اللي وصلني: " + base)
+    }
+
+    /** Fetches the link as a playlist, exactly as given. Null means it was not a playlist. */
+    private fun tryFetchPlaylist(link: String, attempts: MutableList<Attempt>): String? {
+        for (agent in UserAgents.ALL) {
+            val (code, body) = getRaw(link, agent)
+            if (code == 200 && body.contains("#EXTM3U")) {
+                attempts.add(Attempt("الرابط كما هو", 200, "قائمة M3U", link, agent.label))
+                return body
+            }
+            val note = when {
+                code == -1 -> "مفيش اتصال"
+                code == 200 -> "رد مش قائمة M3U"
+                code == 404 -> "مش موجود"
+                else -> "خطأ"
+            }
+            attempts.add(Attempt("الرابط كما هو", code.takeIf { it > 0 }, note, link, agent.label))
+            if (code != 404) break
+        }
+        return null
     }
 
     /**
@@ -377,6 +417,17 @@ class XtreamApi(private val client: OkHttpClient) {
 
     companion object {
         private val API_PATHS = listOf("player_api.php", "panel_api.php")
+
+        /** Keeps a link exactly as typed; only adds http:// when no scheme was given. */
+        fun normaliseLink(raw: String): String {
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty()) return trimmed
+            val lower = trimmed.lowercase()
+            return if (lower.startsWith("http://") || lower.startsWith("https://")) trimmed
+            else "http://" + trimmed
+        }
+
+        fun hasQuery(link: String): Boolean = link.contains("?")
 
         /** A link that is a playlist rather than a panel base. */
         fun isPlaylistLink(link: String): Boolean {

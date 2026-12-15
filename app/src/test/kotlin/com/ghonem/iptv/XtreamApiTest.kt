@@ -9,6 +9,7 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -243,5 +244,72 @@ class XtreamApiTest {
         } finally {
             panel.shutdown()
         }
+    }
+
+    @Test
+    fun pastedHttpPlaylistLinkKeepsItsSchemeAndIsFetchedVerbatim() {
+        val panel = MockWebServer()
+        panel.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                return MockResponse().setResponseCode(200).setBody(
+                    "#EXTM3U\n#EXTINF:-1 group-title=\"عام\",قناة\nhttp://stream.example/1.ts\n"
+                )
+            }
+        }
+        panel.start()
+        try {
+            val client = XtreamApi(OkHttpClient())
+            val pasted = panel.url("/get.php?username=mohamedghonem&password=0508971235&type=m3u_plus&output=ts").toString()
+            assertTrue(pasted.startsWith("http://"))
+            val session = client.connectAny(pasted, "mohamedghonem", "0508971235")
+            assertTrue(session.m3u)
+            assertNull(session.apiPath)
+            assertEquals(pasted, session.playlistUrl)
+
+            val first = panel.takeRequest()
+            assertTrue("scheme changed: " + first.requestUrl, first.requestUrl.toString().startsWith("http://"))
+            assertEquals("/get.php", first.requestUrl!!.encodedPath)
+            assertEquals("m3u_plus", first.requestUrl!!.queryParameter("type"))
+            assertEquals("ts", first.requestUrl!!.queryParameter("output"))
+            assertEquals("0508971235", first.requestUrl!!.queryParameter("password"))
+            assertNull("discovery ran on a pasted playlist link", panel.takeRequest(1, java.util.concurrent.TimeUnit.MILLISECONDS))
+        } finally {
+            panel.shutdown()
+        }
+    }
+
+    @Test
+    fun pastedHttpBaseNeverBecomesHttps() {
+        val panel = MockWebServer()
+        panel.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse =
+                MockResponse().setResponseCode(404).setBody("Not Found")
+        }
+        panel.start()
+        try {
+            val client = XtreamApi(OkHttpClient())
+            val base = "http://" + panel.hostName + ":" + panel.port
+            try {
+                client.connectAny(base, "u", "p")
+                throw AssertionError("expected failure")
+            } catch (e: XtreamException) {
+                val message = e.message.orEmpty()
+                assertTrue(message, message.contains("http://" + panel.hostName))
+                assertTrue("scheme was upgraded: " + message, !message.contains("https://"))
+            }
+        } finally {
+            panel.shutdown()
+        }
+    }
+
+    @Test
+    fun aLinkWithoutSchemeGetsHttpNotHttps() {
+        assertEquals(
+            "http://un-cf.space:2095/get.php?username=a&password=b&type=m3u_plus&output=ts",
+            XtreamApi.normaliseLink("un-cf.space:2095/get.php?username=a&password=b&type=m3u_plus&output=ts")
+        )
+        assertEquals("http://a:1/x", XtreamApi.normaliseLink("http://a:1/x"))
+        assertEquals("https://a:1/x", XtreamApi.normaliseLink("https://a:1/x"))
+        assertEquals("http://a:1/x", XtreamApi.normaliseLink("  http://a:1/x  "))
     }
 }

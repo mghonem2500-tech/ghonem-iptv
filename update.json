@@ -1,7 +1,7 @@
 {
-  "versionCode": 4,
-  "versionName": "1.0.4",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.4/GhonemIPTV-1.0.4.apk",
-  "sha256": "8c1139704a188f6136dec9e6411ba7f1aaae43d6dff30ec78c4c08960bd8fde4",
-  "notes": "التطبيق بقى بيعرّف نفسه للسيرفر كبرنامج مشغل (VLC) زي برامج الـIPTV، ولو السيرفر رد 404 بيجرب تاني بهوية متصفح. ورسالة الخطأ بتقول كل مسار رد بإيه ومع مين. خانة الرابط الاختيارية موجودة في النسخة دي للتجربة بس."
+  "versionCode": 5,
+  "versionName": "1.0.5",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.5/GhonemIPTV-1.0.5.apk",
+  "sha256": "5d59aeeceb2dc987760b66f8643f5fc602a305435838f6d3260e9dceff0e344d",
+  "notes": "إصلاح مهم: الرابط اللي تلصقه بيتبعت زي ما هو بالظبط، بنفس http وبنفس كل الباراميترات. ولو الرابط فيه ? أو get.php بيتجرب الأول كقائمة M3U من غير أي بحث مسارات. ورسالة الخطأ بتطبع الرابط اللي وصل للتطبيق فعلاً عشان نتأكد منه."
 }

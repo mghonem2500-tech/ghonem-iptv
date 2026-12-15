@@ -139,48 +139,19 @@ class AppState(context: Context) {
         busy = true
         scope.launch {
             try {
-                if (XtreamApi.isPlaylistLink(link)) {
-                    val text = withContext(Dispatchers.IO) { api.fetchPlaylistUrl(link) }
-                    val catalog = withContext(Dispatchers.Default) { XtreamApi.parsePlaylist(text) }
-                    customLink = link
-                    customActive = true
-                    session = PanelSession(
-                        baseUrl = XtreamApi.originOf(link),
-                        apiPath = null,
-                        m3u = true,
-                        auth = null,
-                        attempts = listOf(Attempt("link", 200, "قائمة M3U", link)),
-                        playlistUrl = link
-                    )
-                    store.saveCustomLink(link)
-                    user = username.ifBlank { null }
-                    pass = password.ifBlank { null }
-                    store.saveLogin(username, password, serverIndex)
-                    liveCats = catalog.liveCategories
-                    live = catalog.live
-                    vodCats = catalog.vodCategories
-                    vod = catalog.movies
-                    seriesCats = emptyList()
-                    series = emptyList()
-                    status = "متصل بالرابط المخصص  •  " + live.size + " قناة و" + vod.size + " فيلم"
-                    loggedIn = true
-                    busy = false
-                    error = null
-                } else {
-                    val connected = withContext(Dispatchers.IO) { api.connect(link, username, password) }
-                    customLink = link
-                    customActive = true
-                    session = connected
-                    store.saveCustomLink(link)
-                    user = username.ifBlank { null }
-                    pass = password.ifBlank { null }
-                    status = describe(connected, "رابط مخصص")
-                    store.saveLogin(username, password, serverIndex)
-                    loggedIn = true
-                    busy = false
-                    error = null
-                    loadCatalogue()
-                }
+                val connected = withContext(Dispatchers.IO) { api.connectAny(link, username, password) }
+                customLink = XtreamApi.normaliseLink(link)
+                customActive = true
+                session = connected
+                store.saveCustomLink(customLink)
+                user = username.ifBlank { null }
+                pass = password.ifBlank { null }
+                status = describe(connected, "رابط مخصص")
+                store.saveLogin(username, password, serverIndex)
+                loggedIn = true
+                busy = false
+                error = null
+                loadCatalogue()
             } catch (e: Exception) {
                 busy = false
                 loggedIn = false
