@@ -108,8 +108,9 @@ you get an APK that cannot install over the last one, so check the certificate b
      tag behind)
 4. Verify: `curl -sIL https://github.com/mghonem2500-tech/ghonem-iptv/releases/latest` returns the
    new tag, and the downloaded asset's sha256 matches the built APK.
-5. `rm -rf` the vault scratch directory afterwards, and reset the clone's remote to the plain https
-   URL so the token is not left in `.git/config`.
+5. `rm -rf` the vault scratch directory afterwards. The checkout at `/workspace/ghonem-iptv` is
+   cloned with the plain public URL and holds no token; push with the token inline instead so it
+   never lands in `.git/config`: `git push https://x-access-token:<TOKEN>@github.com/mghonem2500-tech/ghonem-iptv.git main`.
 
 Standing rule from the user: delete the previous release and its asset in the same run as the new
 one, and confirm the new link resolves afterwards.
