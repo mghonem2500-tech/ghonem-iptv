@@ -1,7 +1,7 @@
 {
-  "versionCode": 10035,
-  "versionName": "1.0.35",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.35/GhonemIPTV-1.0.35.apk",
-  "sha256": "bf35cfc160cd1505e907faa0c00812554f26a1cca2cd454971e44086af18d1fb",
-  "notes": "إصلاح تعليق التطبيق مع مفتاح DNS سريع: كل شغل الشبكة بقى بره الخيط الرئيسي وبمهل محددة، ومؤشر الاتصال مش هيفضل واقف على \"بجس الاتصال\". وعدّاد الأيام في تاريخ الانتهاء بقى مظبوط."
+  "versionCode": 10036,
+  "versionName": "1.0.36",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.36/GhonemIPTV-1.0.36.apk",
+  "sha256": "3fe1a138bd1e1ab4f8d30ee906509890827cdc8f47dc7b10ec627226a75275e0",
+  "notes": "اتشال مفتاح DNS سريع نهائيًا عشان التطبيق كان بيهنج معاه، واتصلح عدّاد الأيام في تاريخ الانتهاء. النسخة دي مستقرة للاستخدام اليومي."
 }

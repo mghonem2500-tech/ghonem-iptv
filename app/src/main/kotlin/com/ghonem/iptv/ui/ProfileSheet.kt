@@ -1,7 +1,5 @@
 package com.ghonem.iptv.ui
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,8 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,7 +39,6 @@ import com.ghonem.iptv.BuildConfig
 import com.ghonem.iptv.data.AppState
 import com.ghonem.iptv.data.SavedAccount
 import com.ghonem.iptv.data.Servers
-import com.ghonem.iptv.dns.FastDnsVpnService
 import com.ghonem.iptv.ui.theme.Palette
 import com.ghonem.iptv.ui.theme.Radius
 import com.ghonem.iptv.ui.theme.Space
@@ -60,10 +54,7 @@ fun ProfileSheet(state: AppState, onClose: () -> Unit, onAddAccount: () -> Unit)
     var confirmLogout by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<SavedAccount?>(null) }
 
-    LaunchedEffect(Unit) {
-        state.measureConnection()
-        state.consumeFastDnsFailure()
-    }
+    LaunchedEffect(Unit) { state.measureConnection() }
 
     Dialog(onDismissRequest = onClose) {
         Surface(
@@ -101,8 +92,6 @@ fun ProfileSheet(state: AppState, onClose: () -> Unit, onAddAccount: () -> Unit)
 
                 Spacer(Modifier.height(Space.l))
                 ConnectionBlock(state)
-                Spacer(Modifier.height(Space.l))
-                FastDnsRow(state)
                 Spacer(Modifier.height(Space.l))
 
                 Text("الحسابات المحفوظة", color = Palette.TextDim, fontSize = Type.label.sp)
@@ -192,71 +181,6 @@ fun ProfileSheet(state: AppState, onClose: () -> Unit, onAddAccount: () -> Unit)
                 TextButton(onClick = { pendingDelete = null }) { Text("إلغاء", color = Palette.Gold) }
             }
         )
-    }
-}
-
-/**
- * DNS سريع: a DNS-only tunnel. Off by default, asks the system for consent the first
- * time, and says plainly what it cannot do.
- */
-@Composable
-private fun FastDnsRow(state: AppState) {
-    val context = LocalContext.current
-    val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK) {
-            FastDnsVpnService.start(context)
-            state.setFastDns(true)
-        } else {
-            state.setFastDns(false, "من غير إذن النظام مفيش حاجة اشتغلت، والزرار سايب مقفول.")
-        }
-    }
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("DNS سريع", color = Palette.Text, fontSize = Type.label.sp, modifier = Modifier.weight(1f))
-            Switch(
-                checked = state.fastDns,
-                enabled = !state.fastDnsBusy,
-                onCheckedChange = { wanted ->
-                    if (state.fastDnsBusy) {
-                        // A start is already in flight; ignore the extra tap.
-                    } else if (!wanted) {
-                        FastDnsVpnService.stop(context)
-                        state.setFastDns(false)
-                    } else {
-                        state.beginFastDnsStart()
-                        val consent = try {
-                            FastDnsVpnService.consentIntent(context)
-                        } catch (e: Exception) {
-                            null
-                        }
-                        if (consent == null) {
-                            FastDnsVpnService.start(context)
-                            state.setFastDns(true)
-                        } else {
-                            launcher.launch(consent)
-                        }
-                    }
-                },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color(0xFF1A1400),
-                    checkedTrackColor = Palette.Gold,
-                    uncheckedThumbColor = Palette.TextDim,
-                    uncheckedTrackColor = Palette.SurfaceHigh
-                )
-            )
-        }
-        Text(
-            "بيساعد لما المشغل بيحجب الاسم نفسه. لو الحجب على عنوان السيرفر أو على فحص الترافيك، مش هيفرق.",
-            color = Palette.TextFaint,
-            fontSize = Type.caption.sp
-        )
-        val note = state.fastDnsNote
-        if (note != null) {
-            Spacer(Modifier.height(Space.xs))
-            Text(note, color = Palette.Danger, fontSize = Type.caption.sp)
-        }
     }
 }
 

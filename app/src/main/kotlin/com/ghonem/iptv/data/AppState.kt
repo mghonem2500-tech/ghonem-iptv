@@ -82,15 +82,8 @@ class AppState(context: Context) {
         internal set
     var connectionType by mutableStateOf("")
         internal set
-    var fastDns by mutableStateOf(false)
-        internal set
-    var fastDnsNote by mutableStateOf<String?>(null)
-        internal set
-    var fastDnsBusy by mutableStateOf(false)
-        internal set
 
     init {
-        fastDns = store.fastDns()
         accounts = store.accounts()
         progressList = store.progress()
         favList = store.favourites()
@@ -144,27 +137,10 @@ class AppState(context: Context) {
         return copy
     }
 
-    /** Picks up a failed tunnel start and turns the switch back off with one plain line. */
-    fun consumeFastDnsFailure() {
-        if (store.fastDnsFailed()) {
-            store.clearFastDnsFailure()
-            fastDns = false
-            fastDnsBusy = false
-            fastDnsNote = "الـ VPN مشتغلش، غالباً فيه VPN تاني شغال. اقفله وجرب تاني."
-        }
-    }
-
-    /** Records the DNS toggle. The service itself is started and stopped by the UI. */
-    fun setFastDns(on: Boolean, note: String? = null) {
-        fastDns = on
-        fastDnsNote = note
-        store.saveFastDns(on)
-    }
-
     /** Measures the round trip to the active server, and reads the connection type. */
     fun measureConnection() {
         connectionType = Connectivity.type(appContext)
-        if (latencyBusy || fastDnsBusy) return
+        if (latencyBusy) return
         val server = currentServer()
         scope.launch {
             latencyBusy = true
@@ -172,16 +148,6 @@ class AppState(context: Context) {
                 withContext(Dispatchers.IO) { api.ping(server.baseUrl) }
             }
             latencyBusy = false
-        }
-    }
-
-    /** Holds the DNS switch for a few seconds so a second tap cannot start a second tunnel. */
-    fun beginFastDnsStart() {
-        if (fastDnsBusy) return
-        fastDnsBusy = true
-        scope.launch {
-            kotlinx.coroutines.delay(5000L)
-            fastDnsBusy = false
         }
     }
 

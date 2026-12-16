@@ -19,34 +19,18 @@ class MainActivity : ComponentActivity() {
 
     private val state: AppState by lazy { AppState(applicationContext) }
 
-    override fun onStart() {
-        super.onStart()
-        // Re-arm the DNS tunnel only while the app is on screen, and never on the main
-        // thread: the consent lookup is a system call and this is the activity lifecycle.
-        val app = applicationContext
-        Thread {
-            try {
-                if (com.ghonem.iptv.data.Store(app).fastDns() &&
-                    com.ghonem.iptv.dns.FastDnsVpnService.consentIntent(app) == null
-                ) {
-                    com.ghonem.iptv.dns.FastDnsVpnService.start(app)
-                }
-            } catch (e: Exception) {
-                android.util.Log.w("GhonemIPTV", "fast dns re-arm failed: " + e.message)
-            }
-        }.start()
-    }
-
     override fun onStop() {
-        // A picture in picture window still counts as the app being in use.
-        if (!isInPictureInPictureMode) {
-            com.ghonem.iptv.dns.FastDnsVpnService.stop(this)
-        }
+        // Defensive only: nothing in this build starts the DNS tunnel, and the service is
+        // no longer declared in the manifest, so this can never actually stop anything.
+        com.ghonem.iptv.dns.FastDnsVpnService.stop(this)
         super.onStop()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
+        // 1.0.34 and 1.0.35 could leave this flag on, and it used to start the tunnel by
+        // itself on every launch. Clear it so no stored state can revive the feature.
+        com.ghonem.iptv.data.Store(applicationContext).saveFastDns(false)
         super.onCreate(savedInstanceState)
         // Dark theme everywhere, so the status and navigation icons must be light.
         WindowCompat.getInsetsController(window, window.decorView).apply {

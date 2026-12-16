@@ -14,7 +14,7 @@ Public repo: https://github.com/mghonem2500-tech/ghonem-iptv (source + releases)
 
 ## Version rule
 
-`versionCode = major*10000 + minor*100 + patch`, so 1.0.35 is 10035. `versionName` matches the tag
+`versionCode = major*10000 + minor*100 + patch`, so 1.0.36 is 10036. `versionName` matches the tag
 (`v1.0.29`). The in-app updater parses the release tag the same way and compares against
 `BuildConfig.VERSION_CODE`. Set both in `app/build.gradle.kts` and in `update.json`.
 
@@ -135,6 +135,34 @@ because he hands this app to other people. Three places enforce that:
 `app/src/main/res/xml/network_security_config.xml`, and a check that nothing new prints the domain.
 The security config also sets `base-config cleartextTrafficPermitted="true"`, so the domain list
 there documents what ships rather than restricting anything.
+
+## What is in 1.0.36 - the DNS toggle is gone
+
+1.0.35 still froze on his phone, with the ANR over the home screen rather than the profile sheet.
+The second cause, and the reason removing the switch alone would not have been enough:
+
+**The stored flag re-armed the tunnel by itself.** `MainActivity.onStart` read `Store.fastDns()`,
+which was left `true` from his 1.0.34 session, and started the service on every launch from a
+background thread, with no interaction at all. So the app built a VPN tunnel at startup behind the
+home screen, and that is what hung. Two versions shipped a startup path that turned itself on.
+
+What 1.0.36 does:
+
+- `ProfileSheet.FastDnsRow` is deleted, with its switch, its consent launcher and its explanatory
+  line. The profile sheet has no DNS control at all.
+- `AppState` lost `fastDns`, `fastDnsNote`, `fastDnsBusy`, `setFastDns()`,
+  `consumeFastDnsFailure()` and `beginFastDnsStart()`. Nothing observes a DNS flag on any thread.
+- `MainActivity.onStart` no longer touches the tunnel. `onCreate` clears the stored flag once
+  (`Store.saveFastDns(false)`) so no leftover state can revive it.
+- The `<service>` declaration is removed from `AndroidManifest.xml`. The class stays in the tree at
+  `dns/FastDnsVpnService.kt` but no component can start it: an undeclared VpnService cannot be
+  started at all, by us or by anything else. `MainActivity.onStop` still calls `stop()` defensively.
+- Kept from 1.0.35: the calendar-day expiry count, and the bounded 6-second connection measurement
+  (`AppState.measureConnection()`, which also refuses to start a second measurement while one runs).
+
+To bring DNS back: a real device to test against, re-add the `<service>` block with
+`android.permission.BIND_VPN_SERVICE` and the `android.net.VpnService` intent filter, then re-wire a
+switch. Do not ship it without watching a query go through the tunnel on a phone.
 
 ## What is in 1.0.35
 
