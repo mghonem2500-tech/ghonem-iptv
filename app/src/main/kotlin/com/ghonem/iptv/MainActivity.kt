@@ -19,6 +19,24 @@ class MainActivity : ComponentActivity() {
 
     private val state: AppState by lazy { AppState(applicationContext) }
 
+    override fun onStart() {
+        super.onStart()
+        // Re-arm the DNS tunnel only while the app is on screen.
+        if (com.ghonem.iptv.data.Store(this).fastDns() &&
+            com.ghonem.iptv.dns.FastDnsVpnService.consentIntent(this) == null
+        ) {
+            com.ghonem.iptv.dns.FastDnsVpnService.start(this)
+        }
+    }
+
+    override fun onStop() {
+        // A picture in picture window still counts as the app being in use.
+        if (!isInPictureInPictureMode) {
+            com.ghonem.iptv.dns.FastDnsVpnService.stop(this)
+        }
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)

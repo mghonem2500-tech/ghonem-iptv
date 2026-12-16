@@ -54,7 +54,7 @@ fun Root(state: AppState) {
                 progress = -1
                 failure = null
             } else if (announceIfCurrent) {
-                state.status = "التطبيق محدّث"
+                android.widget.Toast.makeText(context, "التطبيق محدّث", android.widget.Toast.LENGTH_SHORT).show()
             }
         }
     }

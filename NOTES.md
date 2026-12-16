@@ -14,7 +14,7 @@ Public repo: https://github.com/mghonem2500-tech/ghonem-iptv (source + releases)
 
 ## Version rule
 
-`versionCode = major*10000 + minor*100 + patch`, so 1.0.33 is 10033. `versionName` matches the tag
+`versionCode = major*10000 + minor*100 + patch`, so 1.0.34 is 10034. `versionName` matches the tag
 (`v1.0.29`). The in-app updater parses the release tag the same way and compares against
 `BuildConfig.VERSION_CODE`. Set both in `app/build.gradle.kts` and in `update.json`.
 
@@ -135,6 +135,27 @@ because he hands this app to other people. Three places enforce that:
 `app/src/main/res/xml/network_security_config.xml`, and a check that nothing new prints the domain.
 The security config also sets `base-config cleartextTrafficPermitted="true"`, so the domain list
 there documents what ships rather than restricting anything.
+
+## What is in 1.0.34
+
+- The account line under the server buttons is gone from the home header. Nothing about the
+  subscription sits there any more; it lives in the profile sheet. The "already up to date" answer
+  from the manual update button moved to a toast in `Root.runUpdateCheck()`.
+- DNS سريع, a DNS-only VPN (`dns/FastDnsVpnService.kt`):
+  - `Builder` with one local address, `addDnsServer(1.1.1.1, 1.0.0.1)` and routes only to those two
+    addresses, so ordinary traffic never enters the tunnel.
+  - One worker thread reads IPv4/UDP packets, forwards each query from a `protect()`ed socket, and
+    writes the answer back with a rebuilt IP/UDP header and checksum. Non-UDP packets are dropped.
+  - Off by default, stored in `Store.fastDns()`. Consent comes from `VpnService.prepare` through
+    `rememberLauncherForActivityResult` in `ProfileSheet.FastDnsRow`; refusing leaves the switch off
+    with one plain line.
+  - Bound to the app's lifetime: `MainActivity.onStop` stops it unless a PiP window is up, and
+    `onStart` re-arms it when consent is already on file.
+  - If the tunnel cannot be established (usually another VPN holding the only tunnel), the service
+    records the failure and the switch turns itself back off with one line, instead of showing on
+    while doing nothing.
+  - One line under the switch says it helps only when the block is on the name, not on the address
+    or on traffic inspection. No resolver address, port or protocol detail appears on screen.
 
 ## What is in 1.0.33
 

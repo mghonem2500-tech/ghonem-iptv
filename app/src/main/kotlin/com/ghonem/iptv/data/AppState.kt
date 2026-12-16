@@ -82,8 +82,13 @@ class AppState(context: Context) {
         internal set
     var connectionType by mutableStateOf("")
         internal set
+    var fastDns by mutableStateOf(false)
+        internal set
+    var fastDnsNote by mutableStateOf<String?>(null)
+        internal set
 
     init {
+        fastDns = store.fastDns()
         accounts = store.accounts()
         progressList = store.progress()
         favList = store.favourites()
@@ -110,6 +115,22 @@ class AppState(context: Context) {
         val text = format.format(java.util.Date(epoch * 1000L))
         val days = (epoch * 1000L - System.currentTimeMillis()) / 86_400_000L
         return if (days >= 0) text + " · باقي " + days + " يوم" else text + " · منتهي"
+    }
+
+    /** Picks up a failed tunnel start and turns the switch back off with one plain line. */
+    fun consumeFastDnsFailure() {
+        if (store.fastDnsFailed()) {
+            store.clearFastDnsFailure()
+            fastDns = false
+            fastDnsNote = "الـ VPN مشتغلش، غالباً فيه VPN تاني شغال. اقفله وجرب تاني."
+        }
+    }
+
+    /** Records the DNS toggle. The service itself is started and stopped by the UI. */
+    fun setFastDns(on: Boolean, note: String? = null) {
+        fastDns = on
+        fastDnsNote = note
+        store.saveFastDns(on)
     }
 
     /** Measures the round trip to the active server, and reads the connection type. */

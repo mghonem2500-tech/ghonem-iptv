@@ -1,7 +1,7 @@
 {
-  "versionCode": 10033,
-  "versionName": "1.0.33",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.33/GhonemIPTV-1.0.33.apk",
-  "sha256": "adbc20927719c23fc5d6a552e0c0e056cf2b46d3c2e0b3c29b0c40c680b406a0",
-  "notes": "قائمة القنوات جوه المشغل: زرار قنوات بيفتح قنوات نفس التصنيف والقناة الشغالة معلّمة، والتبديل بيحصل من غير ما تخرج من المشاهدة."
+  "versionCode": 10034,
+  "versionName": "1.0.34",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.34/GhonemIPTV-1.0.34.apk",
+  "sha256": "b35f058e838d8b9f4cf3ae7d3274f9b8b0d2af51019f17850de2a28c8fadbc4b",
+  "notes": "مفتاح DNS سريع في شاشة الحساب: بيشغّل DNS بديل وقت استخدام التطبيق بس، ومحتاج إذن النظام أول مرة. واتشال سطر بيانات الحساب من الهيدر لأن التفاصيل بقت في شاشة الحساب."
 }

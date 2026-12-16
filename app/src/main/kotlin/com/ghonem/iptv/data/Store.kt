@@ -62,6 +62,23 @@ class Store(context: Context) {
         prefs.edit().putString("accounts", array.toString()).apply()
     }
 
+    fun fastDns(): Boolean = prefs.getBoolean("fast_dns", false)
+
+    fun saveFastDns(on: Boolean) {
+        prefs.edit().putBoolean("fast_dns", on).apply()
+    }
+
+    /** The tunnel could not be established, so the toggle must not claim it is on. */
+    fun saveFastDnsFailure() {
+        prefs.edit().putBoolean("fast_dns_failed", true).putBoolean("fast_dns", false).apply()
+    }
+
+    fun fastDnsFailed(): Boolean = prefs.getBoolean("fast_dns_failed", false)
+
+    fun clearFastDnsFailure() {
+        prefs.edit().remove("fast_dns_failed").apply()
+    }
+
     fun saveServerIndex(index: Int) {
         prefs.edit().putInt("server", index).apply()
     }

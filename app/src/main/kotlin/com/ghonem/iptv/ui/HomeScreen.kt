@@ -213,11 +213,6 @@ private fun TopBar(
                 }
             }
         }
-        val statusText = state.status
-        if (!statusText.isNullOrBlank()) {
-            Spacer(Modifier.height(Space.s))
-            Text(statusText, color = Palette.TextDim, fontSize = Type.caption.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
         val errorText = state.error
         if (!errorText.isNullOrBlank()) {
             Spacer(Modifier.height(Space.s))
