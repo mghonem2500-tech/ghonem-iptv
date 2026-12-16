@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -675,66 +676,70 @@ fun SeriesDetailScreen(
                 }
             }
             else -> {
-                val seasonEpisodes = seasons[current] ?: emptyList()
-                LazyColumn(contentPadding = PaddingValues(bottom = Space.xxl)) {
-                    item(key = "season-switch") {
-                        FlowRow(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = Space.l),
-                            horizontalArrangement = Arrangement.spacedBy(Space.m),
-                            verticalArrangement = Arrangement.spacedBy(Space.m)
-                        ) {
-                            seasons.keys.forEach { season ->
-                                SeasonCard(
-                                    label = "الموسم " + season,
-                                    count = seasons[season]?.size ?: 0,
-                                    selected = season == current,
-                                    onClick = { openSeason = season },
-                                    width = 132
-                                )
+                val seasonEpisodes = seasons[current].orEmpty()
+                // Rebuild the whole list when the season changes, so the episodes under
+                // the season cards are always the ones for the season that is selected.
+                key(current) {
+                    LazyColumn(contentPadding = PaddingValues(bottom = Space.xxl)) {
+                        item(key = "season-switch") {
+                            FlowRow(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = Space.l),
+                                horizontalArrangement = Arrangement.spacedBy(Space.m),
+                                verticalArrangement = Arrangement.spacedBy(Space.m)
+                            ) {
+                                seasons.keys.forEach { season ->
+                                    SeasonCard(
+                                        label = "الموسم " + season,
+                                        count = seasons[season]?.size ?: 0,
+                                        selected = season == current,
+                                        onClick = { openSeason = season },
+                                        width = 132
+                                    )
+                                }
                             }
                         }
-                    }
-                    item(key = "episodes-title") {
-                        Spacer(Modifier.height(Space.s))
-                        SectionTitle(
-                            "حلقات الموسم " + current,
-                            trailing = {
-                                Text(
-                                    "كل المواسم",
-                                    color = Palette.Gold,
-                                    fontSize = Type.caption.sp,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(Radius.s))
-                                        .clickable { openSeason = null }
-                                        .padding(Space.s)
-                                )
-                            }
-                        )
-                    }
-                    items(seasonEpisodes, key = { current.toString() + ":" + it.id }) { episode ->
-                        val key = "episode:" + episode.id
-                        EpisodeCard(
-                            number = episode.number,
-                            title = episode.title,
-                            subtitle = "م" + episode.season + " · ح" + episode.number,
-                            progress = progressFraction(state, key),
-                            onClick = {
-                                onPlay(
-                                    PlayRequest(
-                                        url = state.streamUrl("episode", episode.id, episode.ext),
-                                        title = series.name,
-                                        subtitle = "م" + episode.season + " ح" + episode.number,
-                                        kind = "episode",
-                                        key = key,
-                                        icon = episode.icon ?: series.cover,
-                                        id = episode.id,
-                                        ext = episode.ext
+                        item(key = "episodes-title") {
+                            Spacer(Modifier.height(Space.s))
+                            SectionTitle(
+                                "حلقات الموسم " + current + " (" + seasonEpisodes.size + ")",
+                                trailing = {
+                                    Text(
+                                        "كل المواسم",
+                                        color = Palette.Gold,
+                                        fontSize = Type.caption.sp,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(Radius.s))
+                                            .clickable { openSeason = null }
+                                            .padding(Space.s)
                                     )
-                                )
-                            }
-                        )
+                                }
+                            )
+                        }
+                        items(seasonEpisodes, key = { it.id }) { episode ->
+                            val episodeKey = "episode:" + episode.id
+                            EpisodeCard(
+                                number = episode.number,
+                                title = episode.title,
+                                subtitle = "م" + episode.season + " · ح" + episode.number,
+                                progress = progressFraction(state, episodeKey),
+                                onClick = {
+                                    onPlay(
+                                        PlayRequest(
+                                            url = state.streamUrl("episode", episode.id, episode.ext),
+                                            title = series.name,
+                                            subtitle = "م" + episode.season + " ح" + episode.number,
+                                            kind = "episode",
+                                            key = episodeKey,
+                                            icon = episode.icon ?: series.cover,
+                                            id = episode.id,
+                                            ext = episode.ext
+                                        )
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
             }

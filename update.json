@@ -1,7 +1,7 @@
 {
-  "versionCode": 17,
-  "versionName": "1.0.17",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.17/GhonemIPTV-1.0.17.apk",
-  "sha256": "ba354260fe071e9cd33d3d55c652982701bfa05c4d22916c6c0f382faf1011dc",
-  "notes": "متابعة المشاهدة بقت مرة واحدة في آخر الرئيسية، وكروت المواسم بقت بتنزل تحت بعضها لما متسعش في سطر."
+  "versionCode": 18,
+  "versionName": "1.0.18",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.18/GhonemIPTV-1.0.18.apk",
+  "sha256": "e56e214f1759659a9a68d20d129d0dbf4f7099ee6ca475848a3ee3dfea43cdc7",
+  "notes": "ضغط كارت الموسم بقى بيفتح حلقات الموسم اللي اخترته فعلاً."
 }

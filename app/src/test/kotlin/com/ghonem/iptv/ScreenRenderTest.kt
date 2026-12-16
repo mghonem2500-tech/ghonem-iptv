@@ -113,7 +113,13 @@ class ScreenRenderTest {
         com.ghonem.iptv.data.Episode("9002", "الطريق الطويل", 1, 2, "mp4", null),
         com.ghonem.iptv.data.Episode("9003", "وجع قديم", 1, 3, "mp4", null),
         com.ghonem.iptv.data.Episode("9004", "عودة", 2, 1, "mp4", null),
-        com.ghonem.iptv.data.Episode("9005", "الحساب", 2, 2, "mp4", null)
+        com.ghonem.iptv.data.Episode("9005", "الحساب", 2, 2, "mp4", null),
+        com.ghonem.iptv.data.Episode("9006", "ظل الماضي", 3, 1, "mp4", null),
+        com.ghonem.iptv.data.Episode("9007", "ظل الماضي ٢", 3, 2, "mp4", null),
+        com.ghonem.iptv.data.Episode("9008", "ليلة طويلة", 4, 1, "mp4", null),
+        com.ghonem.iptv.data.Episode("9009", "نهاية الطريق", 5, 1, "mp4", null),
+        com.ghonem.iptv.data.Episode("9010", "نهاية الطريق ٢", 5, 2, "mp4", null),
+        com.ghonem.iptv.data.Episode("9011", "نهاية الطريق ٣", 5, 3, "mp4", null)
     )
 
     @Test
