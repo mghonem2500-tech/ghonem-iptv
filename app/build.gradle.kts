@@ -20,6 +20,13 @@ val signingProps = Properties().apply {
 }
 val hasReleaseKey = signingPropsFile != null && signingPropsFile.exists()
 
+// The stable signing key that every build gets signed with, so an update always
+// installs over the previous build. It lives outside the repo and its password is
+// passed in through the environment, never written into the project.
+val stableKeyFile = File("/workspace/keys/release.jks")
+val stableKeyPass = System.getenv("IPTV_KS_PASS").orEmpty()
+val hasStableKey = stableKeyFile.exists() && stableKeyPass.isNotBlank()
+
 android {
     namespace = "com.ghonem.iptv"
     compileSdk = 37
@@ -28,12 +35,23 @@ android {
         applicationId = "com.ghonem.iptv"
         minSdk = 23
         targetSdk = 37
-        versionCode = 10028
-        versionName = "1.0.28"
+        versionCode = 10029
+        versionName = "1.0.29"
         resourceConfigurations += listOf("ar", "en")
     }
 
     signingConfigs {
+        if (hasStableKey) {
+            create("stable") {
+                storeFile = stableKeyFile
+                storePassword = stableKeyPass
+                keyAlias = "ghonem"
+                keyPassword = stableKeyPass
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
         if (hasReleaseKey) {
             create("release") {
                 storeFile = File(signingProps.getProperty("storeFile"))
@@ -55,9 +73,11 @@ android {
             }
         }
         debug {
-            // Deliberately the same packaging that produced 1.0.2, the last build that
-            // installed on his phone: debuggable, signed with the debug key, no
-            // minification. Test packaging only; shipping builds use the release key.
+            // Same packaging as before: debuggable, no minification. What changed in
+            // 1.0.29 is the key: the debug key used to be generated per build machine,
+            // so a fresh machine produced an APK that could not install over the last
+            // one. Every build is now signed with the stable key above.
+            if (hasStableKey) signingConfig = signingConfigs.getByName("stable")
         }
     }
 

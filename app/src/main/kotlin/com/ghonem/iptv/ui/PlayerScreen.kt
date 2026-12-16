@@ -135,7 +135,7 @@ private fun describeFailure(url: String, error: PlaybackException): String {
             "خطأ شبكة · " + (error.cause?.javaClass?.simpleName ?: "")
         else -> error.errorCodeName
     }
-    return "مش قادر يشغّل الرابط ده\n" + XtreamApi.maskStreamUrl(url) + "\n" + detail
+    return "مش قادر يشغّل الرابط ده\n" + detail
 }
 
 private fun timeText(ms: Long): String {
@@ -640,7 +640,7 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                                 .padding(end = 16.dp, top = 14.dp, bottom = 14.dp)
                         )
                         Text(
-                            "أو ارجع واختار رابط تاني",
+                            "أو ارجع واختار سيرفر تاني",
                             color = Color.White,
                             fontSize = 11.sp
                         )

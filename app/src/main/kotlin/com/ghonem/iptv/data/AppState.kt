@@ -155,7 +155,7 @@ class AppState(context: Context) {
             } catch (e: Exception) {
                 busy = false
                 loggedIn = false
-                error = "الرابط المخصص: " + (e.message ?: "خطأ غير معروف")
+                error = "الرابط المخصص: " + Neutral.message(e.message, "خطأ غير معروف")
             }
         }
     }
@@ -407,17 +407,17 @@ class AppState(context: Context) {
         val parts = ArrayList<String>()
         if (note != null) parts.add(note)
         if (connected.m3u) {
-            parts.add("متصل بقائمة M3U على get.php")
+            parts.add("متصل بقائمة M3U")
         } else {
             connected.auth?.status?.let { parts.add("الحساب: " + it) }
             connected.auth?.expires?.let { if (it != "null" && it.isNotBlank()) parts.add("ينتهي: " + it) }
-            connected.apiPath?.let { parts.add("المسار: " + it) }
+            // The panel path stays off screen on purpose.
         }
         return parts.joinToString("  •  ")
     }
 
+    /** One place that turns an exception into screen text, with no address left in it. */
     private fun friendly(e: Exception, server: ServerConfig): String {
-        val message = e.message ?: "خطأ غير معروف"
-        return server.label + ": " + message
+        return server.label + ": " + Neutral.message(e.message, "مش قادر أوصل للسيرفر ده")
     }
 }

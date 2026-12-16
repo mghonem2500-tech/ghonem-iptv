@@ -1,7 +1,7 @@
 {
-  "versionCode": 10028,
-  "versionName": "1.0.28",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.28/GhonemIPTV-1.0.28.apk",
-  "sha256": "2af5e0fd7c19a96560329e3a3698b7e30ed0c0a8069ddc4d0c77ec24e1ba1df2",
-  "notes": "مؤشر اتصال في البروفايل، صورة في صورة، إعادة محاولة تلقائية، ترتيب الأفلام والمسلسلات، بحث بمجال، وشيب التصنيف في صفحات التفاصيل. ولا عنوان سيرفر ظاهر في أي شاشة."
+  "versionCode": 10029,
+  "versionName": "1.0.29",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.29/GhonemIPTV-1.0.29.apk",
+  "sha256": "fdc63bfae94fee8e2f99cb6bc012206b1b2b1cf9039bc8512711581d771545bc",
+  "notes": "سيرفرين بس بأسماء سيرفر ١ وسيرفر ٢، ومن غير أي عنوان سيرفر أو بورت أو مسار ظاهر في أي شاشة، ولا في رسائل الخطأ."
 }

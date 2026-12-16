@@ -234,7 +234,7 @@ class XtreamApi(private val client: OkHttpClient) {
         val lines = attempts.joinToString("\n") {
             it.path + " → " + (it.status?.toString() ?: "مفيش اتصال") + " (" + it.agent + ")"
         }
-        throw XtreamException("مفيش مسار بيرد\n" + lines + "\nالرابط اللي وصلني: " + maskSecrets(base))
+        throw XtreamException("مفيش مسار بيرد\n" + lines)
     }
 
     /** Fetches the link as a playlist, exactly as given. Null means it was not a playlist. */
@@ -282,7 +282,7 @@ class XtreamApi(private val client: OkHttpClient) {
                     return PanelSession(base, path, false, AuthResult(info?.text("status"), info?.text("exp_date")), attempts)
                 }
                 attempts.add(Attempt(path, 200, "بيانات غلط", url, agent.label))
-                throw CredentialException((info?.text("message") ?: "اسم المستخدم أو كلمة المرور غلط") + "\nالرابط: " + maskSecrets(url))
+                throw CredentialException(info?.text("message") ?: "اسم المستخدم أو كلمة المرور غلط")
             }
             attempts.add(Attempt(path, code.takeIf { it > 0 }, noteFor(code), url, agent.label))
             if (code != 404) return null

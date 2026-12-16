@@ -1,6 +1,7 @@
 # Handover notes — Ghonem IPTV
 
-Written 2026-12-16 by the build agent that shipped 1.0.27, for whoever continues.
+Started 2026-12-16 by the agent that shipped 1.0.27 and 1.0.28; rewritten for 1.0.29 by the
+successor agent.
 
 ## What this is
 
@@ -13,44 +14,74 @@ Public repo: https://github.com/mghonem2500-tech/ghonem-iptv (source + releases)
 
 ## Version rule
 
-`versionCode = major*10000 + minor*100 + patch`, so 1.0.28 is 10028. `versionName` matches the tag
-(`v1.0.28`). The in-app updater parses the release tag the same way and compares against
+`versionCode = major*10000 + minor*100 + patch`, so 1.0.29 is 10029. `versionName` matches the tag
+(`v1.0.29`). The in-app updater parses the release tag the same way and compares against
 `BuildConfig.VERSION_CODE`. Set both in `app/build.gradle.kts` and in `update.json`.
 
-## Build
+## Where things live
 
-The source tree is `/workspace/ghonem-iptv`. It is NOT a git checkout; publishing copies it into a
-clone (below).
+- Source: `/workspace/ghonem-iptv`, a real git checkout of the repo (it used to be a plain copy
+  that publishing re-copied; that copy is gone). Commit and push from here.
+- Toolchain, which has to be reinstalled by hand after a sandbox replacement:
+  `$HOME/tools/jdk-17.0.21.1+2`, `$HOME/tools/gradle-8.14.3`, `$HOME/android-sdk`
+  (cmdline-tools, `platform-tools`, `platforms;android-37.0`, `build-tools;37.0.0`).
+- Signing key: `/workspace/keys/release.jks`, password in `/workspace/keys/pass.txt` (mode 600).
+  Never in the repo, never in a chat message. Back it up outside this sandbox: if it is lost, every
+  installed copy has to be uninstalled before the next build will install.
+
+## Toolchain setup, from scratch
+
+```bash
+mkdir -p $HOME/tools $HOME/android-sdk && cd $HOME/tools
+curl -sL -o jdk17.tgz "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse"
+curl -sL -o gradle.zip "https://services.gradle.org/distributions/gradle-8.14.3-bin.zip"
+curl -sL -o cmdline.zip "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+tar xzf jdk17.tgz && unzip -q gradle.zip && unzip -q cmdline.zip
+mv cmdline-tools $HOME/android-sdk/cmdline-tools/latest   # must end up as cmdline-tools/latest/bin
+export JAVA_HOME=$HOME/tools/jdk-17.0.21.1+2
+yes | $HOME/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=$HOME/android-sdk --licenses
+$HOME/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=$HOME/android-sdk \
+  "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+# AGP 8.13 asks for platform hash "android-37" but sdkmanager installs "android-37.0":
+ln -sfn android-37.0 $HOME/android-sdk/platforms/android-37
+```
+
+The newer `commandlinetools-linux-13114758_latest.zip` unpacks without
+`lib/sdkmanager-classpath.jar` and its `sdkmanager` dies with ClassNotFoundException. Use 11076708.
+
+## Build
 
 ```bash
 export JAVA_HOME=$HOME/tools/jdk-17.0.21.1+2
 export ANDROID_HOME=$HOME/android-sdk
 export PATH=$JAVA_HOME/bin:$PATH
-$HOME/tools/gradle-8.14.3/bin/gradle -p /workspace/ghonem-iptv :app:assembleDebug --console=plain --no-daemon
+export IPTV_KS_PASS="$(cat /workspace/keys/pass.txt)"
+$HOME/tools/gradle-8.14.3/bin/gradle -p /workspace/ghonem-iptv :app:assembleDebug \
+  --console=plain --no-daemon
 ```
 
-APK: `app/build/outputs/apk/debug/app-debug.apk`. A Kotlin recompile can take longer than a
-100–120 second tool call; just run Gradle again rather than changing flags.
+APK: `app/build/outputs/apk/debug/app-debug.apk`. A cold build takes several 110-second calls: the
+sandbox caps a call near two minutes and kills background jobs, so just run Gradle again. Incremental
+runs finish in about 40 s. One CPU and 2 GB of RAM, so the heap is pinned low in `gradle.properties`;
+do not raise it.
 
 Verify before publishing:
 
 ```bash
 BT=$HOME/android-sdk/build-tools/37.0.0
-$BT/aapt2 dump badging app/build/outputs/apk/debug/app-debug.apk | head -3   # versionCode/Name
+$BT/aapt2 dump badging app/build/outputs/apk/debug/app-debug.apk | head -2   # versionCode/Name
 $BT/zipalign -c -p 4 app/build/outputs/apk/debug/app-debug.apk
 $BT/apksigner verify --print-certs app/build/outputs/apk/debug/app-debug.apk
 sha256sum app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The debug variant is the shipping packaging here: it is what installs on his phone. Its signing
-certificate SHA-256 is `555fe858fbe491e0a7c8f1fa9780865b049c674c73cf6f3943f1ab5c7d95180b`.
-
-## Signing — open item
-
-There is no release keystore in this environment. `app/build.gradle.kts` only creates a `release`
-signing config when `keystore.properties` exists (`hasReleaseKey`), so every build so far is
-debug-signed. A real release key still needs to be generated and stored in the vault; do not put it
-or its password in the repo or in any chat message.
+The debug variant is what ships and what installs on his phone: debuggable, no minification. Since
+1.0.29 it is signed with the stable key above, certificate SHA-256
+`11d7a5fcea7517a39a29d329393a7a39685fe58601b993617262d0c9c7ad8f04`, so every later build installs
+over the previous one. Builds up to 1.0.28 were signed with a debug key generated on the old machine
+(`555fe858…5180b`) that no longer exists, which is why 1.0.29 needed one uninstall-then-install on
+the phone. If `IPTV_KS_PASS` is missing, the build silently falls back to a throwaway debug key and
+you get an APK that cannot install over the last one, so check the certificate before publishing.
 
 ## Publishing a release
 
@@ -64,30 +95,58 @@ or its password in the repo or in any chat message.
    # writes /home/sandbox/.vault/github-token-ghonem-apps-<id>/password
    ```
 
-3. Clone, copy sources, commit, push, create the release, upload the asset, then delete every other
-   release — the repo must hold only the newest build. A Python script with `urllib` is the reliable
-   route (the token stays in a header, never in a URL on the command line):
+3. Commit and push the source, then create the release, upload the asset, and delete every other
+   release and its git tag, so the repo holds only the newest build. A Python script with `urllib`
+   is the reliable route (the token stays in a header, never in a URL):
 
-   - clone `https://x-access-token:<TOKEN>@github.com/mghonem2500-tech/ghonem-iptv.git`
-   - copy `app/src`, `app/build.gradle.kts`, `build.gradle.kts`, `settings.gradle.kts`,
-     `gradle.properties`, `README.md`, `NOTES.md`, `update.json`
-   - `POST /repos/:repo/releases` with `tag_name`, `name`, `target_commitish: main`, `body`
-   - `POST https://uploads.github.com/repos/:repo/releases/:id/assets?name=GhonemIPTV-X.Y.Z.apk`
+   - `POST /repos/mghonem2500-tech/ghonem-iptv/releases` with `tag_name`, `name`,
+     `target_commitish: main`, `body`
+   - `POST https://uploads.github.com/repos/mghonem2500-tech/ghonem-iptv/releases/:id/assets?name=GhonemIPTV-X.Y.Z.apk`
      with `Content-Type: application/vnd.android.package-archive`
-   - `DELETE /repos/:repo/releases/:id` for every other release
+   - `DELETE /repos/:repo/releases/:id` for every other release, then
+     `DELETE /repos/:repo/git/refs/tags/<tag>` for every other tag (deleting a release leaves its
+     tag behind)
 4. Verify: `curl -sIL https://github.com/mghonem2500-tech/ghonem-iptv/releases/latest` returns the
    new tag, and the downloaded asset's sha256 matches the built APK.
-5. `rm -rf` the vault scratch directory afterwards.
+5. `rm -rf` the vault scratch directory afterwards, and reset the clone's remote to the plain https
+   URL so the token is not left in `.git/config`.
 
 Standing rule from the user: delete the previous release and its asset in the same run as the new
 one, and confirm the new link resolves afterwards.
 
+## Servers and the address rule
+
+`Servers.kt` holds two servers, shown to the user as `سيرفر ١` and `سيرفر ٢`:
+
+- `سيرفر ١` → `http://un-cf.space:2095`
+- `سيرفر ٢` → `http://wx-sm.co:2095`
+
+**No host, port, path or URL may appear anywhere in the interface, including error messages**,
+because he hands this app to other people. Three places enforce that:
+
+- `data/Neutral.kt` strips schemes, hosts, IPs, ports and paths out of any text. It is the safety
+  net; run anything that came from an exception or a link through it.
+- `AppState.friendly()` is the only way an exception message reaches the screen, and it runs the
+  text through `Neutral`.
+- `PlayerScreen.describeFailure()` shows only the failure kind and the HTTP code, never the URL.
+
+**A new server needs three edits**, not one: a line in `Servers.kt`, a `<domain>` line in
+`app/src/main/res/xml/network_security_config.xml`, and a check that nothing new prints the domain.
+The security config also sets `base-config cleartextTrafficPermitted="true"`, so the domain list
+there documents what ships rather than restricting anything.
+
+## What is in 1.0.29
+
+- Two servers only, labelled `سيرفر ١` and `سيرفر ٢`; the `g6.un-cf.space` host is gone from the
+  code and from the security config.
+- No address, port or path anywhere on screen: the panel path line in the account status is gone,
+  the "connected to the M3U list on get.php" wording no longer names the path, the credential and
+  "no path answered" errors no longer carry the URL, and the player failure overlay no longer
+  prints the stream link.
+- Stable signing key, so updates install over the previous build.
+
 ## What is in 1.0.28
 
-- Two servers only (`سيرفر ١` = `http://un-cf.space:2095`, `سيرفر ٢` = `http://wx-sm.co:2095`).
-  No host, port, path or URL is shown anywhere in the UI: error text, retry states, the profile
-  sheet and the player all print neutral wording. `AppState.friendly()` is the single place that
-  rewrites an exception message so it cannot leak an address.
 - Server buttons with a switching state (`جاري التحويل`), and the last server per account is kept.
 - Readable Arabic expiry (`d MMMM yyyy`, `باقي N يوم · ينتهي …`, red `منتهي`).
 - Round profile button → profile sheet: username, status, expiry, current server (neutral label),
@@ -104,31 +163,32 @@ one, and confirm the new link resolves afterwards.
 - Search is scoped to the tab it was opened from, shows `بتبحث في: …`, and recent searches are
   tagged per scope.
 - Film and series detail screens show the category the panel reports (`category_id` from
-  `get_vod_info` / `get_series_info`) as tappable chips; ids are resolved to names through the
-  catalogue when the panel sends only ids; nothing is shown when the panel sends nothing.
+  `get_vod_info` / `get_series_info`) as tappable chips.
 
 ## Open items
 
 1. **Render harness is broken.** `ScreenRenderTest` renders composables to PNGs under
    `app/build/screenshots/` with Robolectric. It worked up to 1.0.26; since then the
-   `:app:testDebugUnitTest` task never finishes inside a 120-second call. What was tried: pinning
-   `@Config(sdk = [34])`, adding `app/src/test/resources/robolectric.properties` (`sdk=34`),
-   `robolectric.offline=true` with `robolectric.dependency.dir` pointing at the cached
-   `android-all-instrumented-14-robolectric-10818077-i7` jar (Maven Central is unreachable from
-   this sandbox), raising the test heap to 1536 MB, and guarding the one infinite animation behind
-   `LocalInspectionMode`. None of it made the task complete. Background runs are killed when the
-   call returns. Next ideas: run the renderer as a plain JUnit `main` outside Gradle so it can use
-   a whole call, or move rendering to a machine that can reach Maven Central.
+   `:app:testDebugUnitTest` task never finishes inside a 110-second call. What was tried: pinning
+   `@Config(sdk = [34])`, `robolectric.properties` (`sdk=34`), `robolectric.offline=true` with
+   `robolectric.dependency.dir` pointing at a cached `android-all-instrumented` jar, a 1536 MB test
+   heap, and guarding the one infinite animation behind `LocalInspectionMode`. None of it made the
+   task complete. Maven Central was unreachable from the old sandbox and is reachable now, so
+   dropping the offline system properties may be the missing piece. Next ideas: run the renderer as
+   a plain JUnit `main` outside Gradle so it can use a whole call, or render on another machine.
 2. **Nothing visual has been verified since 1.0.26.** The profile sheet, server buttons, live
-   channel overlay, sort bars, scoped search and category chips have never been photographed.
+   channel overlay, sort bars, scoped search, category chips and the 1.0.29 text changes have never
+   been photographed. 1.0.29 was checked by reading the code and by grepping the built dex for the
+   strings that reach the screen, not by looking at pixels.
 3. Items the user dropped: offline download of a film, and a watch-history screen. متابعة المشاهدة
    on the home feed stays as it is and is not a history screen.
-4. Deferred: release keystore, TV tier, EPG / catch-up.
+4. Deferred: TV tier, EPG / catch-up.
 5. The subscription password was visible in a chat screenshot and should be changed by the user.
+6. The stable keystore needs a backup outside this sandbox.
 
 ## Ground rules that are still in force
 
 - Never decompile or copy another app's code or resources; never repackage or redistribute an APK.
 - Never put the keystore, its password or the GitHub token in the repo or in a chat message.
 - Do not describe the app as secure or encrypted.
-- Every published release deletes the previous one in the same run.
+- Every published release deletes the previous one, and its tag, in the same run.
