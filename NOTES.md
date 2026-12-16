@@ -14,7 +14,7 @@ Public repo: https://github.com/mghonem2500-tech/ghonem-iptv (source + releases)
 
 ## Version rule
 
-`versionCode = major*10000 + minor*100 + patch`, so 1.0.31 is 10031. `versionName` matches the tag
+`versionCode = major*10000 + minor*100 + patch`, so 1.0.32 is 10032. `versionName` matches the tag
 (`v1.0.29`). The in-app updater parses the release tag the same way and compares against
 `BuildConfig.VERSION_CODE`. Set both in `app/build.gradle.kts` and in `update.json`.
 
@@ -135,6 +135,20 @@ because he hands this app to other people. Three places enforce that:
 `app/src/main/res/xml/network_security_config.xml`, and a check that nothing new prints the domain.
 The security config also sets `base-config cleartextTrafficPermitted="true"`, so the domain list
 there documents what ships rather than restricting anything.
+
+## What is in 1.0.32
+
+- Picture in picture from the player (`PlayerScreen.kt`, the "صورة في صورة" `BarAction`):
+  `Activity.enterPictureInPictureMode` with a 16:9 ratio, API 26+ and only when the device reports
+  the feature; the activity is marked `android:supportsPictureInPicture="true"`.
+- Grid sorting (`BrowseTabs.kt`, `SortBar` + `orderBy`): الافتراضي / أبجدي / الأعلى تقييمًا on the
+  films grid in `VodTab` and the series grid in `SeriesTab`.
+- Scoped search (`SearchTab(state, onPlay, scope)`): `HomeScreen` passes the tab it was opened from,
+  the screen prints `بتبحث في: …`, only that tab's list is searched, and recents are stored per
+  scope through `Store.recentSearches(scope)` / `addRecentSearch(term, scope)`.
+- Category chip on the film detail (`MovieDetailScreen`, the `category` pill under the header) and
+  on the series detail (`SeriesDetailScreen`, resolved from `state.seriesCats` by `categoryId`),
+  both tappable back to that category's grid.
 
 ## What is in 1.0.31
 

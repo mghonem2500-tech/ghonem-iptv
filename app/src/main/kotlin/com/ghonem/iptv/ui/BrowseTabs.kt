@@ -202,15 +202,44 @@ fun VodTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
     }
     BackHandler { selected = null }
     val movies = remember(category.id, state.vod) { state.vod.filter { it.categoryId == category.id } }
+    var sort by remember { mutableStateOf(0) }
+    val ordered = remember(sort, movies) { orderBy(movies, sort, { it.name }, { it.rating }) }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(category.name, onBack = { selected = null })
         if (movies.isEmpty()) {
             EmptyBox("مفيش أفلام في التصنيف ده")
         } else {
-            MoviePosterGrid(state = state, movies = movies, category = category, onOpen = { detail = it })
+            SortBar(selected = sort, onSelect = { sort = it })
+            MoviePosterGrid(state = state, movies = ordered, category = category, onOpen = { detail = it })
         }
     }
 }
+
+/** The three orders he can pick for a grid: as the panel sent it, by name, by rating. */
+private val sortLabels = listOf("الافتراضي", "أبجدي", "الأعلى تقييمًا")
+
+@Composable
+private fun SortBar(selected: Int, onSelect: (Int) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Space.l, vertical = Space.xs),
+        horizontalArrangement = Arrangement.spacedBy(Space.s)
+    ) {
+        sortLabels.forEachIndexed { index, label ->
+            Pill(text = label, selected = index == selected, onClick = { onSelect(index) })
+        }
+    }
+}
+
+private fun ratingValue(raw: String?): Double = raw?.replace(",", ".")?.toDoubleOrNull() ?: 0.0
+
+private fun <T> orderBy(items: List<T>, index: Int, name: (T) -> String, rating: (T) -> String?): List<T> =
+    when (index) {
+        1 -> items.sortedBy { name(it) }
+        2 -> items.sortedByDescending { ratingValue(rating(it)) }
+        else -> items
+    }
 
 /** Three-across poster grid for films, with skeletons while the catalogue loads. */
 @Composable
@@ -286,6 +315,16 @@ fun MovieDetailScreen(
 
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(movie.name, onBack = onBack)
+        if (category.isNotBlank()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Space.l, vertical = Space.xs),
+                horizontalArrangement = Arrangement.spacedBy(Space.s)
+            ) {
+                Pill(text = category, selected = false, onClick = onBack)
+            }
+        }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = Space.xxl)
@@ -490,6 +529,8 @@ fun SeriesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
     }
     BackHandler { selectedCategory = null }
     val shows = remember(category.id, state.series) { state.series.filter { it.categoryId == category.id } }
+    var sort by remember { mutableStateOf(0) }
+    val ordered = remember(sort, shows) { orderBy(shows, sort, { it.name }, { it.rating }) }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(category.name, onBack = { selectedCategory = null })
         if (shows.isEmpty() && state.catalogueBusy) {
@@ -497,6 +538,7 @@ fun SeriesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
         } else if (shows.isEmpty()) {
             EmptyBox("مفيش مسلسلات في التصنيف ده")
         } else {
+            SortBar(selected = sort, onSelect = { sort = it })
             BoxWithConstraints(Modifier.fillMaxSize()) {
             val gap = Grid.gap(maxWidth)
             LazyVerticalGrid(
@@ -506,7 +548,7 @@ fun SeriesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(gap),
                 verticalArrangement = Arrangement.spacedBy(gap)
             ) {
-                items(shows, key = { it.id }) { item ->
+                items(ordered, key = { it.id }) { item ->
                     PosterCard(
                         title = item.name,
                         icon = item.cover,
@@ -574,6 +616,17 @@ fun SeriesDetailScreen(
 
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(series.name, onBack = onBack)
+        val categoryName = state.seriesCats.firstOrNull { it.id == series.categoryId }?.name
+        if (!categoryName.isNullOrBlank()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Space.l, vertical = Space.xs),
+                horizontalArrangement = Arrangement.spacedBy(Space.s)
+            ) {
+                Pill(text = categoryName, selected = false, onClick = onBack)
+            }
+        }
         when {
             failure != null -> ErrorBox(failure, onRetry = { reload = reload + 1 })
             list == null -> LoadingBox("بنجيب الحلقات...")
@@ -786,7 +839,14 @@ fun FavouritesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
 }
 
 @Composable
-fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
+fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit, scope: Int = 0) {
+    val scopeLabel = when (scope) {
+        1 -> "قنوات"
+        2 -> "أفلام"
+        3 -> "مسلسلات"
+        4 -> "المفضلة"
+        else -> "كل حاجة"
+    }
     var query by remember { mutableStateOf("") }
     var openSeries by remember { mutableStateOf<SeriesItem?>(null) }
 
@@ -808,9 +868,18 @@ fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
                 .fillMaxWidth()
                 .padding(Space.l)
         )
+        Text(
+            "بتبحث في: " + scopeLabel,
+            color = Palette.TextDim,
+            fontSize = Type.caption.sp,
+            modifier = Modifier.padding(horizontal = Space.l)
+        )
         val term = query.trim()
+        LaunchedEffect(term) {
+            if (term.length >= 2) state.addRecentSearch(term, scope)
+        }
         if (term.length < 2) {
-            val recent = remember { state.recentSearches() }
+            val recent = remember(scope, term) { state.recentSearches(scope) }
             if (recent.isEmpty()) {
                 EmptyBox("اكتب حرفين على الأقل")
             } else {
@@ -825,7 +894,7 @@ fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(Radius.s))
                                     .clickable {
-                                        state.clearRecentSearches()
+                                        state.clearRecentSearches(scope)
                                         query = ""
                                     }
                                     .padding(Space.s)
@@ -844,9 +913,15 @@ fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
             }
             return@Column
         }
-        val channels = remember(term, state.live) { state.live.filter { it.name.contains(term, true) }.take(60) }
-        val movies = remember(term, state.vod) { state.vod.filter { it.name.contains(term, true) }.take(60) }
-        val shows = remember(term, state.series) { state.series.filter { it.name.contains(term, true) }.take(60) }
+        val channels = remember(term, state.live, scope) {
+            if (scope == 0 || scope == 1) state.live.filter { it.name.contains(term, true) }.take(60) else emptyList()
+        }
+        val movies = remember(term, state.vod, scope) {
+            if (scope == 0 || scope == 2) state.vod.filter { it.name.contains(term, true) }.take(60) else emptyList()
+        }
+        val shows = remember(term, state.series, scope) {
+            if (scope == 0 || scope == 3) state.series.filter { it.name.contains(term, true) }.take(60) else emptyList()
+        }
         if (channels.isEmpty() && movies.isEmpty() && shows.isEmpty()) {
             EmptyBox("مفيش نتايج للبحث ده")
             return@Column

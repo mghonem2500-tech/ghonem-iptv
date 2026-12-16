@@ -100,7 +100,7 @@ fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit, onCheckUpdate: ()
         )
         Box(Modifier.weight(1f)) {
             if (searching) {
-                SearchTab(state, onPlay = { searching = false; onPlay(it) })
+                SearchTab(state, scope = tab, onPlay = { searching = false; onPlay(it) })
             } else {
                 when (tab) {
                     0 -> HomeFeed(state, onPlay, onOpenTab = { tab = it })

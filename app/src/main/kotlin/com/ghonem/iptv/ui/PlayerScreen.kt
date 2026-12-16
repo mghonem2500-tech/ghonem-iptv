@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import android.os.Build
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -525,6 +526,25 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                     BarAction("الترجمة") {
                         touch()
                         trackDialog = 2
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                        context.packageManager.hasSystemFeature(
+                            android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE
+                        )
+                    ) {
+                        BarAction("صورة في صورة", Palette.Gold) {
+                            touch()
+                            controlsVisible = false
+                            try {
+                                activity?.enterPictureInPictureMode(
+                                    android.app.PictureInPictureParams.Builder()
+                                        .setAspectRatio(android.util.Rational(16, 9))
+                                        .build()
+                                )
+                            } catch (e: Exception) {
+                                android.util.Log.w("GhonemIPTV", "pip refused: " + e.message)
+                            }
+                        }
                     }
                 }
 

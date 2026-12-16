@@ -429,11 +429,11 @@ class AppState(context: Context) {
         return out
     }
 
-    fun recentSearches(): List<String> = store.recentSearches()
+    fun recentSearches(scope: Int = 0): List<String> = store.recentSearches(scope)
 
-    fun addRecentSearch(term: String) = store.addRecentSearch(term)
+    fun addRecentSearch(term: String, scope: Int = 0) = store.addRecentSearch(term, scope)
 
-    fun clearRecentSearches() = store.clearRecentSearches()
+    fun clearRecentSearches(scope: Int = 0) = store.clearRecentSearches(scope)
 
     fun resumeFor(key: String): Long = progressList.firstOrNull { it.key == key }?.posMs ?: 0L
 

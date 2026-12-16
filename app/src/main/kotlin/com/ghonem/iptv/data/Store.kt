@@ -77,23 +77,26 @@ class Store(context: Context) {
         else prefs.edit().putString("custom_link", link).apply()
     }
 
-    fun recentSearches(): List<String> {
-        val raw = prefs.getString("recent_searches", null) ?: return emptyList()
+    private fun recentsKey(scope: Int): String =
+        if (scope == 0) "recent_searches" else "recent_searches_" + scope
+
+    fun recentSearches(scope: Int = 0): List<String> {
+        val raw = prefs.getString(recentsKey(scope), null) ?: return emptyList()
         return raw.split("\u0001").map { it.trim() }.filter { it.isNotEmpty() }
     }
 
-    fun addRecentSearch(term: String) {
+    fun addRecentSearch(term: String, scope: Int = 0) {
         val clean = term.trim()
         if (clean.length < 2) return
-        val list = ArrayList(recentSearches())
+        val list = ArrayList(recentSearches(scope))
         list.removeAll { it.equals(clean, true) }
         list.add(0, clean)
         while (list.size > 8) list.removeAt(list.size - 1)
-        prefs.edit().putString("recent_searches", list.joinToString("\u0001")).apply()
+        prefs.edit().putString(recentsKey(scope), list.joinToString("\u0001")).apply()
     }
 
-    fun clearRecentSearches() {
-        prefs.edit().remove("recent_searches").apply()
+    fun clearRecentSearches(scope: Int = 0) {
+        prefs.edit().remove(recentsKey(scope)).apply()
     }
 
     fun clearLogin() {
