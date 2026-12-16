@@ -1,7 +1,7 @@
 {
-  "versionCode": 19,
-  "versionName": "1.0.19",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.19/GhonemIPTV-1.0.19.apk",
-  "sha256": "d856492a86b15a9bb6892e4d2c7c09e47d70aaaeb903fbbebefba22eecb6715d",
-  "notes": "الشريط العلوي بقى تحت شريط التليفون، والرئيسية بقت أكبر وأفخم: بانر أطول وكروت أكبر وزر عرض الكل في كل قسم."
+  "versionCode": 10020,
+  "versionName": "1.0.20",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.20/GhonemIPTV-1.0.20.apk",
+  "sha256": "21fd105075be1087a0076d7c3dad77b868b6559cbd87718728f4c3e9e8b72d00",
+  "notes": "التطبيق بقى بيعرف يجيب التحديث بنفسه من غير ما تنزّل حاجة من المتصفح."
 }

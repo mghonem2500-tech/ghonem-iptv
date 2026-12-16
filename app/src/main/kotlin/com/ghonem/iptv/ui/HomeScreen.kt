@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
@@ -71,7 +72,7 @@ private val navItems = listOf(
 )
 
 @Composable
-fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit) {
+fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit, onCheckUpdate: () -> Unit = {}) {
     var tab by remember { mutableStateOf(0) }
     Column(
         modifier = Modifier
@@ -80,7 +81,7 @@ fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit) {
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         var searching by remember { mutableStateOf(false) }
-        TopBar(state, onSearch = { searching = true })
+        TopBar(state, onSearch = { searching = true }, onCheckUpdate = onCheckUpdate)
         Box(Modifier.weight(1f)) {
             if (searching) {
                 SearchTab(state, onPlay = { searching = false; onPlay(it) })
@@ -99,7 +100,7 @@ fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit) {
 }
 
 @Composable
-private fun TopBar(state: AppState, onSearch: () -> Unit) {
+private fun TopBar(state: AppState, onSearch: () -> Unit, onCheckUpdate: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -127,6 +128,17 @@ private fun TopBar(state: AppState, onSearch: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Filled.Search, contentDescription = "بحث", tint = Palette.TextDim, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.width(Space.s))
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Palette.Surface)
+                    .clickable(onClick = onCheckUpdate),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Filled.Refresh, contentDescription = "تحديث", tint = Palette.TextDim, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(Space.s))
             Box(

@@ -28,8 +28,8 @@ android {
         applicationId = "com.ghonem.iptv"
         minSdk = 23
         targetSdk = 37
-        versionCode = 19
-        versionName = "1.0.19"
+        versionCode = 10020
+        versionName = "1.0.20"
         resourceConfigurations += listOf("ar", "en")
     }
 

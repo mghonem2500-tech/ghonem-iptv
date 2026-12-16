@@ -3,51 +3,82 @@ package com.ghonem.iptv.update
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import java.io.File
 import java.util.concurrent.TimeUnit
 
 data class UpdateInfo(
     val versionCode: Int,
     val versionName: String,
     val apkUrl: String,
-    val sha256: String?,
     val notes: String?
 )
 
 /**
- * Reads a tiny manifest from the public repo and compares it with the installed build.
- * The app never carries a token: the manifest and the APK are public files.
+ * Asks GitHub for the newest release of the public repo and compares its version code
+ * with the installed one. No token is involved: the repo and the APK are public.
+ *
+ * versionCode is major*10000 + minor*100 + patch, which is exactly how the build sets
+ * it, so a tag of v1.0.20 becomes 10020 and can be compared as a number.
  */
 object Updater {
 
+    private const val API = "https://api.github.com/repos/mghonem2500-tech/ghonem-iptv/releases/latest"
+
     private val client = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(10, TimeUnit.SECONDS)
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
         .build()
 
+    fun codeFromTag(tag: String): Int {
+        val parts = tag.trim().removePrefix("v").split(".", "-", "_").mapNotNull { it.toIntOrNull() }
+        if (parts.isEmpty()) return 0
+        val major = parts.getOrElse(0) { 0 }
+        val minor = parts.getOrElse(1) { 0 }
+        val patch = parts.getOrElse(2) { 0 }
+        return major * 10000 + minor * 100 + patch
+    }
+
+    /** Null when the network is down or there is nothing newer, so callers never block. */
     suspend fun check(currentVersionCode: Int): UpdateInfo? = withContext(Dispatchers.IO) {
         val request = Request.Builder()
-            .url(UpdateConfig.MANIFEST_URL)
-            .header("User-Agent", "GhonemIPTV/1.0")
+            .url(API)
+            .header("User-Agent", "GhonemIPTV")
+            .header("Accept", "application/vnd.github+json")
             .build()
         try {
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@withContext null
                 val body = response.body?.string() ?: return@withContext null
                 val json = JSONObject(body)
-                val code = json.optInt("versionCode", 0)
-                val apk = json.optString("apkUrl", "")
-                if (code <= currentVersionCode || apk.isBlank()) return@withContext null
+                val tag = json.optString("tag_name", "")
+                val code = codeFromTag(tag)
+                if (code <= currentVersionCode) return@withContext null
+                val assets = json.optJSONArray("assets")
+                var apk = ""
+                if (assets != null) {
+                    for (i in 0 until assets.length()) {
+                        val asset = assets.optJSONObject(i) ?: continue
+                        val name = asset.optString("name", "")
+                        if (name.endsWith(".apk", true)) {
+                            apk = asset.optString("browser_download_url", "")
+                            break
+                        }
+                    }
+                }
+                if (apk.isBlank()) return@withContext null
                 UpdateInfo(
                     versionCode = code,
-                    versionName = json.optString("versionName", ""),
+                    versionName = tag.removePrefix("v"),
                     apkUrl = apk,
-                    sha256 = json.optString("sha256", "").ifBlank { null },
-                    notes = json.optString("notes", "").ifBlank { null }
+                    notes = json.optString("body", "").ifBlank { null }
                 )
             }
         } catch (e: Exception) {
@@ -55,19 +86,67 @@ object Updater {
         }
     }
 
-    fun openDownload(context: Context, url: String) {
+    /** Downloads the APK into the cache and reports 0..100, or null when it failed. */
+    suspend fun download(
+        context: Context,
+        info: UpdateInfo,
+        onProgress: (Int) -> Unit
+    ): File? = withContext(Dispatchers.IO) {
+        val downloader = client.newBuilder().readTimeout(120, TimeUnit.SECONDS).build()
+        val request = Request.Builder().url(info.apkUrl).header("User-Agent", "GhonemIPTV").build()
         try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            downloader.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@withContext null
+                val body = response.body ?: return@withContext null
+                val total = body.contentLength()
+                val dir = File(context.cacheDir, "updates")
+                if (!dir.exists()) dir.mkdirs()
+                val file = File(dir, "GhonemIPTV-" + info.versionCode + ".apk")
+                body.byteStream().use { input ->
+                    file.outputStream().use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        var written = 0L
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read <= 0) break
+                            output.write(buffer, 0, read)
+                            written += read
+                            if (total > 0) onProgress(((written * 100) / total).toInt().coerceIn(0, 100))
+                        }
+                    }
+                }
+                if (file.length() < 1024) return@withContext null
+                file
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Android will not install silently: the user taps install in the system dialog. */
+    fun canInstall(context: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
+
+    fun openInstallPermission(context: Context) {
+        try {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:" + context.packageName)
+            )
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
         } catch (e: Exception) {
-            try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(UpdateConfig.RELEASES_PAGE)).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                })
-            } catch (ignored: Exception) {
-                // no browser available
-            }
+            // nothing else we can do; the dialog will tell him
         }
+    }
+
+    fun install(context: Context, file: File) {
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".updates", file)
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
     }
 }
