@@ -1,0 +1,150 @@
+package com.ghonem.iptv.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.ghonem.iptv.R
+import com.ghonem.iptv.data.AppState
+import com.ghonem.iptv.data.Servers
+import com.ghonem.iptv.ui.theme.Palette
+import com.ghonem.iptv.ui.theme.Radius
+import com.ghonem.iptv.ui.theme.Space
+import com.ghonem.iptv.ui.theme.Type
+
+@Composable
+fun LoginScreen(state: AppState) {
+    var username by remember { mutableStateOf(state.store.user().orEmpty()) }
+    var password by remember { mutableStateOf(state.store.pass().orEmpty()) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Palette.Bg)
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 420.dp)
+                .padding(Space.xl),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(112.dp)
+                    .shadow(18.dp, RoundedCornerShape(Radius.xl))
+                    .clip(RoundedCornerShape(Radius.xl))
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.logo),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            Spacer(Modifier.height(Space.xl))
+            Text("Ghonem IPTV", color = Palette.Text, fontSize = Type.display.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(Space.xs))
+            Text(
+                "ادخل ببيانات الاشتراك",
+                color = Palette.TextDim,
+                fontSize = Type.label.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(Space.xxl))
+            OutlinedTextField(
+                value = username,
+                onValueChange = { username = it },
+                label = { Text("اسم المستخدم") },
+                singleLine = true,
+                shape = RoundedCornerShape(Radius.m),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(Space.m))
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it },
+                label = { Text("كلمة المرور") },
+                singleLine = true,
+                shape = RoundedCornerShape(Radius.m),
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(Space.xl))
+            if (state.busy) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(Radius.m))
+                        .background(Palette.Surface),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = Palette.Gold,
+                        strokeWidth = 2.dp
+                    )
+                }
+            } else {
+                GoldButton(
+                    text = "دخول",
+                    enabled = username.isNotBlank() && password.isNotBlank(),
+                    onClick = { state.login(username.trim(), password, "") }
+                )
+            }
+            val message = state.error
+            if (message != null) {
+                Spacer(Modifier.height(Space.l))
+                Text(
+                    message,
+                    color = Palette.Danger,
+                    fontSize = Type.caption.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
+            Spacer(Modifier.height(Space.xl))
+            Text(
+                "السيرفر: " + Servers.byIndex(state.serverIndex).label,
+                color = Palette.TextFaint,
+                fontSize = Type.caption.sp
+            )
+        }
+    }
+}

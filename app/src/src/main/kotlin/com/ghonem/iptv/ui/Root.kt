@@ -1,0 +1,135 @@
+package com.ghonem.iptv.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.ghonem.iptv.BuildConfig
+import com.ghonem.iptv.data.AppState
+import com.ghonem.iptv.data.PlayRequest
+import com.ghonem.iptv.update.UpdateInfo
+import com.ghonem.iptv.update.Updater
+import kotlinx.coroutines.launch
+
+@Composable
+fun Root(state: AppState) {
+    var request by remember { mutableStateOf<PlayRequest?>(null) }
+    var update by remember { mutableStateOf<UpdateInfo?>(null) }
+    var progress by remember { mutableStateOf(-1) }
+    var failure by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        state.restore()
+    }
+
+    // Quiet check on launch: a failure or no network simply shows nothing.
+    LaunchedEffect(Unit) {
+        val info = Updater.check(BuildConfig.VERSION_CODE)
+        if (info != null) {
+            update = info
+            progress = -1
+            failure = null
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        if (state.loggedIn) {
+            HomeScreen(
+                state,
+                onPlay = { request = it },
+                onCheckUpdate = {
+                    scope.launch {
+                        val info = Updater.check(BuildConfig.VERSION_CODE)
+                        if (info == null) {
+                            state.status = "التطبيق محدّث"
+                        } else {
+                            update = info
+                            progress = -1
+                            failure = null
+                        }
+                    }
+                }
+            )
+        } else {
+            LoginScreen(state)
+        }
+        val playing = request
+        if (playing != null) {
+            PlayerScreen(state, playing, onClose = { request = null })
+        }
+    }
+
+    val available = update
+    if (available != null) {
+        AlertDialog(
+            onDismissRequest = { if (progress < 0) update = null },
+            title = { Text("نسخة جديدة " + available.versionName) },
+            text = {
+                Column {
+                    Text(available.notes ?: "فيه نسخة جديدة متاحة.")
+                    if (progress in 0..100) {
+                        Spacer(Modifier.height(12.dp))
+                        LinearProgressIndicator(
+                            progress = { progress / 100f },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text("بيتنزل... " + progress + "%")
+                    }
+                    val message = failure
+                    if (message != null) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(message, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = progress < 0,
+                    onClick = {
+                        if (!Updater.canInstall(context)) {
+                            failure = "محتاج تسمح للتطبيق إنه يسطّب من نفسه، هفتحلك الإعدادات دلوقتي"
+                            Updater.openInstallPermission(context)
+                        } else {
+                            scope.launch {
+                                progress = 0
+                                failure = null
+                                val file = Updater.download(context, available) { progress = it }
+                                progress = -1
+                                if (file == null) {
+                                    failure = "التنزيل فشل، جرب تاني"
+                                } else {
+                                    Updater.install(context, file)
+                                }
+                            }
+                        }
+                    }
+                ) {
+                    Text(if (progress >= 0) "بيتنزل..." else "حمّل وسطّب")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { update = null }) { Text("بعدين") }
+            }
+        )
+    }
+}
