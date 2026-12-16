@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,10 +16,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,13 +45,20 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.ghonem.iptv.data.AppState
 import com.ghonem.iptv.data.PlayRequest
 import com.ghonem.iptv.data.ProgressEntry
+import com.ghonem.iptv.data.UserAgents
+import com.ghonem.iptv.data.XtreamApi
 import com.ghonem.iptv.ui.theme.Gold
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -74,15 +84,63 @@ private fun resizeLabel(mode: Int): String = when (mode) {
     else -> "ملائم"
 }
 
+/** The same identity the panel accepted at login, used for every media request. */
+private val STREAM_USER_AGENT = UserAgents.PLAYER_VALUE
+
+private fun mimeFor(url: String): String? = when {
+    url.endsWith(".m3u8", true) -> MimeTypes.APPLICATION_M3U8
+    url.endsWith(".ts", true) -> MimeTypes.VIDEO_MP2T
+    url.endsWith(".mkv", true) -> MimeTypes.VIDEO_MATROSKA
+    url.endsWith(".mp4", true) -> MimeTypes.VIDEO_MP4
+    else -> null
+}
+
+/** Names the URL that failed and what came back, with the password masked. */
+private fun describeFailure(url: String, error: PlaybackException): String {
+    var cause: Throwable? = error.cause
+    var http: HttpDataSource.InvalidResponseCodeException? = null
+    while (cause != null) {
+        if (cause is HttpDataSource.InvalidResponseCodeException) {
+            http = cause
+            break
+        }
+        cause = cause.cause
+    }
+    val detail = when {
+        http != null -> "HTTP " + http.responseCode
+        error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED && error.cause != null ->
+            "خطأ شبكة · " + (error.cause?.javaClass?.simpleName ?: "")
+        else -> error.errorCodeName
+    }
+    return "مش قادر يشغّل الرابط ده\n" + XtreamApi.maskStreamUrl(url) + "\n" + detail
+}
+
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
-    val player = remember { ExoPlayer.Builder(context).build() }
+    val candidates = remember(request.url, request.kind, request.id, request.ext) {
+        state.streamAlternatives(request.kind, request.id, request.ext, request.url)
+    }
+    // Media3 sends its own User-Agent unless told otherwise, and this panel only
+    // answers the provider's own identity, so every media request carries it too.
+    val player = remember(context) {
+        val http = DefaultHttpDataSource.Factory()
+            .setUserAgent(STREAM_USER_AGENT)
+            .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(15000)
+            .setReadTimeoutMs(20000)
+        ExoPlayer.Builder(context)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, http)))
+            .build()
+    }
     var resizeMode by remember { mutableStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
     var trackDialog by remember { mutableStateOf(0) }
     var errorText by remember { mutableStateOf<String?>(null) }
+    var attempt by remember(request.url) { mutableStateOf(0) }
+
+    BackHandler(enabled = true) { onClose() }
 
     DisposableEffect(Unit) {
         val previous = activity?.requestedOrientation
@@ -95,7 +153,12 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
-                errorText = "مش قادر يشغّل الرابط ده"
+                val tried = candidates.getOrNull(attempt) ?: request.url
+                if (attempt < candidates.lastIndex) {
+                    attempt += 1
+                } else {
+                    errorText = describeFailure(tried, error)
+                }
             }
         }
         player.addListener(listener)
@@ -123,12 +186,17 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
         }
     }
 
-    LaunchedEffect(request.url) {
-        if (request.url.isBlank()) {
+    LaunchedEffect(candidates, attempt) {
+        val url = candidates.getOrNull(attempt)
+        if (url.isNullOrBlank()) {
             errorText = "الرابط فاضي"
             return@LaunchedEffect
         }
-        player.setMediaItem(MediaItem.fromUri(request.url))
+        errorText = null
+        val item = MediaItem.Builder().setUri(url).apply {
+            mimeFor(url)?.let { setMimeType(it) }
+        }.build()
+        player.setMediaItem(item)
         player.prepare()
         val resumeAt = state.resumeFor(request.key)
         if (resumeAt > 5000L) player.seekTo(resumeAt)
@@ -186,8 +254,17 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                 .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = onClose) {
-                Text("رجوع", color = Color.White, fontSize = 14.sp)
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier.size(48.dp)
+            ) {
+                Text("✕", color = Color.White, fontSize = 22.sp)
+            }
+            TextButton(
+                onClick = onClose,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text("رجوع", color = Color.White, fontSize = 15.sp)
             }
             Text(
                 request.title,
@@ -237,7 +314,25 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
             ) {
                 Column {
                     Text(failure, color = Color(0xFFFF7B72), fontSize = 13.sp)
-                    Text("جرّب رابط تاني من فوق", color = Color.White, fontSize = 11.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "جرّب تاني",
+                            color = Gold,
+                            fontSize = 13.sp,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .clickable {
+                                    errorText = null
+                                    attempt = 0
+                                }
+                                .padding(end = 16.dp, top = 14.dp, bottom = 14.dp)
+                        )
+                        Text(
+                            "أو ارجع واختار رابط تاني",
+                            color = Color.White,
+                            fontSize = 11.sp
+                        )
+                    }
                 }
             }
         }

@@ -308,6 +308,25 @@ class AppState(context: Context) {
         }
     }
 
+    /**
+     * URLs to try for one item, in order. Live channels are served as .ts by this
+     * panel, so that comes first, with the .m3u8 form as the second try.
+     */
+    fun streamAlternatives(kind: String, id: String, ext: String, primary: String): List<String> {
+        val out = ArrayList<String>()
+        if (kind == "live") {
+            val u = user
+            val p = pass
+            if (u != null && p != null && id.isNotBlank()) {
+                val head = base() + "/live/" + u + "/" + p + "/" + id
+                out.add(head + ".ts")
+                out.add(head + ".m3u8")
+            }
+        }
+        if (primary.isNotBlank() && !out.contains(primary)) out.add(primary)
+        return out
+    }
+
     fun resumeFor(key: String): Long = progressList.firstOrNull { it.key == key }?.posMs ?: 0L
 
     fun saveProgress(entry: ProgressEntry) {

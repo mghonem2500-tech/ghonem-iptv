@@ -209,6 +209,15 @@ class XtreamApiTest {
     }
 
     @Test
+    fun streamLinkPasswordIsMaskedBeforeItIsShown() {
+        val masked = XtreamApi.maskStreamUrl("http://un-cf.space:2095/live/user1/pass1/101.ts")
+        assertEquals("http://un-cf.space:2095/live/user1/****/101.ts", masked)
+        assertTrue(!masked.contains("pass1"))
+        val movie = XtreamApi.maskStreamUrl("http://panel.example/movie/user1/pass1/201.mp4")
+        assertTrue(!movie.contains("pass1"))
+    }
+
+    @Test
     fun largePlaylistParsesQuickly() {
         val builder = StringBuilder("#EXTM3U\n")
         for (i in 1..5000) {

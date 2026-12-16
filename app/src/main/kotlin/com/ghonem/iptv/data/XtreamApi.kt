@@ -464,6 +464,16 @@ class XtreamApi(private val client: OkHttpClient) {
             return masked
         }
 
+        /**
+         * Masks the password that stream links carry as a path segment:
+         * /live/<user>/<password>/<id>.ts
+         */
+        fun maskStreamUrl(url: String): String {
+            val masked = maskSecrets(url)
+            val pattern = Regex("(/(?:live|movie|series)/[^/?#]+/)[^/?#]+/")
+            return pattern.replace(masked) { match -> match.groupValues[1] + "****/" }
+        }
+
         /** Keeps a link exactly as typed; only adds http:// when no scheme was given. */
         fun normaliseLink(raw: String): String {
             val trimmed = raw.trim()
