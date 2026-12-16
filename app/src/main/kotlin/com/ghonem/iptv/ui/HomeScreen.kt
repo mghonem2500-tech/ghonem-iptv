@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -80,6 +81,8 @@ private val navItems = listOf(
 @Composable
 fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit, onCheckUpdate: () -> Unit = {}) {
     var tab by remember { mutableStateOf(0) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val compact = maxWidth > maxHeight
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -87,7 +90,7 @@ fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit, onCheckUpdate: ()
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         var searching by remember { mutableStateOf(false) }
-        TopBar(state, onSearch = { searching = true }, onCheckUpdate = onCheckUpdate)
+        TopBar(state, compact = compact, onSearch = { searching = true }, onCheckUpdate = onCheckUpdate)
         Box(Modifier.weight(1f)) {
             if (searching) {
                 SearchTab(state, onPlay = { searching = false; onPlay(it) })
@@ -101,16 +104,17 @@ fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit, onCheckUpdate: ()
                 }
             }
         }
-        BottomBar(selected = if (searching) -1 else tab, onSelect = { searching = false; tab = it })
+        BottomBar(selected = if (searching) -1 else tab, compact = compact, onSelect = { searching = false; tab = it })
+    }
     }
 }
 
 @Composable
-private fun TopBar(state: AppState, onSearch: () -> Unit, onCheckUpdate: () -> Unit) {
+private fun TopBar(state: AppState, compact: Boolean, onSearch: () -> Unit, onCheckUpdate: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = Space.l, end = Space.l, top = Space.m, bottom = Space.s)
+            .padding(start = Space.l, end = Space.l, top = if (compact) Space.xs else Space.m, bottom = Space.xs)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -158,16 +162,30 @@ private fun TopBar(state: AppState, onSearch: () -> Unit, onCheckUpdate: () -> U
                 Text("خروج", color = Palette.TextDim, fontSize = 10.sp)
             }
         }
-        Spacer(Modifier.height(Space.m))
+        if (!compact) Spacer(Modifier.height(Space.m))
         Row {
-            Servers.list.forEachIndexed { index, server ->
-                Pill(
-                    text = server.label,
-                    selected = index == state.serverIndex,
-                    enabled = !state.busy,
-                    onClick = { state.switchServer(index) }
-                )
-                Spacer(Modifier.width(Space.s))
+            if (compact) {
+                Servers.list.forEachIndexed { index, server ->
+                    Pill(
+                        text = server.label,
+                        selected = index == state.serverIndex,
+                        enabled = !state.busy,
+                        onClick = { state.switchServer(index) }
+                    )
+                    Spacer(Modifier.width(Space.s))
+                }
+                Spacer(Modifier.weight(1f))
+            }
+            if (!compact) {
+                Servers.list.forEachIndexed { index, server ->
+                    Pill(
+                        text = server.label,
+                        selected = index == state.serverIndex,
+                        enabled = !state.busy,
+                        onClick = { state.switchServer(index) }
+                    )
+                    Spacer(Modifier.width(Space.s))
+                }
             }
         }
         val statusText = state.status
@@ -184,12 +202,12 @@ private fun TopBar(state: AppState, onSearch: () -> Unit, onCheckUpdate: () -> U
 }
 
 @Composable
-private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
+private fun BottomBar(selected: Int, compact: Boolean, onSelect: (Int) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(Palette.BgSoft)
-            .padding(vertical = Space.s, horizontal = Space.s),
+            .padding(vertical = if (compact) Space.xs else Space.s, horizontal = Space.s),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -200,7 +218,7 @@ private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
                     .weight(1f)
                     .clip(RoundedCornerShape(Radius.m))
                     .clickable { onSelect(index) }
-                    .padding(vertical = Space.s),
+                    .padding(vertical = if (compact) Space.xs else Space.s),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Icon(
@@ -209,21 +227,23 @@ private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
                     tint = if (active) Palette.Gold else Palette.TextFaint,
                     modifier = Modifier.size(22.dp)
                 )
-                Spacer(Modifier.height(Space.xs))
-                Text(
-                    item.title,
-                    color = if (active) Palette.Gold else Palette.TextDim,
-                    fontSize = 12.sp,
-                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
-                )
-                Spacer(Modifier.height(Space.xs))
-                Box(
-                    modifier = Modifier
-                        .height(3.dp)
-                        .width(18.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(if (active) Palette.Gold else Color.Transparent)
-                )
+                if (!compact) {
+                    Spacer(Modifier.height(Space.xs))
+                    Text(
+                        item.title,
+                        color = if (active) Palette.Gold else Palette.TextDim,
+                        fontSize = 12.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
+                    )
+                    Spacer(Modifier.height(Space.xs))
+                    Box(
+                        modifier = Modifier
+                            .height(3.dp)
+                            .width(18.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(if (active) Palette.Gold else Color.Transparent)
+                    )
+                }
             }
         }
     }
@@ -237,17 +257,98 @@ private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
 private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: (Int) -> Unit) {
     val heroMovie = state.vod.firstOrNull { !it.icon.isNullOrBlank() }
     val heroSeries = state.series.firstOrNull { !it.cover.isNullOrBlank() }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val gap = Grid.gap(maxWidth)
+    val landscape = maxWidth > maxHeight
+    val sectionGap = if (landscape) Space.xs else Space.xl
+    val heroHeight = Grid.heroHeight(maxWidth, maxHeight)
+    val cardWidth = Grid.railCardWidth(maxWidth, Grid.minPoster(maxWidth), gap, Space.l)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = Space.xxl)
     ) {
         val heroTitle = heroMovie?.name ?: heroSeries?.name
-        if (heroTitle != null) {
+        // In landscape the chrome is compact and rails come first: a hero would push
+        // the first rail below the fold on a phone held sideways.
+        if (heroTitle != null && landscape && false) {
+            item(key = "hero-compact") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Space.l)
+                        .clip(RoundedCornerShape(Radius.m))
+                        .background(Palette.Surface)
+                        .clickable {
+                            if (heroMovie != null) {
+                                onPlay(
+                                    PlayRequest(
+                                        url = state.streamUrl("movie", heroMovie.id.toString(), heroMovie.ext),
+                                        title = heroMovie.name,
+                                        subtitle = "",
+                                        kind = "movie",
+                                        key = "movie:" + heroMovie.id,
+                                        icon = heroMovie.icon,
+                                        id = heroMovie.id.toString(),
+                                        ext = heroMovie.ext
+                                    )
+                                )
+                            }
+                        }
+                        .padding(Space.s),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(52.dp)
+                            .height(78.dp)
+                            .clip(RoundedCornerShape(Radius.s))
+                            .background(Palette.SurfaceHigh)
+                    ) {
+                        val art = heroMovie?.icon ?: heroSeries?.cover
+                        if (!art.isNullOrBlank()) {
+                            AsyncImage(
+                                model = art,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(Space.m))
+                    Column(Modifier.weight(1f)) {
+                        Text("فيلم مختار", color = Palette.Gold, fontSize = Type.caption.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            heroTitle,
+                            color = Palette.Text,
+                            fontSize = Type.section.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        val heroRating = heroMovie?.rating ?: heroSeries?.rating
+                        if (!heroRating.isNullOrBlank()) {
+                            Text("★ " + heroRating, color = Palette.Gold, fontSize = Type.caption.sp)
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .height(34.dp)
+                            .width(92.dp)
+                            .clip(RoundedCornerShape(Radius.pill))
+                            .background(Palette.Gold),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("▶ شغّل", color = Color(0xFF1A1400), fontSize = Type.caption.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+        if (heroTitle != null && !landscape) {
             item(key = "hero") {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(300.dp)
+                        .height(heroHeight)
                         .padding(horizontal = Space.l)
                         .clip(RoundedCornerShape(Radius.l))
                         .background(Palette.SurfaceHigh)
@@ -288,7 +389,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                         Text(
                             heroTitle,
                             color = Palette.Text,
-                            fontSize = Type.display.sp,
+                            fontSize = if (landscape) Type.title.sp else Type.display.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
@@ -301,8 +402,8 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                         Spacer(Modifier.height(Space.m))
                         Box(
                             modifier = Modifier
-                                .height(38.dp)
-                                .width(120.dp)
+                                .height(if (landscape) 34.dp else 38.dp)
+                                .width(if (landscape) 108.dp else 120.dp)
                                 .clip(RoundedCornerShape(Radius.pill))
                                 .background(Palette.Gold)
                                 .clickable {
@@ -331,7 +432,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
         }
         if (state.vod.isNotEmpty()) {
             item(key = "films-title") {
-                Spacer(Modifier.height(Space.xl))
+                Spacer(Modifier.height(sectionGap))
                 SectionTitle("أفلام", trailing = {
                     Text(
                         "عرض الكل",
@@ -347,10 +448,10 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
             item(key = "films") {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = Space.l),
-                    horizontalArrangement = Arrangement.spacedBy(Space.m)
+                    horizontalArrangement = Arrangement.spacedBy(gap)
                 ) {
                     items(state.vod.take(20), key = { "m" + it.id }) { item ->
-                        Box(Modifier.width(148.dp)) {
+                        Box(Modifier.width(cardWidth)) {
                             PosterCard(
                                 title = item.name,
                                 icon = item.icon,
@@ -378,7 +479,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
         }
         if (state.series.isNotEmpty()) {
             item(key = "series-title") {
-                Spacer(Modifier.height(Space.xl))
+                Spacer(Modifier.height(sectionGap))
                 SectionTitle("مسلسلات", trailing = {
                     Text(
                         "عرض الكل",
@@ -394,10 +495,10 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
             item(key = "series") {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = Space.l),
-                    horizontalArrangement = Arrangement.spacedBy(Space.m)
+                    horizontalArrangement = Arrangement.spacedBy(gap)
                 ) {
                     items(state.series.take(20), key = { "s" + it.id }) { item ->
-                        Box(Modifier.width(148.dp)) {
+                        Box(Modifier.width(cardWidth)) {
                             PosterCard(
                                 title = item.name,
                                 icon = item.cover,
@@ -410,7 +511,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
             }
         }
         item(key = "cats-title") {
-            Spacer(Modifier.height(Space.xl))
+            Spacer(Modifier.height(sectionGap))
             SectionTitle("تصنيفات", trailing = {
                 Text(
                     "عرض الكل",
@@ -429,7 +530,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                 horizontalArrangement = Arrangement.spacedBy(Space.m)
             ) {
                 items(state.liveCats.take(12), key = { "c" + it.id }) { category ->
-                    Box(Modifier.width(150.dp)) {
+                    Box(Modifier.width(cardWidth * 1.15f)) {
                         CategoryCard(category.name, onClick = {})
                     }
                 }
@@ -438,16 +539,16 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
         val recent = state.progressList.take(12)
         if (recent.isNotEmpty()) {
             item(key = "continue-title") {
-                Spacer(Modifier.height(Space.xl))
+                Spacer(Modifier.height(sectionGap))
                 SectionTitle("متابعة المشاهدة")
             }
             item(key = "continue") {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = Space.l),
-                    horizontalArrangement = Arrangement.spacedBy(Space.m)
+                    horizontalArrangement = Arrangement.spacedBy(gap)
                 ) {
                     items(recent, key = { it.key }) { entry ->
-                        Box(Modifier.width(148.dp)) {
+                        Box(Modifier.width(cardWidth)) {
                             PosterCard(
                                 title = entry.title,
                                 icon = entry.icon,
@@ -473,6 +574,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
             }
         }
     }
+    }
 }
 
 @Composable
@@ -485,15 +587,18 @@ fun CategoryGrid(
     onOpen: (Category) -> Unit
 ) {
     when {
-        categories.isNotEmpty() -> LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = Space.l, end = Space.l, top = Space.s, bottom = Space.xl),
-            horizontalArrangement = Arrangement.spacedBy(Space.m),
-            verticalArrangement = Arrangement.spacedBy(Space.m)
-        ) {
-            items(categories, key = { it.id }) { category ->
-                CategoryCard(category.name, onClick = { onOpen(category) })
+        categories.isNotEmpty() -> BoxWithConstraints(Modifier.fillMaxSize()) {
+            val gap = Grid.gap(maxWidth)
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(Grid.minCategory(maxWidth)),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = Space.l, end = Space.l, top = Space.s, bottom = Space.xl),
+                horizontalArrangement = Arrangement.spacedBy(gap),
+                verticalArrangement = Arrangement.spacedBy(gap)
+            ) {
+                items(categories, key = { it.id }) { category ->
+                    CategoryCard(category.name, onClick = { onOpen(category) })
+                }
             }
         }
         busy -> SkeletonGrid()

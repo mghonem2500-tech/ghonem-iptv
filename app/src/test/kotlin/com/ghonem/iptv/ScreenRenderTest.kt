@@ -23,6 +23,7 @@ import com.ghonem.iptv.data.TitleDetails
 import com.ghonem.iptv.data.VodItem
 import com.ghonem.iptv.ui.HomeScreen
 import com.ghonem.iptv.ui.LoginScreen
+import com.ghonem.iptv.ui.CategoryGrid
 import com.ghonem.iptv.ui.MovieDetailScreen
 import com.ghonem.iptv.ui.MoviePosterGrid
 import com.ghonem.iptv.ui.SearchTab
@@ -168,6 +169,36 @@ class ScreenRenderTest {
     fun homeWithArtwork() {
         val state = richState()
         render("02-home") { HomeScreen(state, onPlay = {}) }
+    }
+
+    @Test
+    fun categoriesPortrait() {
+        val state = richState()
+        render("08-categories") {
+            CategoryGrid(state.liveCats, busy = false, error = null, empty = "", onRetry = {}, onOpen = {})
+        }
+    }
+
+    @Test
+    fun homeLandscape() {
+        val state = richState()
+        render("11-home-land", 2280, 1080) { HomeScreen(state, onPlay = {}) }
+    }
+
+    @Test
+    fun filmsLandscape() {
+        val state = richState()
+        render("12-films-land", 2280, 1080) {
+            MoviePosterGrid(state, state.vod, Category("10", "أفلام أجنبية"), onOpen = {})
+        }
+    }
+
+    @Test
+    fun categoriesLandscape() {
+        val state = richState()
+        render("13-categories-land", 2280, 1080) {
+            CategoryGrid(state.liveCats, busy = false, error = null, empty = "", onRetry = {}, onOpen = {})
+        }
     }
 
     @Test

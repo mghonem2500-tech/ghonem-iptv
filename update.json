@@ -1,7 +1,7 @@
 {
-  "versionCode": 10023,
-  "versionName": "1.0.23",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.23/GhonemIPTV-1.0.23.apk",
-  "sha256": "44e7b573ae87bbfa8258b464024cb1e72f09899474b77d8607150483d2f5fa65",
-  "notes": "المشغل بقى بإيماءات: اسحب على شمال الشاشة للصوت، وعلى يمينها للإضاءة، ودوس مرتين لتقديم أو ترجيع ١٠ ثواني، وشريط التقدم بيمشي من الشمال لليمين."
+  "versionCode": 10024,
+  "versionName": "1.0.24",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.24/GhonemIPTV-1.0.24.apk",
+  "sha256": "a9080156378651db073d8304f0f5d46ed4defa0ecc7984815933b6a1137a9ec1",
+  "notes": "التطبيق بقى متجاوب: عدد الكروت بيتحدد من عرض الشاشة، والوضع الأفقي بقى ليه تنسيقه. وأيقونات شريط النظام بقت واضحة."
 }

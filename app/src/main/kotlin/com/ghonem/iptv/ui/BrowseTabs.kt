@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -223,12 +224,14 @@ fun MoviePosterGrid(
         SkeletonGrid()
         return
     }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val gap = Grid.gap(maxWidth)
     LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
+        columns = GridCells.Adaptive(Grid.minPoster(maxWidth)),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = Space.l, end = Space.l, top = Space.s, bottom = Space.xl),
-        horizontalArrangement = Arrangement.spacedBy(Space.m),
-        verticalArrangement = Arrangement.spacedBy(Space.m)
+        horizontalArrangement = Arrangement.spacedBy(gap),
+        verticalArrangement = Arrangement.spacedBy(gap)
     ) {
         items(movies, key = { it.id }) { item ->
             val key = "movie:" + item.id
@@ -246,6 +249,7 @@ fun MoviePosterGrid(
                 progress = progressFraction(state, key)
             )
         }
+    }
     }
 }
 
@@ -273,6 +277,9 @@ fun MovieDetailScreen(
     val backdrop = details?.backdrop ?: details?.poster ?: movie.icon
     val poster = details?.poster ?: movie.icon
     val rating = details?.rating ?: movie.rating
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val landscape = configuration.screenWidthDp > configuration.screenHeightDp
+    val heroHeight = if (landscape) 190.dp else 260.dp
     val similar = remember(movie.id, state.vod) {
         state.vod.filter { it.categoryId == movie.categoryId && it.id != movie.id }.take(14)
     }
@@ -287,7 +294,7 @@ fun MovieDetailScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(260.dp)
+                    .height(heroHeight)
             ) {
                 if (backdrop.isNullOrBlank()) {
                     HeroFallback(movie.name, rating, category, 260)
@@ -490,12 +497,14 @@ fun SeriesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
         } else if (shows.isEmpty()) {
             EmptyBox("مفيش مسلسلات في التصنيف ده")
         } else {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+            val gap = Grid.gap(maxWidth)
             LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
+                columns = GridCells.Adaptive(Grid.minPoster(maxWidth)),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = Space.l, end = Space.l, top = Space.s, bottom = Space.xxl),
-                horizontalArrangement = Arrangement.spacedBy(Space.m),
-                verticalArrangement = Arrangement.spacedBy(Space.m)
+                horizontalArrangement = Arrangement.spacedBy(gap),
+                verticalArrangement = Arrangement.spacedBy(gap)
             ) {
                 items(shows, key = { it.id }) { item ->
                     PosterCard(
@@ -505,6 +514,7 @@ fun SeriesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
                         onClick = { selectedSeries = item }
                     )
                 }
+            }
             }
         }
     }
@@ -529,6 +539,8 @@ fun SeriesDetailScreen(
     var episodes by remember(series.id) { mutableStateOf<List<Episode>?>(null) }
     var error by remember(series.id) { mutableStateOf<String?>(null) }
     var reload by remember(series.id) { mutableStateOf(0) }
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val landscape = configuration.screenWidthDp > configuration.screenHeightDp
     var openSeason by remember(series.id) { mutableStateOf<Int?>(startSeason) }
     var details by remember(series.id) { mutableStateOf<TitleDetails?>(detailsOverride) }
     LaunchedEffect(series.id) {
@@ -572,11 +584,11 @@ fun SeriesDetailScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(230.dp)
+                                .height(if (landscape) 180.dp else 230.dp)
                         ) {
                             val backdrop = details?.backdrop ?: details?.poster ?: series.cover
                             if (backdrop.isNullOrBlank()) {
-                                HeroFallback(series.name, details?.rating ?: series.rating, null, 230)
+                                HeroFallback(series.name, details?.rating ?: series.rating, null, if (landscape) 180 else 230)
                             } else {
                                 AsyncImage(
                                     model = backdrop,
