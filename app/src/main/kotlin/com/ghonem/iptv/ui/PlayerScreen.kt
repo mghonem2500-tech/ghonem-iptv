@@ -18,12 +18,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -65,6 +68,8 @@ import com.ghonem.iptv.data.PlayRequest
 import com.ghonem.iptv.data.ProgressEntry
 import com.ghonem.iptv.data.UserAgents
 import com.ghonem.iptv.data.XtreamApi
+import com.ghonem.iptv.ui.theme.Palette
+import com.ghonem.iptv.ui.theme.Radius
 import com.ghonem.iptv.ui.theme.Gold
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -134,7 +139,7 @@ private fun timeText(ms: Long): String {
 }
 
 @Composable
-private fun BarAction(label: String, color: Color = Color.White, onClick: () -> Unit) {
+private fun BarAction(label: String, color: Color = Palette.TextDim, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .heightIn(min = 48.dp)
@@ -332,7 +337,8 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color.Black.copy(alpha = 0.55f))
+                        .clip(RoundedCornerShape(bottomStart = Radius.m, bottomEnd = Radius.m))
+                        .background(Palette.Bg.copy(alpha = 0.86f))
                         .pointerInput(Unit) { detectTapGestures { touch() } }
                         .padding(horizontal = 6.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -374,7 +380,8 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color.Black.copy(alpha = 0.55f))
+                        .clip(RoundedCornerShape(topStart = Radius.m, topEnd = Radius.m))
+                        .background(Palette.Bg.copy(alpha = 0.86f))
                         .pointerInput(Unit) { detectTapGestures { touch() } }
                         .padding(horizontal = 6.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -386,7 +393,7 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                         },
                         modifier = Modifier.size(48.dp)
                     ) {
-                        Text(if (isPlaying) "⏸" else "▶", color = Color.White, fontSize = 20.sp)
+                        Text(if (isPlaying) "⏸" else "▶", color = Palette.Gold, fontSize = 20.sp)
                     }
                     Text(timeText(positionMs), color = Color.White, fontSize = 12.sp)
                     Slider(
@@ -401,6 +408,11 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                             scrubbing = false
                             touch()
                         },
+                        colors = SliderDefaults.colors(
+                            thumbColor = Palette.Gold,
+                            activeTrackColor = Palette.Gold,
+                            inactiveTrackColor = Palette.SurfaceHigh
+                        ),
                         modifier = Modifier
                             .weight(1f)
                             .padding(horizontal = 10.dp)
@@ -416,7 +428,8 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(start = 20.dp, end = 20.dp, bottom = 72.dp, top = 20.dp)
-                    .background(Color.Black.copy(alpha = 0.75f))
+                    .clip(RoundedCornerShape(Radius.m))
+                    .background(Palette.Surface.copy(alpha = 0.96f))
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 Column {

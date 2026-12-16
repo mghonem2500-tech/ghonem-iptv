@@ -650,6 +650,22 @@ fun SeriesDetailScreen(
                             }
                         }
                     }
+                    val cast = details?.cast
+                    if (!cast.isNullOrBlank()) {
+                        item(key = "cast") {
+                            Column(Modifier.padding(horizontal = Space.l, vertical = Space.s)) {
+                                SectionTitle("طاقم العمل")
+                                Text(
+                                    cast,
+                                    color = Palette.TextDim,
+                                    fontSize = Type.caption.sp,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(horizontal = Space.l, vertical = Space.xs)
+                                )
+                            }
+                        }
+                    }
                     item(key = "seasons-title") {
                         Spacer(Modifier.height(Space.m))
                         SectionTitle("المواسم")
