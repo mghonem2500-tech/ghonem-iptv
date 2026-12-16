@@ -267,6 +267,48 @@ class AppState(context: Context) {
         }
     }
 
+    fun vodDetails(vodId: Int, onResult: (TitleDetails?, String?) -> Unit) {
+        val server = currentServer()
+        val username = user
+        val password = pass
+        if (username == null || password == null) return
+        if (session?.m3u == true) {
+            onResult(null, "السيرفر ده بيوفر قائمة M3U بس، فمفيش تفاصيل")
+            return
+        }
+        scope.launch {
+            try {
+                val details = withContext(Dispatchers.IO) {
+                    api.vodDetails(base(), username, password, vodId)
+                }
+                onResult(details, null)
+            } catch (e: Exception) {
+                onResult(null, friendly(e, server))
+            }
+        }
+    }
+
+    fun seriesDetails(seriesId: Int, onResult: (TitleDetails?, String?) -> Unit) {
+        val server = currentServer()
+        val username = user
+        val password = pass
+        if (username == null || password == null) return
+        if (session?.m3u == true) {
+            onResult(null, "السيرفر ده بيوفر قائمة M3U بس، فمفيش تفاصيل")
+            return
+        }
+        scope.launch {
+            try {
+                val details = withContext(Dispatchers.IO) {
+                    api.seriesDetails(base(), username, password, seriesId)
+                }
+                onResult(details, null)
+            } catch (e: Exception) {
+                onResult(null, friendly(e, server))
+            }
+        }
+    }
+
     fun episodesFor(seriesId: Int, onResult: (List<Episode>?, String?) -> Unit) {
         val server = currentServer()
         val username = user ?: return

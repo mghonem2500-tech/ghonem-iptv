@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -23,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
@@ -37,8 +39,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,6 +51,7 @@ import com.ghonem.iptv.data.AppState
 import com.ghonem.iptv.data.Category
 import com.ghonem.iptv.data.PlayRequest
 import com.ghonem.iptv.data.Servers
+import coil.compose.AsyncImage
 import com.ghonem.iptv.ui.theme.Palette
 import com.ghonem.iptv.ui.theme.Radius
 import com.ghonem.iptv.ui.theme.Space
@@ -55,11 +60,11 @@ import com.ghonem.iptv.ui.theme.Type
 private class NavItem(val title: String, val icon: ImageVector)
 
 private val navItems = listOf(
+    NavItem("الرئيسية", Icons.Filled.Home),
     NavItem("مباشر", Icons.Filled.PlayArrow),
     NavItem("أفلام", Icons.Filled.Star),
     NavItem("مسلسلات", Icons.Filled.List),
-    NavItem("المفضلة", Icons.Filled.Favorite),
-    NavItem("بحث", Icons.Filled.Search)
+    NavItem("المفضلة", Icons.Filled.Favorite)
 )
 
 @Composable
@@ -70,17 +75,22 @@ fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit) {
             .fillMaxSize()
             .background(Palette.Bg)
     ) {
-        TopBar(state, onSearch = { tab = 4 })
+        var searching by remember { mutableStateOf(false) }
+        TopBar(state, onSearch = { searching = true })
         Box(Modifier.weight(1f)) {
-            when (tab) {
-                0 -> LiveTab(state, onPlay)
-                1 -> VodTab(state, onPlay)
-                2 -> SeriesTab(state, onPlay)
-                3 -> FavouritesTab(state, onPlay)
-                else -> SearchTab(state, onPlay)
+            if (searching) {
+                SearchTab(state, onPlay = { searching = false; onPlay(it) })
+            } else {
+                when (tab) {
+                    0 -> HomeFeed(state, onPlay)
+                    1 -> LiveTab(state, onPlay)
+                    2 -> VodTab(state, onPlay)
+                    3 -> SeriesTab(state, onPlay)
+                    else -> FavouritesTab(state, onPlay)
+                }
             }
         }
-        BottomBar(selected = tab, onSelect = { tab = it })
+        BottomBar(selected = if (searching) -1 else tab, onSelect = { searching = false; tab = it })
     }
 }
 
@@ -171,27 +181,222 @@ private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
                     .padding(vertical = Space.s),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(CircleShape)
-                        .background(if (active) Palette.GoldGlow else Color.Transparent),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        item.icon,
-                        contentDescription = item.title,
-                        tint = if (active) Palette.Gold else Palette.TextFaint,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                Spacer(Modifier.height(2.dp))
+                Icon(
+                    item.icon,
+                    contentDescription = item.title,
+                    tint = if (active) Palette.Gold else Palette.TextFaint,
+                    modifier = Modifier.size(22.dp)
+                )
+                Spacer(Modifier.height(Space.xs))
                 Text(
                     item.title,
-                    color = if (active) Palette.Gold else Palette.TextFaint,
-                    fontSize = 10.sp,
-                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
+                    color = if (active) Palette.Gold else Palette.TextDim,
+                    fontSize = 12.sp,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
                 )
+                Spacer(Modifier.height(Space.xs))
+                Box(
+                    modifier = Modifier
+                        .height(3.dp)
+                        .width(18.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(if (active) Palette.Gold else Color.Transparent)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The home feed: a hero banner, continue watching, then dense poster rails for
+ * films and series. This is the screen that has to feel expensive.
+ */
+@Composable
+private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit) {
+    val heroMovie = state.vod.firstOrNull { !it.icon.isNullOrBlank() }
+    val heroSeries = state.series.firstOrNull { !it.cover.isNullOrBlank() }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = Space.xxl)
+    ) {
+        val heroTitle = heroMovie?.name ?: heroSeries?.name
+        if (heroTitle != null) {
+            item(key = "hero") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(210.dp)
+                        .padding(horizontal = Space.l)
+                        .clip(RoundedCornerShape(Radius.l))
+                        .background(Palette.SurfaceHigh)
+                ) {
+                    val artwork = heroMovie?.icon ?: heroSeries?.cover
+                    if (!artwork.isNullOrBlank()) {
+                        AsyncImage(
+                            model = artwork,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color(0x66000000), Color(0x22000000), Color(0xF20A0C10))
+                                )
+                            )
+                    )
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(Space.l)
+                    ) {
+                        Text(
+                            if (heroMovie != null) "فيلم مختار" else "مسلسل مختار",
+                            color = Palette.Gold,
+                            fontSize = Type.caption.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(Space.xs))
+                        Text(
+                            heroTitle,
+                            color = Palette.Text,
+                            fontSize = Type.title.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(Modifier.height(Space.s))
+                        Box(
+                            modifier = Modifier
+                                .height(38.dp)
+                                .width(120.dp)
+                                .clip(RoundedCornerShape(Radius.pill))
+                                .background(Palette.Gold)
+                                .clickable {
+                                    if (heroMovie != null) {
+                                        onPlay(
+                                            PlayRequest(
+                                                url = state.streamUrl("movie", heroMovie.id.toString(), heroMovie.ext),
+                                                title = heroMovie.name,
+                                                subtitle = "",
+                                                kind = "movie",
+                                                key = "movie:" + heroMovie.id,
+                                                icon = heroMovie.icon,
+                                                id = heroMovie.id.toString(),
+                                                ext = heroMovie.ext
+                                            )
+                                        )
+                                    }
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("▶ شغّل", color = Color(0xFF1A1400), fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+        val recent = state.progressList.take(12)
+        if (recent.isNotEmpty()) {
+            item(key = "continue-title") { SectionTitle("متابعة المشاهدة") }
+            item(key = "continue") {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = Space.l),
+                    horizontalArrangement = Arrangement.spacedBy(Space.m)
+                ) {
+                    items(recent, key = { it.key }) { entry ->
+                        Box(Modifier.width(118.dp)) {
+                            PosterCard(
+                                title = entry.title,
+                                icon = entry.icon,
+                                subtitle = null,
+                                onClick = {
+                                    onPlay(
+                                        PlayRequest(
+                                            url = state.streamUrl(entry.kind, entry.id, entry.ext),
+                                            title = entry.title,
+                                            subtitle = entry.subtitle,
+                                            kind = entry.kind,
+                                            key = entry.key,
+                                            icon = entry.icon,
+                                            id = entry.id,
+                                            ext = entry.ext
+                                        )
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (state.vod.isNotEmpty()) {
+            item(key = "films-title") { SectionTitle("أفلام") }
+            item(key = "films") {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = Space.l),
+                    horizontalArrangement = Arrangement.spacedBy(Space.m)
+                ) {
+                    items(state.vod.take(20), key = { "m" + it.id }) { item ->
+                        Box(Modifier.width(118.dp)) {
+                            PosterCard(
+                                title = item.name,
+                                icon = item.icon,
+                                subtitle = item.rating,
+                                onClick = {
+                                    onPlay(
+                                        PlayRequest(
+                                            url = state.streamUrl("movie", item.id.toString(), item.ext),
+                                            title = item.name,
+                                            subtitle = "",
+                                            kind = "movie",
+                                            key = "movie:" + item.id,
+                                            icon = item.icon,
+                                            id = item.id.toString(),
+                                            ext = item.ext
+                                        )
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (state.series.isNotEmpty()) {
+            item(key = "series-title") { SectionTitle("مسلسلات") }
+            item(key = "series") {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = Space.l),
+                    horizontalArrangement = Arrangement.spacedBy(Space.m)
+                ) {
+                    items(state.series.take(20), key = { "s" + it.id }) { item ->
+                        Box(Modifier.width(118.dp)) {
+                            PosterCard(
+                                title = item.name,
+                                icon = item.cover,
+                                subtitle = item.rating,
+                                onClick = {}
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        item(key = "cats-title") { SectionTitle("تصنيفات") }
+        item(key = "cats") {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = Space.l),
+                horizontalArrangement = Arrangement.spacedBy(Space.m)
+            ) {
+                items(state.liveCats.take(12), key = { "c" + it.id }) { category ->
+                    Box(Modifier.width(150.dp)) {
+                        CategoryCard(category.name, onClick = {})
+                    }
+                }
             }
         }
     }
@@ -218,7 +423,7 @@ fun CategoryGrid(
                 CategoryCard(category.name, onClick = { onOpen(category) })
             }
         }
-        busy -> LoadingBox()
+        busy -> SkeletonGrid()
         error != null -> ErrorBox(error, onRetry)
         else -> EmptyBox(empty)
     }

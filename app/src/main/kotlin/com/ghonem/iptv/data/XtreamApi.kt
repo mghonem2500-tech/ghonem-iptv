@@ -417,6 +417,43 @@ class XtreamApi(private val client: OkHttpClient) {
         return result
     }
 
+    /** Film metadata: plot, cast, year, runtime, backdrop. */
+    fun vodDetails(baseUrl: String, user: String, pass: String, vodId: Int): TitleDetails {
+        val params = credentials(user, pass)
+        params["action"] = "get_vod_info"
+        params["vod_id"] = vodId.toString()
+        val json = jsonObject(fetch(baseUrl, params))
+        return readDetails(json.optJSONObject("info") ?: json)
+    }
+
+    /** Series metadata, same shape as a film's. */
+    fun seriesDetails(baseUrl: String, user: String, pass: String, seriesId: Int): TitleDetails {
+        val params = credentials(user, pass)
+        params["action"] = "get_series_info"
+        params["series_id"] = seriesId.toString()
+        val json = jsonObject(fetch(baseUrl, params))
+        return readDetails(json.optJSONObject("info") ?: json)
+    }
+
+    private fun readDetails(info: JSONObject): TitleDetails {
+        val backdrops = info.optJSONArray("backdrop_path")
+        val backdrop = when {
+            backdrops != null && backdrops.length() > 0 -> backdrops.optString(0).takeIf { it.isNotBlank() }
+            else -> null
+        }
+        return TitleDetails(
+            plot = info.text("plot"),
+            cast = info.text("cast"),
+            director = info.text("director"),
+            genre = info.text("genre"),
+            released = info.text("releasedate") ?: info.text("releaseDate") ?: info.text("release_date"),
+            duration = info.text("duration") ?: info.text("episode_run_time"),
+            rating = info.text("rating"),
+            backdrop = backdrop,
+            poster = info.text("movie_image") ?: info.text("cover") ?: info.text("cover_big")
+        )
+    }
+
     fun seriesEpisodes(baseUrl: String, user: String, pass: String, seriesId: Int): List<Episode> {
         val params = credentials(user, pass)
         params["action"] = "get_series_info"

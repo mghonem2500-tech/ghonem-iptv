@@ -103,27 +103,27 @@ fun LoginScreen(state: AppState) {
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(Space.xl))
-            Button(
-                onClick = { state.login(username.trim(), password, "") },
-                enabled = !state.busy && username.isNotBlank() && password.isNotBlank(),
-                shape = RoundedCornerShape(Radius.m),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Palette.Gold,
-                    contentColor = androidx.compose.ui.graphics.Color(0xFF1A1400)
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-            ) {
-                if (state.busy) {
+            if (state.busy) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(Radius.m))
+                        .background(Palette.Surface),
+                    contentAlignment = Alignment.Center
+                ) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = androidx.compose.ui.graphics.Color(0xFF1A1400),
+                        color = Palette.Gold,
                         strokeWidth = 2.dp
                     )
-                } else {
-                    Text("دخول", fontSize = Type.body.sp, fontWeight = FontWeight.Bold)
                 }
+            } else {
+                GoldButton(
+                    text = "دخول",
+                    enabled = username.isNotBlank() && password.isNotBlank(),
+                    onClick = { state.login(username.trim(), password, "") }
+                )
             }
             val message = state.error
             if (message != null) {

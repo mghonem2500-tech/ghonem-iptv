@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -48,6 +49,7 @@ import com.ghonem.iptv.data.FavEntry
 import com.ghonem.iptv.data.PlayRequest
 import com.ghonem.iptv.data.ProgressEntry
 import com.ghonem.iptv.data.SeriesItem
+import com.ghonem.iptv.data.TitleDetails
 import com.ghonem.iptv.data.VodItem
 import com.ghonem.iptv.ui.theme.Palette
 import com.ghonem.iptv.ui.theme.Radius
@@ -220,29 +222,44 @@ fun VodTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
         if (movies.isEmpty()) {
             EmptyBox("مفيش أفلام في التصنيف ده")
         } else {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = Space.l, end = Space.l, top = Space.s, bottom = Space.xl),
-                horizontalArrangement = Arrangement.spacedBy(Space.m),
-                verticalArrangement = Arrangement.spacedBy(Space.m)
-            ) {
-                items(movies, key = { it.id }) { item ->
-                    val key = "movie:" + item.id
-                    PosterCard(
-                        title = item.name,
-                        icon = item.icon,
-                        subtitle = item.rating,
-                        fav = state.isFavourite(key),
-                        onFav = {
-                            state.toggleFavourite(
-                                FavEntry(key, "movie", item.name, category.name, item.icon, item.id.toString(), item.ext)
-                            )
-                        },
-                        onClick = { detail = item }
+            MoviePosterGrid(state = state, movies = movies, category = category, onOpen = { detail = it })
+        }
+    }
+}
+
+/** Three-across poster grid for films, with skeletons while the catalogue loads. */
+@Composable
+fun MoviePosterGrid(
+    state: AppState,
+    movies: List<VodItem>,
+    category: Category,
+    onOpen: (VodItem) -> Unit
+) {
+    if (movies.isEmpty() && state.catalogueBusy) {
+        SkeletonGrid()
+        return
+    }
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(3),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = Space.l, end = Space.l, top = Space.s, bottom = Space.xl),
+        horizontalArrangement = Arrangement.spacedBy(Space.m),
+        verticalArrangement = Arrangement.spacedBy(Space.m)
+    ) {
+        items(movies, key = { it.id }) { item ->
+            val key = "movie:" + item.id
+            PosterCard(
+                title = item.name,
+                icon = item.icon,
+                subtitle = item.rating,
+                fav = state.isFavourite(key),
+                onFav = {
+                    state.toggleFavourite(
+                        FavEntry(key, "movie", item.name, category.name, item.icon, item.id.toString(), item.ext)
                     )
-                }
-            }
+                },
+                onClick = { onOpen(item) }
+            )
         }
     }
 }
@@ -254,43 +271,81 @@ fun MovieDetailScreen(
     movie: VodItem,
     category: String,
     onBack: () -> Unit,
-    onPlay: (PlayRequest) -> Unit
+    onPlay: (PlayRequest) -> Unit,
+    detailsOverride: TitleDetails? = null
 ) {
+    var details by remember(movie.id) { mutableStateOf<TitleDetails?>(detailsOverride) }
+    LaunchedEffect(movie.id) {
+        if (detailsOverride != null) {
+            details = detailsOverride
+            return@LaunchedEffect
+        }
+        state.vodDetails(movie.id) { loaded, _ -> if (loaded != null) details = loaded }
+    }
     val key = "movie:" + movie.id
     val fav = state.isFavourite(key)
     val resume = state.progressList.firstOrNull { it.key == key }
-    Column(Modifier.fillMaxSize()) {
-        ScreenHeader(movie.name, onBack = onBack)
-        LazyColumn(contentPadding = PaddingValues(bottom = Space.xxl)) {
-            item(key = "hero") {
+    val backdrop = details?.backdrop ?: details?.poster ?: movie.icon
+    val poster = details?.poster ?: movie.icon
+    val rating = details?.rating ?: movie.rating
+    val similar = remember(movie.id, state.vod) {
+        state.vod.filter { it.categoryId == movie.categoryId && it.id != movie.id }.take(14)
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = Space.xxl)
+    ) {
+        item(key = "hero") {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(260.dp)
+            ) {
+                if (backdrop.isNullOrBlank()) {
+                    HeroFallback(movie.name, rating, category, 260)
+                } else {
+                    AsyncImage(
+                        model = backdrop,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(220.dp)
-                        .padding(horizontal = Space.l)
-                        .clip(RoundedCornerShape(Radius.l))
-                        .background(Palette.SurfaceHigh)
-                ) {
-                    if (!movie.icon.isNullOrBlank()) {
-                        AsyncImage(
-                            model = movie.icon,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color(0x33000000), Color(0x99000000), Color(0xF20A0C10))
+                            )
                         )
-                    }
+                )
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(Space.l),
+                    verticalAlignment = Alignment.Bottom
+                ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(listOf(Color.Transparent, Color(0xF20A0C10)))
-                            )
-                    )
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(Space.l)
+                            .width(92.dp)
+                            .height(138.dp)
+                            .shadow(10.dp, RoundedCornerShape(Radius.m))
+                            .clip(RoundedCornerShape(Radius.m))
+                            .background(Palette.SurfaceHigh)
                     ) {
+                        if (!poster.isNullOrBlank()) {
+                            AsyncImage(
+                                model = poster,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(Space.m))
+                    Column(Modifier.weight(1f)) {
                         Text(
                             movie.name,
                             color = Palette.Text,
@@ -301,67 +356,112 @@ fun MovieDetailScreen(
                         )
                         Spacer(Modifier.height(Space.xs))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (!movie.rating.isNullOrBlank()) {
-                                Text("★ " + movie.rating, color = Palette.Gold, fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
-                                Spacer(Modifier.width(Space.m))
+                            if (!rating.isNullOrBlank()) {
+                                Text("★ " + rating, color = Palette.Gold, fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.width(Space.s))
                             }
-                            if (category.isNotBlank()) {
-                                Text(category, color = Palette.TextDim, fontSize = Type.caption.sp, maxLines = 1)
+                            val year = details?.released?.take(4)
+                            if (!year.isNullOrBlank()) {
+                                Text(year, color = Palette.TextDim, fontSize = Type.caption.sp)
+                                Spacer(Modifier.width(Space.s))
+                            }
+                            if (!details?.duration.isNullOrBlank()) {
+                                Text(details?.duration ?: "", color = Palette.TextDim, fontSize = Type.caption.sp, maxLines = 1)
                             }
                         }
                     }
                 }
             }
-            item(key = "actions") {
-                Row(
+        }
+        item(key = "actions") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Space.l, vertical = Space.m),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.weight(1f)) {
+                    GoldButton(
+                        text = if (resume != null) "كمّل من " + progressLabel(resume) else "شغّل الفيلم",
+                        onClick = {
+                            onPlay(
+                                PlayRequest(
+                                    url = state.streamUrl("movie", movie.id.toString(), movie.ext),
+                                    title = movie.name,
+                                    subtitle = category,
+                                    kind = "movie",
+                                    key = key,
+                                    icon = movie.icon,
+                                    id = movie.id.toString(),
+                                    ext = movie.ext
+                                )
+                            )
+                        }
+                    )
+                }
+                Spacer(Modifier.width(Space.m))
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Space.l, vertical = Space.l),
-                    verticalAlignment = Alignment.CenterVertically
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(Radius.m))
+                        .background(Palette.Surface)
+                        .clickable {
+                            state.toggleFavourite(
+                                FavEntry(key, "movie", movie.name, category, movie.icon, movie.id.toString(), movie.ext)
+                            )
+                        },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp)
-                            .clip(RoundedCornerShape(Radius.m))
-                            .background(Palette.Gold)
-                            .clickable {
-                                onPlay(
-                                    PlayRequest(
-                                        url = state.streamUrl("movie", movie.id.toString(), movie.ext),
-                                        title = movie.name,
-                                        subtitle = category,
-                                        kind = "movie",
-                                        key = key,
-                                        icon = movie.icon,
-                                        id = movie.id.toString(),
-                                        ext = movie.ext
-                                    )
-                                )
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            if (resume != null) "كمّل من " + progressLabel(resume) else "شغّل الفيلم",
-                            color = Color(0xFF1A1400),
-                            fontSize = Type.body.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Spacer(Modifier.width(Space.m))
-                    Box(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(Radius.m))
-                            .background(Palette.Surface)
-                            .clickable {
-                                state.toggleFavourite(
-                                    FavEntry(key, "movie", movie.name, category, movie.icon, movie.id.toString(), movie.ext)
-                                )
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(if (fav) "★" else "☆", color = if (fav) Palette.Gold else Palette.TextDim, fontSize = 22.sp)
+                    Text(if (fav) "★" else "☆", color = if (fav) Palette.Gold else Palette.TextDim, fontSize = 22.sp)
+                }
+            }
+        }
+        val plot = details?.plot
+        if (!plot.isNullOrBlank()) {
+            item(key = "plot") {
+                Column(Modifier.padding(horizontal = Space.l)) {
+                    SectionTitle("القصة")
+                    Text(
+                        plot,
+                        color = Palette.TextDim,
+                        fontSize = Type.body.sp,
+                        modifier = Modifier.padding(horizontal = Space.l, vertical = Space.xs)
+                    )
+                }
+            }
+        }
+        val cast = details?.cast
+        if (!cast.isNullOrBlank()) {
+            item(key = "cast") {
+                Column(Modifier.padding(horizontal = Space.l, vertical = Space.s)) {
+                    SectionTitle("طاقم العمل")
+                    Text(
+                        cast,
+                        color = Palette.TextDim,
+                        fontSize = Type.caption.sp,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = Space.l, vertical = Space.xs)
+                    )
+                }
+            }
+        }
+        if (similar.isNotEmpty()) {
+            item(key = "similar-title") { SectionTitle("أفلام مشابهة") }
+            item(key = "similar") {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = Space.l),
+                    horizontalArrangement = Arrangement.spacedBy(Space.m)
+                ) {
+                    items(similar, key = { "sim" + it.id }) { other ->
+                        Box(Modifier.width(118.dp)) {
+                            PosterCard(
+                                title = other.name,
+                                icon = other.icon,
+                                subtitle = other.rating,
+                                onClick = {}
+                            )
+                        }
                     }
                 }
             }
@@ -397,7 +497,9 @@ fun SeriesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
     val shows = remember(category.id, state.series) { state.series.filter { it.categoryId == category.id } }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(category.name, onBack = { selectedCategory = null })
-        if (shows.isEmpty()) {
+        if (shows.isEmpty() && state.catalogueBusy) {
+            SkeletonGrid()
+        } else if (shows.isEmpty()) {
             EmptyBox("مفيش مسلسلات في التصنيف ده")
         } else {
             LazyVerticalGrid(
@@ -432,12 +534,21 @@ fun SeriesDetailScreen(
     onBack: () -> Unit,
     onPlay: (PlayRequest) -> Unit,
     startSeason: Int? = null,
-    episodesOverride: List<Episode>? = null
+    episodesOverride: List<Episode>? = null,
+    detailsOverride: TitleDetails? = null
 ) {
     var episodes by remember(series.id) { mutableStateOf<List<Episode>?>(null) }
     var error by remember(series.id) { mutableStateOf<String?>(null) }
     var reload by remember(series.id) { mutableStateOf(0) }
     var openSeason by remember(series.id) { mutableStateOf<Int?>(startSeason) }
+    var details by remember(series.id) { mutableStateOf<TitleDetails?>(detailsOverride) }
+    LaunchedEffect(series.id) {
+        if (detailsOverride != null) {
+            details = detailsOverride
+            return@LaunchedEffect
+        }
+        state.seriesDetails(series.id) { loaded, _ -> if (loaded != null) details = loaded }
+    }
 
     // Back from the episodes goes to the season cards first, not out of the series.
     BackHandler(enabled = openSeason != null) { openSeason = null }
@@ -472,43 +583,70 @@ fun SeriesDetailScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(180.dp)
-                                .padding(horizontal = Space.l)
-                                .clip(RoundedCornerShape(Radius.l))
-                                .background(Palette.SurfaceHigh)
+                                .height(230.dp)
                         ) {
-                            if (!series.cover.isNullOrBlank()) {
+                            val backdrop = details?.backdrop ?: details?.poster ?: series.cover
+                            if (backdrop.isNullOrBlank()) {
+                                HeroFallback(series.name, details?.rating ?: series.rating, null, 230)
+                            } else {
                                 AsyncImage(
-                                    model = series.cover,
+                                    model = backdrop,
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize()
                                 )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xF20A0C10))))
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .align(Alignment.BottomStart)
-                                    .padding(Space.l),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    series.name,
-                                    color = Palette.Text,
-                                    fontSize = Type.title.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.weight(1f, fill = false),
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.verticalGradient(
+                                                listOf(Color(0x33000000), Color(0x99000000), Color(0xF20A0C10))
+                                            )
+                                        )
                                 )
-                                if (!series.rating.isNullOrBlank()) {
-                                    Spacer(Modifier.width(Space.m))
-                                    Text("★ " + series.rating, color = Palette.Gold, fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
+                                Column(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomStart)
+                                        .padding(Space.l)
+                                ) {
+                                    Text(
+                                        series.name,
+                                        color = Palette.Text,
+                                        fontSize = Type.title.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(Modifier.height(Space.xs))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        val rating = details?.rating ?: series.rating
+                                        if (!rating.isNullOrBlank()) {
+                                            Text("★ " + rating, color = Palette.Gold, fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
+                                            Spacer(Modifier.width(Space.m))
+                                        }
+                                        Text(
+                                            seasons.size.toString() + " مواسم · " + list.size + " حلقة",
+                                            color = Palette.TextDim,
+                                            fontSize = Type.caption.sp
+                                        )
+                                    }
                                 }
+                            }
+                        }
+                    }
+                    val plot = details?.plot
+                    if (!plot.isNullOrBlank()) {
+                        item(key = "plot") {
+                            Column(Modifier.padding(horizontal = Space.l)) {
+                                SectionTitle("القصة")
+                                Text(
+                                    plot,
+                                    color = Palette.TextDim,
+                                    fontSize = Type.body.sp,
+                                    maxLines = 4,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(horizontal = Space.l, vertical = Space.xs)
+                                )
                             }
                         }
                     }
@@ -526,7 +664,8 @@ fun SeriesDetailScreen(
                                     label = "الموسم " + season,
                                     count = seasons[season]?.size ?: 0,
                                     selected = false,
-                                    onClick = { openSeason = season }
+                                    onClick = { openSeason = season },
+                                    width = 132
                                 )
                             }
                         }

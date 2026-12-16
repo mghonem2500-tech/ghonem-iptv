@@ -11,9 +11,13 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -22,6 +26,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -116,38 +121,172 @@ fun SectionTitle(text: String, trailing: @Composable (() -> Unit)? = null) {
     }
 }
 
+/** Two tones derived from the category name, so every tile is its own colour. */
+private fun tileColours(name: String): List<Color> {
+    val hue = (kotlin.math.abs(name.hashCode()) % 360).toFloat()
+    return listOf(
+        Color.hsl(hue, 0.32f, 0.24f),
+        Color.hsl((hue + 26f) % 360f, 0.45f, 0.13f)
+    )
+}
+
+/**
+ * Category tile: a gradient panel with a big monogram watermark, the name, and a
+ * gold chevron. Used when the panel gives us no artwork for the category.
+ */
 @Composable
 fun CategoryCard(name: String, onClick: () -> Unit) {
-    Row(
+    val colours = remember(name) { tileColours(name) }
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(6.dp, RoundedCornerShape(Radius.m))
+            .height(96.dp)
+            .shadow(8.dp, RoundedCornerShape(Radius.m))
             .clip(RoundedCornerShape(Radius.m))
-            .background(Palette.Surface)
+            .background(Brush.linearGradient(colours))
             .clickable(onClick = onClick)
-            .padding(horizontal = Space.l, vertical = Space.l),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .background(Palette.GoldGlow),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(name.take(1), color = Palette.Gold, fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
-        }
-        Spacer(Modifier.width(Space.m))
         Text(
-            name,
-            color = Palette.Text,
-            fontSize = Type.body.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
+            name.take(1),
+            color = Color.White.copy(alpha = 0.10f),
+            fontSize = 76.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = Space.s)
         )
-        Text("‹", color = Palette.TextFaint, fontSize = 20.sp)
+        Column(
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .padding(horizontal = Space.l),
+            horizontalAlignment = Alignment.Start
+        ) {
+            Text(
+                name,
+                color = Palette.Text,
+                fontSize = Type.body.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(Space.xs))
+            Box(
+                modifier = Modifier
+                    .height(2.dp)
+                    .width(22.dp)
+                    .background(Palette.Gold)
+            )
+        }
+        Text(
+            "‹",
+            color = Palette.Gold,
+            fontSize = 22.sp,
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = Space.m)
+        )
+    }
+}
+
+/** Placeholder grid shown while a catalogue is loading, so the screen is never blank. */
+@Composable
+fun SkeletonGrid(count: Int = 6) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = Space.l, end = Space.l, top = Space.s, bottom = Space.xl),
+        horizontalArrangement = Arrangement.spacedBy(Space.m),
+        verticalArrangement = Arrangement.spacedBy(Space.m)
+    ) {
+        items(count) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(96.dp)
+                    .clip(RoundedCornerShape(Radius.m))
+                    .background(Palette.Surface)
+            )
+        }
+    }
+}
+
+/**
+ * Hero panel used when a film or series has no artwork: a gold-tinted gradient,
+ * the title and a large monogram, so the screen still looks designed.
+ */
+@Composable
+fun HeroFallback(title: String, rating: String?, category: String? = null, height: Int = 200) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height.dp)
+            .clip(RoundedCornerShape(Radius.l))
+            .background(
+                Brush.linearGradient(
+                    listOf(Palette.GoldDeep.copy(alpha = 0.55f), Palette.Surface, Palette.Bg)
+                )
+            )
+    ) {
+        Text(
+            title.take(1),
+            color = Color.White.copy(alpha = 0.08f),
+            fontSize = 150.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = Space.m)
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(Space.l)
+        ) {
+            Text(
+                title,
+                color = Palette.Text,
+                fontSize = Type.title.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(Space.xs))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!rating.isNullOrBlank()) {
+                    Text("★ " + rating, color = Palette.Gold, fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(Space.m))
+                }
+                if (!category.isNullOrBlank()) {
+                    Text(category, color = Palette.TextDim, fontSize = Type.caption.sp, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+/** The one primary action in the app: a gold gradient button. */
+@Composable
+fun GoldButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .clip(RoundedCornerShape(Radius.m))
+            .background(
+                if (enabled) {
+                    Brush.horizontalGradient(listOf(Palette.Gold, Palette.GoldDeep))
+                } else {
+                    Brush.horizontalGradient(listOf(Palette.SurfaceHigh, Palette.Surface))
+                }
+            )
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text,
+            color = if (enabled) Color(0xFF1A1400) else Palette.TextFaint,
+            fontSize = Type.body.sp,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 
@@ -308,10 +447,11 @@ fun PosterCard(
 
 /** One season as a pressable card; the selected one is gold. */
 @Composable
-fun SeasonCard(label: String, count: Int, selected: Boolean, onClick: () -> Unit) {
+fun SeasonCard(label: String, count: Int, selected: Boolean, onClick: () -> Unit, width: Int = 104) {
     Column(
         modifier = Modifier
-            .width(104.dp)
+            .width(width.dp)
+            .height(84.dp)
             .clip(RoundedCornerShape(Radius.m))
             .background(if (selected) Palette.Gold else Palette.Surface)
             .clickable(onClick = onClick)

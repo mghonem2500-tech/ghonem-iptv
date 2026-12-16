@@ -50,3 +50,16 @@ data class PlayRequest(
     val id: String,
     val ext: String
 )
+
+/** Extra metadata for one film or series, from get_vod_info / get_series_info. */
+data class TitleDetails(
+    val plot: String? = null,
+    val cast: String? = null,
+    val director: String? = null,
+    val genre: String? = null,
+    val released: String? = null,
+    val duration: String? = null,
+    val rating: String? = null,
+    val backdrop: String? = null,
+    val poster: String? = null
+)

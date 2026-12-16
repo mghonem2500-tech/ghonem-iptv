@@ -1,7 +1,7 @@
 {
-  "versionCode": 14,
-  "versionName": "1.0.14",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.14/GhonemIPTV-1.0.14.apk",
-  "sha256": "7f680e5c6f526441c654ca10916dfe2bc8f4bf7904a1587c1b1f4cda111173a0",
-  "notes": "شكل جديد بالكامل: ألوان أهدى، كروت بوسترات، ومواسم المسلسلات بقت أزرار تدخل منها على الحلقات وترجع زي ما طلبت."
+  "versionCode": 15,
+  "versionName": "1.0.15",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.15/GhonemIPTV-1.0.15.apk",
+  "sha256": "f8831383872305abe44f6c5a131d94ef7c9a9dc925dd158d784dabaab4de35b9",
+  "notes": "الشكل الجديد: صفحة رئيسية فيها بانر وصفوف بوسترات، كروت فخمة، ومواسم المسلسلات كأزرار."
 }

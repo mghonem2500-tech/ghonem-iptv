@@ -19,9 +19,12 @@ import com.ghonem.iptv.data.AppState
 import com.ghonem.iptv.data.Category
 import com.ghonem.iptv.data.LiveChannel
 import com.ghonem.iptv.data.SeriesItem
+import com.ghonem.iptv.data.TitleDetails
 import com.ghonem.iptv.data.VodItem
 import com.ghonem.iptv.ui.HomeScreen
 import com.ghonem.iptv.ui.LoginScreen
+import com.ghonem.iptv.ui.MovieDetailScreen
+import com.ghonem.iptv.ui.MoviePosterGrid
 import com.ghonem.iptv.ui.SeriesDetailScreen
 import com.ghonem.iptv.ui.theme.GhonemTheme
 import org.junit.Test
@@ -50,7 +53,13 @@ class ScreenRenderTest {
                 }
             }
         }
-        shadowOf(Looper.getMainLooper()).idle()
+        // Give async work (image loading, catalogue fetch) a chance to land before drawing.
+        var waited = 0
+        while (waited < 2500) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(50)
+            waited += 50
+        }
         val view: View = activity.window.decorView
         view.measure(
             View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
@@ -90,6 +99,15 @@ class ScreenRenderTest {
         return state
     }
 
+    private val seriesMeta = TitleDetails(
+        plot = "محقق يفتح ملفات قديمة في مدينة لا تنسى، وكل قضية تعيده إلى ماضيه هو.",
+        cast = "ممثل أول، ممثل ثان، ممثل ثالث",
+        released = "2021-03-01",
+        rating = "8.1",
+        backdrop = "file:///downloads/posters/3.jpg",
+        poster = "file:///downloads/posters/4.jpg"
+    )
+
     private val previewEpisodes = listOf(
         com.ghonem.iptv.data.Episode("9001", "بداية الحكاية", 1, 1, "mp4", null),
         com.ghonem.iptv.data.Episode("9002", "الطريق الطويل", 1, 2, "mp4", null),
@@ -101,26 +119,84 @@ class ScreenRenderTest {
     @Test
     fun loginScreen() {
         val state = AppState(ApplicationProvider.getApplicationContext())
+        state.store.saveLogin("mohamed", "demo", 0)
         render("01-login") { LoginScreen(state) }
+    }
+
+    private fun posterUri(index: Int): String = "file:///downloads/posters/" + index + ".jpg"
+
+    private fun richState(): AppState {
+        val state = seededState()
+        val names = listOf(
+            "Inception", "Interstellar", "The Dark Knight", "Dune Part Two",
+            "Oppenheimer", "Parasite", "Joker", "Tenet"
+        )
+        state.vod = names.mapIndexed { index, name ->
+            VodItem(500 + index, name, posterUri(index + 1), "8." + (index % 9), "mp4", "10")
+        }
+        state.series = names.mapIndexed { index, name ->
+            SeriesItem(700 + index, name, posterUri((index % 10) + 1), "7." + (index % 9), "20")
+        }
+        return state
+    }
+
+    @Test
+    fun homeWithArtwork() {
+        val state = richState()
+        render("02-home") { HomeScreen(state, onPlay = {}) }
+    }
+
+    @Test
+    fun movieGrid() {
+        val state = richState()
+        render("03-movies-grid") {
+            MoviePosterGrid(state, state.vod, Category("10", "أفلام أجنبية"), onOpen = {})
+        }
+    }
+
+    private val filmDetails = TitleDetails(
+        plot = "لص محترف يتخصص في سرقة الأسرار من العقل الباطن أثناء النوم، ويتلقى مهمة أخيرة: زرع فكرة داخل عقل رجل أعمال، لا سرقتها.",
+        cast = "ليوناردو دي كابريو، جوزيف جوردون ليفيت، إلين بيدج، توم هاردي، كين واتانابي",
+        released = "2010-07-16",
+        duration = "02:28:00",
+        rating = "8.8",
+        backdrop = "file:///downloads/posters/1.jpg",
+        poster = "file:///downloads/posters/2.jpg"
+    )
+
+    @Test
+    fun movieDetail() {
+        val state = richState()
+        render("04-movie-detail") {
+            MovieDetailScreen(
+                state = state,
+                movie = state.vod.first(),
+                category = "أفلام أجنبية",
+                onBack = {},
+                onPlay = {},
+                detailsOverride = filmDetails
+            )
+        }
     }
 
     @Test
     fun seriesSeasons() {
-        val state = seededState()
+        val state = richState()
         render("05-series-seasons") {
             SeriesDetailScreen(
                 state,
                 SeriesItem(301, "مسلسل تجريبي", null, "8.1", "20"),
                 onBack = {},
                 onPlay = {},
-                episodesOverride = previewEpisodes
+                episodesOverride = previewEpisodes,
+                detailsOverride = seriesMeta
             )
         }
     }
 
     @Test
     fun seriesEpisodes() {
-        val state = seededState()
+        val state = richState()
         render("06-series-episodes") {
             SeriesDetailScreen(
                 state,
