@@ -285,7 +285,10 @@ class AppState(context: Context) {
         }
     }
 
-    private fun base(): String = currentServer().baseUrl.trim().trimEnd('/')
+    /** Set only by tests and previews so they can point at a local server. */
+    var baseUrlOverride: String? = null
+
+    private fun base(): String = (baseUrlOverride ?: currentServer().baseUrl).trim().trimEnd('/')
 
     fun streamUrl(kind: String, id: String, ext: String): String {
         val numeric = id.toIntOrNull()

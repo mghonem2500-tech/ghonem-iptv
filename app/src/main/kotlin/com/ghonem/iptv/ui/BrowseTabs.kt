@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -20,7 +21,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,8 +32,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.ghonem.iptv.data.AppState
 import com.ghonem.iptv.data.Category
 import com.ghonem.iptv.data.Episode
@@ -41,7 +49,10 @@ import com.ghonem.iptv.data.PlayRequest
 import com.ghonem.iptv.data.ProgressEntry
 import com.ghonem.iptv.data.SeriesItem
 import com.ghonem.iptv.data.VodItem
-import com.ghonem.iptv.ui.theme.TextDim
+import com.ghonem.iptv.ui.theme.Palette
+import com.ghonem.iptv.ui.theme.Radius
+import com.ghonem.iptv.ui.theme.Space
+import com.ghonem.iptv.ui.theme.Type
 
 private fun playFromProgress(state: AppState, entry: ProgressEntry): PlayRequest =
     PlayRequest(
@@ -73,6 +84,26 @@ private fun progressLabel(entry: ProgressEntry): String {
     return "وصلت " + percent + "%"
 }
 
+private fun progressFraction(state: AppState, key: String): Float {
+    val entry = state.progressList.firstOrNull { it.key == key } ?: return 0f
+    if (entry.durMs <= 0L) return 0f
+    return (entry.posMs.toFloat() / entry.durMs).coerceIn(0f, 1f)
+}
+
+/** Grid of poster cards, three across, used by the film and series lists. */
+@Composable
+private fun PosterGrid(itemsCount: Int, content: @Composable (Int) -> Unit) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(3),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = Space.l, end = Space.l, top = Space.s, bottom = Space.xl),
+        horizontalArrangement = Arrangement.spacedBy(Space.m),
+        verticalArrangement = Arrangement.spacedBy(Space.m)
+    ) {
+        items(itemsCount) { index -> content(index) }
+    }
+}
+
 @Composable
 fun LiveTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
     var selected by remember { mutableStateOf<Category?>(null) }
@@ -95,7 +126,7 @@ fun LiveTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
         if (channels.isEmpty()) {
             EmptyBox("مفيش قنوات في التصنيف ده")
         } else {
-            LazyColumn {
+            LazyColumn(contentPadding = PaddingValues(bottom = Space.xl)) {
                 items(channels, key = { it.id }) { channel ->
                     val key = "live:" + channel.id
                     ChannelRow(
@@ -131,6 +162,21 @@ fun LiveTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
 @Composable
 fun VodTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
     var selected by remember { mutableStateOf<Category?>(null) }
+    var detail by remember { mutableStateOf<VodItem?>(null) }
+
+    val movie = detail
+    if (movie != null) {
+        BackHandler { detail = null }
+        MovieDetailScreen(
+            state = state,
+            movie = movie,
+            category = selected?.name ?: "",
+            onBack = { detail = null },
+            onPlay = onPlay
+        )
+        return
+    }
+
     val category = selected
     if (category == null) {
         Column(Modifier.fillMaxSize()) {
@@ -138,11 +184,11 @@ fun VodTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
             if (recent.isNotEmpty()) {
                 SectionTitle("متابعة المشاهدة")
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    contentPadding = PaddingValues(horizontal = Space.l),
+                    horizontalArrangement = Arrangement.spacedBy(Space.m)
                 ) {
                     items(recent, key = { it.key }) { entry ->
-                        Box(Modifier.width(120.dp)) {
+                        Box(Modifier.width(118.dp)) {
                             PosterCard(
                                 title = entry.title,
                                 icon = entry.icon,
@@ -152,7 +198,7 @@ fun VodTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
                         }
                     }
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Space.m))
             }
             Box(Modifier.weight(1f)) {
                 CategoryGrid(
@@ -176,37 +222,147 @@ fun VodTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
-                contentPadding = PaddingValues(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = Space.l, end = Space.l, top = Space.s, bottom = Space.xl),
+                horizontalArrangement = Arrangement.spacedBy(Space.m),
+                verticalArrangement = Arrangement.spacedBy(Space.m)
             ) {
-                items(movies, key = { it.id }) { movie ->
-                    val key = "movie:" + movie.id
+                items(movies, key = { it.id }) { item ->
+                    val key = "movie:" + item.id
                     PosterCard(
-                        title = movie.name,
-                        icon = movie.icon,
-                        subtitle = movie.rating,
+                        title = item.name,
+                        icon = item.icon,
+                        subtitle = item.rating,
                         fav = state.isFavourite(key),
                         onFav = {
                             state.toggleFavourite(
-                                FavEntry(key, "movie", movie.name, category.name, movie.icon, movie.id.toString(), movie.ext)
+                                FavEntry(key, "movie", item.name, category.name, item.icon, item.id.toString(), item.ext)
                             )
                         },
-                        onClick = {
-                            onPlay(
-                                PlayRequest(
-                                    url = state.streamUrl("movie", movie.id.toString(), movie.ext),
-                                    title = movie.name,
-                                    subtitle = category.name,
-                                    kind = "movie",
-                                    key = key,
-                                    icon = movie.icon,
-                                    id = movie.id.toString(),
-                                    ext = movie.ext
-                                )
-                            )
-                        }
+                        onClick = { detail = item }
                     )
+                }
+            }
+        }
+    }
+}
+
+/** Film detail: backdrop, title, rating, favourite and one play button. */
+@Composable
+fun MovieDetailScreen(
+    state: AppState,
+    movie: VodItem,
+    category: String,
+    onBack: () -> Unit,
+    onPlay: (PlayRequest) -> Unit
+) {
+    val key = "movie:" + movie.id
+    val fav = state.isFavourite(key)
+    val resume = state.progressList.firstOrNull { it.key == key }
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader(movie.name, onBack = onBack)
+        LazyColumn(contentPadding = PaddingValues(bottom = Space.xxl)) {
+            item(key = "hero") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(220.dp)
+                        .padding(horizontal = Space.l)
+                        .clip(RoundedCornerShape(Radius.l))
+                        .background(Palette.SurfaceHigh)
+                ) {
+                    if (!movie.icon.isNullOrBlank()) {
+                        AsyncImage(
+                            model = movie.icon,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(listOf(Color.Transparent, Color(0xF20A0C10)))
+                            )
+                    )
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(Space.l)
+                    ) {
+                        Text(
+                            movie.name,
+                            color = Palette.Text,
+                            fontSize = Type.title.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(Modifier.height(Space.xs))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (!movie.rating.isNullOrBlank()) {
+                                Text("★ " + movie.rating, color = Palette.Gold, fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.width(Space.m))
+                            }
+                            if (category.isNotBlank()) {
+                                Text(category, color = Palette.TextDim, fontSize = Type.caption.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+            item(key = "actions") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Space.l, vertical = Space.l),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(52.dp)
+                            .clip(RoundedCornerShape(Radius.m))
+                            .background(Palette.Gold)
+                            .clickable {
+                                onPlay(
+                                    PlayRequest(
+                                        url = state.streamUrl("movie", movie.id.toString(), movie.ext),
+                                        title = movie.name,
+                                        subtitle = category,
+                                        kind = "movie",
+                                        key = key,
+                                        icon = movie.icon,
+                                        id = movie.id.toString(),
+                                        ext = movie.ext
+                                    )
+                                )
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            if (resume != null) "كمّل من " + progressLabel(resume) else "شغّل الفيلم",
+                            color = Color(0xFF1A1400),
+                            fontSize = Type.body.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(Modifier.width(Space.m))
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(RoundedCornerShape(Radius.m))
+                            .background(Palette.Surface)
+                            .clickable {
+                                state.toggleFavourite(
+                                    FavEntry(key, "movie", movie.name, category, movie.icon, movie.id.toString(), movie.ext)
+                                )
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(if (fav) "★" else "☆", color = if (fav) Palette.Gold else Palette.TextDim, fontSize = 22.sp)
+                    }
                 }
             }
         }
@@ -246,9 +402,10 @@ fun SeriesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
-                contentPadding = PaddingValues(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = Space.l, end = Space.l, top = Space.s, bottom = Space.xxl),
+                horizontalArrangement = Arrangement.spacedBy(Space.m),
+                verticalArrangement = Arrangement.spacedBy(Space.m)
             ) {
                 items(shows, key = { it.id }) { item ->
                     PosterCard(
@@ -263,18 +420,34 @@ fun SeriesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
     }
 }
 
+/**
+ * Series detail. Two steps, exactly as he described: first the seasons as cards,
+ * tap one to enter its episodes, and system back from the episodes returns to the
+ * season cards, then back again to the series list.
+ */
 @Composable
 fun SeriesDetailScreen(
     state: AppState,
     series: SeriesItem,
     onBack: () -> Unit,
-    onPlay: (PlayRequest) -> Unit
+    onPlay: (PlayRequest) -> Unit,
+    startSeason: Int? = null,
+    episodesOverride: List<Episode>? = null
 ) {
     var episodes by remember(series.id) { mutableStateOf<List<Episode>?>(null) }
     var error by remember(series.id) { mutableStateOf<String?>(null) }
     var reload by remember(series.id) { mutableStateOf(0) }
+    var openSeason by remember(series.id) { mutableStateOf<Int?>(startSeason) }
 
-    LaunchedEffect(series.id, reload) {
+    // Back from the episodes goes to the season cards first, not out of the series.
+    BackHandler(enabled = openSeason != null) { openSeason = null }
+
+    LaunchedEffect(series.id, reload, episodesOverride) {
+        if (episodesOverride != null) {
+            episodes = episodesOverride
+            error = null
+            return@LaunchedEffect
+        }
         episodes = null
         error = null
         state.episodesFor(series.id) { list, message ->
@@ -282,25 +455,126 @@ fun SeriesDetailScreen(
         }
     }
 
+    val failure = error
+    val list = episodes
+    val seasons = remember(list) { list?.groupBy { it.season }?.toSortedMap() ?: sortedMapOf<Int, List<Episode>>() }
+    val current = openSeason
+
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(series.name, onBack = onBack)
-        val failure = error
-        val list = episodes
         when {
             failure != null -> ErrorBox(failure, onRetry = { reload = reload + 1 })
             list == null -> LoadingBox("بنجيب الحلقات...")
             list.isEmpty() -> EmptyBox("مفيش حلقات متاحة للمسلسل ده")
-            else -> LazyColumn {
-                val seasons = list.groupBy { it.season }
-                seasons.forEach { (season, seasonEpisodes) ->
-                    item(key = "season-" + season) {
-                        SectionTitle("الموسم " + season)
+            current == null -> {
+                LazyColumn(contentPadding = PaddingValues(bottom = Space.xxl)) {
+                    item(key = "cover") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(180.dp)
+                                .padding(horizontal = Space.l)
+                                .clip(RoundedCornerShape(Radius.l))
+                                .background(Palette.SurfaceHigh)
+                        ) {
+                            if (!series.cover.isNullOrBlank()) {
+                                AsyncImage(
+                                    model = series.cover,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xF20A0C10))))
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(Space.l),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    series.name,
+                                    color = Palette.Text,
+                                    fontSize = Type.title.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (!series.rating.isNullOrBlank()) {
+                                    Spacer(Modifier.width(Space.m))
+                                    Text("★ " + series.rating, color = Palette.Gold, fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
                     }
-                    items(seasonEpisodes, key = { season.toString() + ":" + it.id }) { episode ->
+                    item(key = "seasons-title") {
+                        Spacer(Modifier.height(Space.m))
+                        SectionTitle("المواسم")
+                    }
+                    item(key = "seasons") {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = Space.l),
+                            horizontalArrangement = Arrangement.spacedBy(Space.m)
+                        ) {
+                            items(seasons.keys.toList()) { season ->
+                                SeasonCard(
+                                    label = "الموسم " + season,
+                                    count = seasons[season]?.size ?: 0,
+                                    selected = false,
+                                    onClick = { openSeason = season }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            else -> {
+                val seasonEpisodes = seasons[current] ?: emptyList()
+                LazyColumn(contentPadding = PaddingValues(bottom = Space.xxl)) {
+                    item(key = "season-switch") {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = Space.l),
+                            horizontalArrangement = Arrangement.spacedBy(Space.m)
+                        ) {
+                            items(seasons.keys.toList()) { season ->
+                                SeasonCard(
+                                    label = "الموسم " + season,
+                                    count = seasons[season]?.size ?: 0,
+                                    selected = season == current,
+                                    onClick = { openSeason = season }
+                                )
+                            }
+                        }
+                    }
+                    item(key = "episodes-title") {
+                        Spacer(Modifier.height(Space.s))
+                        SectionTitle(
+                            "حلقات الموسم " + current,
+                            trailing = {
+                                Text(
+                                    "كل المواسم",
+                                    color = Palette.Gold,
+                                    fontSize = Type.caption.sp,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(Radius.s))
+                                        .clickable { openSeason = null }
+                                        .padding(Space.s)
+                                )
+                            }
+                        )
+                    }
+                    items(seasonEpisodes, key = { current.toString() + ":" + it.id }) { episode ->
                         val key = "episode:" + episode.id
-                        ChannelRow(
-                            name = episode.number.toString() + ". " + episode.title,
-                            icon = episode.icon ?: series.cover,
+                        EpisodeCard(
+                            number = episode.number,
+                            title = episode.title,
+                            subtitle = "م" + episode.season + " · ح" + episode.number,
+                            progress = progressFraction(state, key),
                             onClick = {
                                 onPlay(
                                     PlayRequest(
@@ -330,7 +604,7 @@ fun FavouritesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
         if (state.favList.isEmpty()) {
             EmptyBox("لسه مفيش حاجة في المفضلة. اضغط ☆ جنب أي قناة أو فيلم.")
         } else {
-            LazyColumn {
+            LazyColumn(contentPadding = PaddingValues(bottom = Space.xxl)) {
                 items(state.favList, key = { it.key }) { entry ->
                     ChannelRow(
                         name = entry.title,
@@ -362,9 +636,10 @@ fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
             onValueChange = { query = it },
             placeholder = { Text("ابحث عن قناة أو فيلم أو مسلسل") },
             singleLine = true,
+            shape = RoundedCornerShape(Radius.m),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp)
+                .padding(Space.l)
         )
         val term = query.trim()
         if (term.length < 2) {
@@ -378,7 +653,7 @@ fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
             EmptyBox("مفيش نتايج للبحث ده")
             return@Column
         }
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Space.xxl)) {
             if (channels.isNotEmpty()) {
                 item(key = "head-live") { SectionTitle("قنوات") }
                 items(channels, key = { "live-" + it.id }) { channel ->
@@ -404,22 +679,22 @@ fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
             }
             if (movies.isNotEmpty()) {
                 item(key = "head-movies") { SectionTitle("أفلام") }
-                items(movies, key = { "movie-" + it.id }) { movie ->
+                items(movies, key = { "movie-" + it.id }) { item ->
                     ChannelRow(
-                        name = movie.name,
-                        icon = movie.icon,
-                        trailing = movie.rating,
+                        name = item.name,
+                        icon = item.icon,
+                        trailing = item.rating,
                         onClick = {
                             onPlay(
                                 PlayRequest(
-                                    url = state.streamUrl("movie", movie.id.toString(), movie.ext),
-                                    title = movie.name,
+                                    url = state.streamUrl("movie", item.id.toString(), item.ext),
+                                    title = item.name,
                                     subtitle = "فيلم",
                                     kind = "movie",
-                                    key = "movie:" + movie.id,
-                                    icon = movie.icon,
-                                    id = movie.id.toString(),
-                                    ext = movie.ext
+                                    key = "movie:" + item.id,
+                                    icon = item.icon,
+                                    id = item.id.toString(),
+                                    ext = item.ext
                                 )
                             )
                         }

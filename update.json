@@ -1,7 +1,7 @@
 {
-  "versionCode": 13,
-  "versionName": "1.0.13",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.13/GhonemIPTV-1.0.13.apk",
-  "sha256": "330f010bdecfc851b1f5989fb237354555a745e7def4224b078322a0703dcf1a",
-  "notes": "الشاشة بقت فل سكرين نضيفة: اضغط على الفيديو تظهر الأزرار، وتختفي لوحدها بعد ٣ ثواني."
+  "versionCode": 14,
+  "versionName": "1.0.14",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.14/GhonemIPTV-1.0.14.apk",
+  "sha256": "7f680e5c6f526441c654ca10916dfe2bc8f4bf7904a1587c1b1f4cda111173a0",
+  "notes": "شكل جديد بالكامل: ألوان أهدى، كروت بوسترات، ومواسم المسلسلات بقت أزرار تدخل منها على الحلقات وترجع زي ما طلبت."
 }

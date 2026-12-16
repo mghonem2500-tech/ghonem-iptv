@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -37,112 +38,108 @@ import androidx.compose.ui.unit.sp
 import com.ghonem.iptv.R
 import com.ghonem.iptv.data.AppState
 import com.ghonem.iptv.data.Servers
-import com.ghonem.iptv.ui.theme.Gold
-import com.ghonem.iptv.ui.theme.TextDim
+import com.ghonem.iptv.ui.theme.Palette
+import com.ghonem.iptv.ui.theme.Radius
+import com.ghonem.iptv.ui.theme.Space
+import com.ghonem.iptv.ui.theme.Type
 
 @Composable
 fun LoginScreen(state: AppState) {
     var username by remember { mutableStateOf(state.store.user().orEmpty()) }
     var password by remember { mutableStateOf(state.store.pass().orEmpty()) }
-    var link by remember { mutableStateOf(state.store.customLink().orEmpty()) }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(Palette.Bg),
         contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier
                 .widthIn(max = 420.dp)
-                .padding(24.dp),
+                .padding(Space.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.logo),
-                contentDescription = null,
+            Box(
                 modifier = Modifier
-                    .size(104.dp)
-                    .clip(RoundedCornerShape(22.dp))
-            )
-            Spacer(Modifier.height(16.dp))
-            Text("Ghonem IPTV", color = Gold, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(4.dp))
+                    .size(112.dp)
+                    .shadow(18.dp, RoundedCornerShape(Radius.xl))
+                    .clip(RoundedCornerShape(Radius.xl))
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.logo),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            Spacer(Modifier.height(Space.xl))
+            Text("Ghonem IPTV", color = Palette.Text, fontSize = Type.display.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(Space.xs))
             Text(
                 "ادخل ببيانات الاشتراك",
-                color = TextDim,
-                fontSize = 13.sp,
+                color = Palette.TextDim,
+                fontSize = Type.label.sp,
                 textAlign = TextAlign.Center
             )
-            Spacer(Modifier.height(26.dp))
+            Spacer(Modifier.height(Space.xxl))
             OutlinedTextField(
                 value = username,
                 onValueChange = { username = it },
                 label = { Text("اسم المستخدم") },
                 singleLine = true,
+                shape = RoundedCornerShape(Radius.m),
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(Space.m))
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
                 label = { Text("كلمة المرور") },
                 singleLine = true,
+                shape = RoundedCornerShape(Radius.m),
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = link,
-                onValueChange = { link = it },
-                label = { Text("رابط الاشتراك (اختياري - للتجربة)") },
-                placeholder = { Text("الصق رابط M3U أو رابط السيرفر") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "الخانة دي مؤقتة للتجربة وهتتشال في النسخة النهائية. سيبها فاضية عشان تستخدم الروابط المحفوظة.",
-                color = TextDim,
-                fontSize = 11.sp,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(Space.xl))
             Button(
-                onClick = { state.login(username.trim(), password, link) },
-                enabled = !state.busy && ((username.isNotBlank() && password.isNotBlank()) || link.isNotBlank()),
+                onClick = { state.login(username.trim(), password, "") },
+                enabled = !state.busy && username.isNotBlank() && password.isNotBlank(),
+                shape = RoundedCornerShape(Radius.m),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Palette.Gold,
+                    contentColor = androidx.compose.ui.graphics.Color(0xFF1A1400)
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(14.dp)
+                    .height(52.dp)
             ) {
                 if (state.busy) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = androidx.compose.ui.graphics.Color(0xFF1A1400),
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text("دخول", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("دخول", fontSize = Type.body.sp, fontWeight = FontWeight.Bold)
                 }
             }
             val message = state.error
             if (message != null) {
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(Space.l))
                 Text(
                     message,
-                    color = MaterialTheme.colorScheme.error,
-                    fontSize = 13.sp,
+                    color = Palette.Danger,
+                    fontSize = Type.caption.sp,
                     textAlign = TextAlign.Center
                 )
             }
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(Space.xl))
             Text(
                 "السيرفر: " + Servers.byIndex(state.serverIndex).label,
-                color = TextDim,
-                fontSize = 11.sp
+                color = Palette.TextFaint,
+                fontSize = Type.caption.sp
             )
         }
     }
