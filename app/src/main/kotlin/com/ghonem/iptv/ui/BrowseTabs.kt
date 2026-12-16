@@ -277,10 +277,12 @@ fun MovieDetailScreen(
         state.vod.filter { it.categoryId == movie.categoryId && it.id != movie.id }.take(14)
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = Space.xxl)
-    ) {
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader(movie.name, onBack = onBack)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = Space.xxl)
+        ) {
         item(key = "hero") {
             Box(
                 modifier = Modifier
@@ -306,18 +308,6 @@ fun MovieDetailScreen(
                             )
                         )
                 )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(Space.m)
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(Palette.Bg.copy(alpha = 0.72f))
-                        .clickable(onClick = onBack),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("‹", color = Palette.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                }
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
@@ -462,6 +452,7 @@ fun MovieDetailScreen(
                     }
                 }
             }
+        }
         }
     }
 }

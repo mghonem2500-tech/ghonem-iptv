@@ -1,7 +1,7 @@
 {
-  "versionCode": 10021,
-  "versionName": "1.0.21",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.21/GhonemIPTV-1.0.21.apk",
-  "sha256": "30cd0da45a0693dda75a0f353ab40314a7e701753db7479354958b636d74eada",
-  "notes": "الشاشة مبقتش تنطفي وانت بتتفرج، ورجع زرار الرجوع في صفحة الفيلم، وزاد شريط تقدم على الكروت وسرعة التشغيل وبحث سابق محفوظ."
+  "versionCode": 10022,
+  "versionName": "1.0.22",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.22/GhonemIPTV-1.0.22.apk",
+  "sha256": "3493d84b2409f40adf11361fe2a36bc013d7bc93ddde2316ab3703029240d6c4",
+  "notes": "زرار الرجوع في صفحة الفيلم بقى في شريط فوق كامل جوه الشاشة، مش فوق البوستر."
 }
