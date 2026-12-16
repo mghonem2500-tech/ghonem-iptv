@@ -118,7 +118,7 @@ private fun mimeFor(url: String): String? = when {
     else -> null
 }
 
-/** Names the URL that failed and what came back, with the password masked. */
+/** Builds the technical reason for logcat. Nothing here is shown to the user. */
 private fun describeFailure(url: String, error: PlaybackException): String {
     var cause: Throwable? = error.cause
     var http: HttpDataSource.InvalidResponseCodeException? = null
@@ -135,7 +135,9 @@ private fun describeFailure(url: String, error: PlaybackException): String {
             "خطأ شبكة · " + (error.cause?.javaClass?.simpleName ?: "")
         else -> error.errorCodeName
     }
-    return "مش قادر يشغّل الرابط ده\n" + detail
+    // The reason goes to logcat; the screen gets one plain sentence.
+    android.util.Log.w("GhonemIPTV", "playback failed: " + detail + " | " + error.errorCodeName)
+    return com.ghonem.iptv.data.Messages.PLAY_FAILED
 }
 
 private fun timeText(ms: Long): String {
@@ -315,7 +317,7 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
     LaunchedEffect(candidates, attempt) {
         val url = candidates.getOrNull(attempt)
         if (url.isNullOrBlank()) {
-            errorText = "الرابط فاضي"
+            errorText = com.ghonem.iptv.data.Messages.PLAY_FAILED
             return@LaunchedEffect
         }
         errorText = null

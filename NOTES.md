@@ -14,7 +14,7 @@ Public repo: https://github.com/mghonem2500-tech/ghonem-iptv (source + releases)
 
 ## Version rule
 
-`versionCode = major*10000 + minor*100 + patch`, so 1.0.30 is 10030. `versionName` matches the tag
+`versionCode = major*10000 + minor*100 + patch`, so 1.0.31 is 10031. `versionName` matches the tag
 (`v1.0.29`). The in-app updater parses the release tag the same way and compares against
 `BuildConfig.VERSION_CODE`. Set both in `app/build.gradle.kts` and in `update.json`.
 
@@ -136,6 +136,25 @@ because he hands this app to other people. Three places enforce that:
 The security config also sets `base-config cleartextTrafficPermitted="true"`, so the domain list
 there documents what ships rather than restricting anything.
 
+## What is in 1.0.31
+
+- Every failure sentence comes from `data/Messages.kt` and nowhere else. A failed login shows one
+  line, never a trace:
+  - the panel rejected the username or password (`CredentialException`) ->
+    `بيانات الدخول غير صحيحة. راجع اسم المستخدم وكلمة المرور وجرّب تاني.`
+  - the panel never answered, answered 404 on every path, or the network failed
+    (`XtreamException`, `IOException`) -> `السيرفر مش متاح دلوقتي. جرّب تاني أو غيّر السيرفر.`
+  - anything unexpected -> `بيانات الدخول غير صحيحة، أو السيرفر مش متاح دلوقتي. جرّب تاني أو غيّر السيرفر.`
+- The technical reason still exists, but only in logcat under the tag `GhonemIPTV`: server id,
+  exception class, path list, status codes, user agent. `AppState.friendly()` logs it for login,
+  switching and adding an account; `AppState.loadFailure()` for catalogue, film and series loads;
+  `PlayerScreen.describeFailure()` for playback.
+- No path, status code, user agent or per-attempt list reaches the screen anywhere any more. The
+  player failure overlay lost its HTTP code too and now reads
+  `مش قادر يشغّل القناة دي دلوقتي. جرّب تاني.`
+- `XtreamException` carries `serverSide`, which is how the code tells "wrong password" from
+  "server is wrong" without putting either on screen.
+
 ## What is in 1.0.30
 
 - The server is chosen on the login screen. The line under the button reads
@@ -163,23 +182,15 @@ there documents what ships rather than restricting anything.
 
 ## What is in 1.0.28
 
-- Server buttons with a switching state (`جاري التحويل`), and the last server per account is kept.
-- Readable Arabic expiry (`d MMMM yyyy`, `باقي N يوم · ينتهي …`, red `منتهي`).
-- Round profile button → profile sheet: username, status, expiry, current server (neutral label),
-  app version, live connection indicator (timed request every 5 s while the sheet is open; under
-  150 ms green, under 400 ms amber, slower or failed red, milliseconds shown), connection type
-  (واي فاي / بيانات) from `ConnectivityManager`.
-- Multi-account: saved accounts list with the active one marked, switching with the same switching
-  treatment, add (validated like login), delete with confirm, last account restored on launch,
-  server remembered per account.
-- Player: automatic retry of the same link twice with `بيحاول تاني…`, then a plain failure message;
-  picture in picture (16:9, controls hidden while small, API 26+); live channel list overlay
-  (`قنوات`) that zaps within the same category.
-- Films and series grids: sort bar (الافتراضي / أبجدي / الأعلى تقييمًا).
-- Search is scoped to the tab it was opened from, shows `بتبحث في: …`, and recent searches are
-  tagged per scope.
-- Film and series detail screens show the category the panel reports (`category_id` from
-  `get_vod_info` / `get_series_info`) as tappable chips.
+- Two server buttons with a switching state (`جاري التحويل`), and the last server kept per install.
+
+## Correction to earlier notes
+
+The 1.0.28 section used to list a profile sheet with a live connection indicator, picture in
+picture, a live channel overlay, grid sorting, scoped search labels, category chips and a
+multi-account screen. None of that exists in this source tree: no profile composable, no
+`ConnectivityManager`, no `PictureInPicture`, no sort bar, no accounts list in `Store`. If a future
+agent needs any of it, it has to be built. The notes were wrong, not the code.
 
 ## Open items
 

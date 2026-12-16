@@ -1,6 +1,7 @@
 package com.ghonem.iptv.data
 
 import android.content.Context
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,7 +12,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import java.io.IOException
 import java.util.concurrent.TimeUnit
+
+private const val LOG_TAG = "GhonemIPTV"
 
 class AppState(context: Context) {
 
@@ -148,7 +152,7 @@ class AppState(context: Context) {
             } catch (e: Exception) {
                 busy = false
                 loggedIn = false
-                error = "الرابط المخصص: " + Neutral.message(e.message, "خطأ غير معروف")
+                error = friendly(e, Servers.byIndex(serverIndex))
             }
         }
     }
@@ -253,7 +257,7 @@ class AppState(context: Context) {
                     series = seriesItems.await()
                 }
             } catch (e: Exception) {
-                catalogueError = friendly(e, currentServer())
+                catalogueError = loadFailure(e, currentServer())
             } finally {
                 catalogueBusy = false
             }
@@ -276,7 +280,7 @@ class AppState(context: Context) {
                 }
                 onResult(details, null)
             } catch (e: Exception) {
-                onResult(null, friendly(e, server))
+                onResult(null, loadFailure(e, server))
             }
         }
     }
@@ -297,7 +301,7 @@ class AppState(context: Context) {
                 }
                 onResult(details, null)
             } catch (e: Exception) {
-                onResult(null, friendly(e, server))
+                onResult(null, loadFailure(e, server))
             }
         }
     }
@@ -315,7 +319,7 @@ class AppState(context: Context) {
                 val list = withContext(Dispatchers.IO) { api.seriesEpisodes(server.baseUrl, username, password, seriesId) }
                 onResult(list, null)
             } catch (e: Exception) {
-                onResult(null, friendly(e, server))
+                onResult(null, loadFailure(e, server))
             }
         }
     }
@@ -409,8 +413,25 @@ class AppState(context: Context) {
         return parts.joinToString("  •  ")
     }
 
-    /** One place that turns an exception into screen text, with no address left in it. */
+    /**
+     * Login, switching and adding an account all end here. The user gets one sentence;
+     * the technical reason (path, status, user agent, exception) goes to logcat only.
+     */
     private fun friendly(e: Exception, server: ServerConfig): String {
-        return server.label + ": " + Neutral.message(e.message, "مش قادر أوصل للسيرفر ده")
+        val text = when {
+            e is CredentialException -> Messages.LOGIN_CREDENTIALS
+            e is XtreamException || e is IOException -> Messages.LOGIN_SERVER
+            else -> Messages.LOGIN_UNKNOWN
+        }
+        Log.w(LOG_TAG, "login/switch failed on " + server.id + " -> " + text + " | " +
+            e.javaClass.simpleName + ": " + e.message)
+        return text
+    }
+
+    /** Catalogue, film and series failures after a working login. */
+    private fun loadFailure(e: Exception, server: ServerConfig): String {
+        Log.w(LOG_TAG, "load failed on " + server.id + " | " +
+            e.javaClass.simpleName + ": " + e.message)
+        return Messages.LOAD_FAILED
     }
 }

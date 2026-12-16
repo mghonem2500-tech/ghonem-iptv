@@ -8,7 +8,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 
-open class XtreamException(message: String) : Exception(message)
+/**
+ * serverSide is true when the panel is the problem (no path answered, network, bad reply)
+ * and false when the panel answered and rejected the credentials. It decides which single
+ * sentence the user sees, never the raw message.
+ */
+open class XtreamException(message: String, val serverSide: Boolean = true) : Exception(message)
 
 data class UserAgent(val label: String, val value: String)
 
@@ -32,7 +37,7 @@ object UserAgents {
 }
 
 /** Wrong username or password: trying another link will not help. */
-class CredentialException(message: String) : XtreamException(message)
+class CredentialException(message: String) : XtreamException(message, serverSide = false)
 
 data class Attempt(val path: String, val status: Int?, val note: String, val url: String, val agent: String = "")
 
