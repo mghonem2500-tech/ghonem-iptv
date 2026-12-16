@@ -86,6 +86,8 @@ class AppState(context: Context) {
         internal set
     var fastDnsNote by mutableStateOf<String?>(null)
         internal set
+    var fastDnsBusy by mutableStateOf(false)
+        internal set
 
     init {
         fastDns = store.fastDns()
@@ -106,15 +108,40 @@ class AppState(context: Context) {
     /** The active account's status as the panel reported it. */
     fun accountStatus(): String? = session?.auth?.status
 
-    /** Expiry as a readable Arabic date plus the days left, or null when the panel sent none. */
+    /**
+     * Expiry as a readable Arabic date plus the days left. Days are counted between
+     * calendar days, not between 24-hour blocks, so a subscription that ends tomorrow
+     * reads as one day left instead of zero.
+     */
     fun expiryText(): String? {
         val raw = session?.auth?.expires ?: return null
         if (raw.isBlank() || raw == "null") return null
         val epoch = raw.toLongOrNull() ?: return null
+        val startOfToday = midnight(java.util.Calendar.getInstance())
+        val startOfExpiry = midnight(java.util.Calendar.getInstance().apply { timeInMillis = epoch * 1000L })
+        val days = Math.round(
+            (startOfExpiry.timeInMillis - startOfToday.timeInMillis).toDouble() / 86_400_000.0
+        ).toInt()
         val format = java.text.SimpleDateFormat("d MMMM yyyy", java.util.Locale("ar", "EG"))
-        val text = format.format(java.util.Date(epoch * 1000L))
-        val days = (epoch * 1000L - System.currentTimeMillis()) / 86_400_000L
-        return if (days >= 0) text + " · باقي " + days + " يوم" else text + " · منتهي"
+        val date = format.format(java.util.Date(epoch * 1000L))
+        val remaining = when {
+            days < 0 -> "منتهي"
+            days == 0 -> "بينتهي النهاردة"
+            days == 1 -> "باقي يوم واحد"
+            days == 2 -> "باقي يومين"
+            days <= 10 -> "باقي " + days + " أيام"
+            else -> "باقي " + days + " يوم"
+        }
+        return "ينتهي " + date + " · " + remaining
+    }
+
+    private fun midnight(calendar: java.util.Calendar): java.util.Calendar {
+        val copy = calendar.clone() as java.util.Calendar
+        copy.set(java.util.Calendar.HOUR_OF_DAY, 0)
+        copy.set(java.util.Calendar.MINUTE, 0)
+        copy.set(java.util.Calendar.SECOND, 0)
+        copy.set(java.util.Calendar.MILLISECOND, 0)
+        return copy
     }
 
     /** Picks up a failed tunnel start and turns the switch back off with one plain line. */
@@ -122,6 +149,7 @@ class AppState(context: Context) {
         if (store.fastDnsFailed()) {
             store.clearFastDnsFailure()
             fastDns = false
+            fastDnsBusy = false
             fastDnsNote = "الـ VPN مشتغلش، غالباً فيه VPN تاني شغال. اقفله وجرب تاني."
         }
     }
@@ -136,11 +164,24 @@ class AppState(context: Context) {
     /** Measures the round trip to the active server, and reads the connection type. */
     fun measureConnection() {
         connectionType = Connectivity.type(appContext)
+        if (latencyBusy || fastDnsBusy) return
         val server = currentServer()
         scope.launch {
             latencyBusy = true
-            latencyMs = withContext(Dispatchers.IO) { api.ping(server.baseUrl) }
+            latencyMs = kotlinx.coroutines.withTimeoutOrNull(6000L) {
+                withContext(Dispatchers.IO) { api.ping(server.baseUrl) }
+            }
             latencyBusy = false
+        }
+    }
+
+    /** Holds the DNS switch for a few seconds so a second tap cannot start a second tunnel. */
+    fun beginFastDnsStart() {
+        if (fastDnsBusy) return
+        fastDnsBusy = true
+        scope.launch {
+            kotlinx.coroutines.delay(5000L)
+            fastDnsBusy = false
         }
     }
 

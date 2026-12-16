@@ -217,12 +217,20 @@ private fun FastDnsRow(state: AppState) {
             Text("DNS سريع", color = Palette.Text, fontSize = Type.label.sp, modifier = Modifier.weight(1f))
             Switch(
                 checked = state.fastDns,
+                enabled = !state.fastDnsBusy,
                 onCheckedChange = { wanted ->
-                    if (!wanted) {
+                    if (state.fastDnsBusy) {
+                        // A start is already in flight; ignore the extra tap.
+                    } else if (!wanted) {
                         FastDnsVpnService.stop(context)
                         state.setFastDns(false)
                     } else {
-                        val consent = FastDnsVpnService.consentIntent(context)
+                        state.beginFastDnsStart()
+                        val consent = try {
+                            FastDnsVpnService.consentIntent(context)
+                        } catch (e: Exception) {
+                            null
+                        }
                         if (consent == null) {
                             FastDnsVpnService.start(context)
                             state.setFastDns(true)

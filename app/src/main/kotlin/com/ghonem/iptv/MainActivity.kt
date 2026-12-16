@@ -21,12 +21,20 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        // Re-arm the DNS tunnel only while the app is on screen.
-        if (com.ghonem.iptv.data.Store(this).fastDns() &&
-            com.ghonem.iptv.dns.FastDnsVpnService.consentIntent(this) == null
-        ) {
-            com.ghonem.iptv.dns.FastDnsVpnService.start(this)
-        }
+        // Re-arm the DNS tunnel only while the app is on screen, and never on the main
+        // thread: the consent lookup is a system call and this is the activity lifecycle.
+        val app = applicationContext
+        Thread {
+            try {
+                if (com.ghonem.iptv.data.Store(app).fastDns() &&
+                    com.ghonem.iptv.dns.FastDnsVpnService.consentIntent(app) == null
+                ) {
+                    com.ghonem.iptv.dns.FastDnsVpnService.start(app)
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("GhonemIPTV", "fast dns re-arm failed: " + e.message)
+            }
+        }.start()
     }
 
     override fun onStop() {

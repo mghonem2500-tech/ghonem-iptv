@@ -15,40 +15,58 @@ import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.InetSocketAddress
-import java.nio.ByteBuffer
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 /**
  * A DNS-only VPN.
  *
  * The tunnel carries nothing but the two resolver addresses, so ordinary traffic never
- * goes through it. Queries that arrive on the tunnel are forwarded out of a protected
- * socket and the answers are written back, which is the same shape as Cloudflare's app.
+ * enters it. Queries that arrive on the tunnel are forwarded out of a protected socket
+ * and the answers are written back.
  *
- * If anything in here fails, the service stops itself: a half-working tunnel would take
- * the phone's name resolution down with it, and stopping hands DNS back to the system.
+ * Everything that can block, from establishing the tunnel to reading and writing packets,
+ * runs on this service's own worker thread. The service's main thread does nothing but
+ * hand the work over, because it shares the app's main thread and blocking it freezes the
+ * interface (that is exactly what 1.0.34 got wrong).
+ *
+ * If the tunnel cannot be built, cannot resolve anything, or keeps failing, the service
+ * tears itself down and leaves DNS to the system rather than holding a dead tunnel open.
  */
 class FastDnsVpnService : VpnService() {
 
     private var tunnel: ParcelFileDescriptor? = null
     private var worker: Thread? = null
+    private val started = AtomicBoolean(false)
 
     @Volatile
     private var running = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (running) return START_STICKY
+        // Never block here: onStartCommand runs on the app's main thread.
+        if (!started.compareAndSet(false, true)) return START_STICKY
+        worker = thread(name = "fast-dns", isDaemon = true) { run() }
+        return START_STICKY
+    }
+
+    private fun run() {
         startForegroundQuietly()
         if (!openTunnel()) {
-            // Another VPN may already own the only tunnel, or consent was revoked.
-            // Either way the switch must go back to off and say so.
-            com.ghonem.iptv.data.Store(this).saveFastDnsFailure()
-            stopSelf()
-            return START_NOT_STICKY
+            fail("tunnel refused")
+            return
+        }
+        if (!resolvesAnything()) {
+            fail("resolver unreachable")
+            return
         }
         running = true
-        worker = thread(name = "fast-dns", isDaemon = true) { pump() }
-        return START_STICKY
+        pump()
+    }
+
+    private fun fail(reason: String) {
+        Log.w(TAG, "stopping: " + reason)
+        com.ghonem.iptv.data.Store(this).saveFastDnsFailure()
+        stopSelf()
     }
 
     private fun openTunnel(): Boolean {
@@ -67,9 +85,63 @@ class FastDnsVpnService : VpnService() {
             tunnel = builder.establish()
             tunnel != null
         } catch (e: Exception) {
-            Log.w(TAG, "tunnel refused: " + e.message)
+            Log.w(TAG, "establish failed: " + e.message)
             false
         }
+    }
+
+    /**
+     * One real query to each resolver before the tunnel is trusted. If neither answers,
+     * pointing the phone's DNS at them would only break the phone, so we give up.
+     */
+    private fun resolvesAnything(): Boolean {
+        for (address in listOf(PRIMARY, SECONDARY)) {
+            val socket = DatagramSocket()
+            try {
+                protect(socket)
+                socket.soTimeout = SELF_TEST_TIMEOUT_MS
+                val query = buildQuery(PROBE_NAME)
+                socket.send(DatagramPacket(query, query.size, InetSocketAddress(InetAddress.getByName(address), 53)))
+                val reply = DatagramPacket(ByteArray(512), 512)
+                socket.receive(reply)
+                if (reply.length > 0) return true
+            } catch (e: Exception) {
+                Log.w(TAG, "probe " + address + " failed: " + e.message)
+            } finally {
+                try {
+                    socket.close()
+                } catch (e: Exception) {
+                    // nothing to do
+                }
+            }
+        }
+        return false
+    }
+
+    private fun buildQuery(name: String): ByteArray {
+        val labels = name.split(".")
+        val size = 12 + labels.sumOf { it.length + 1 } + 1 + 4
+        val out = ByteArray(size)
+        out[0] = 0x12
+        out[1] = 0x34
+        out[2] = 0x01
+        out[5] = 0x01
+        var index = 12
+        for (label in labels) {
+            out[index] = label.length.toByte()
+            index += 1
+            for (character in label.toByteArray()) {
+                out[index] = character
+                index += 1
+            }
+        }
+        out[index] = 0
+        index += 1
+        out[index] = 0
+        out[index + 1] = 1
+        out[index + 2] = 0
+        out[index + 3] = 1
+        return out
     }
 
     /** A DNS-only VPN still has to show the system's VPN notification while it runs. */
@@ -94,19 +166,19 @@ class FastDnsVpnService : VpnService() {
     }
 
     private fun pump() {
-        val input = tunnel ?: return
-        val source = FileInputStream(input.fileDescriptor)
-        val sink = FileOutputStream(input.fileDescriptor)
+        val descriptor = tunnel ?: return
+        val source = FileInputStream(descriptor.fileDescriptor)
+        val sink = FileOutputStream(descriptor.fileDescriptor)
         val buffer = ByteArray(32767)
         val socket = DatagramSocket()
         try {
             protect(socket)
         } catch (e: Exception) {
-            Log.w(TAG, "protect failed: " + e.message)
-            stopSelf()
+            fail("protect failed: " + e.message)
             return
         }
         socket.soTimeout = READ_TIMEOUT_MS
+        var consecutiveFailures = 0
         while (running) {
             val read = try {
                 source.read(buffer)
@@ -119,7 +191,16 @@ class FastDnsVpnService : VpnService() {
             } catch (e: Exception) {
                 Log.w(TAG, "query dropped: " + e.message)
                 null
-            } ?: continue
+            }
+            if (answer == null) {
+                consecutiveFailures += 1
+                if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+                    fail("too many dropped queries")
+                    return
+                }
+                continue
+            }
+            consecutiveFailures = 0
             try {
                 sink.write(answer)
             } catch (e: Exception) {
@@ -156,6 +237,7 @@ class FastDnsVpnService : VpnService() {
         val replyBuffer = ByteArray(4096)
         val reply = DatagramPacket(replyBuffer, replyBuffer.size)
         socket.receive(reply)
+        if (reply.length <= 0) return null
 
         return buildReply(
             sourceIp = destIp,
@@ -177,17 +259,11 @@ class FastDnsVpnService : VpnService() {
         val totalLength = 20 + udpLength
         val packet = ByteArray(totalLength)
         packet[0] = 0x45
-        packet[1] = 0
         packet[2] = ((totalLength shr 8) and 0xff).toByte()
         packet[3] = (totalLength and 0xff).toByte()
-        packet[4] = 0
-        packet[5] = 0
         packet[6] = 0x40
-        packet[7] = 0
         packet[8] = 64
         packet[9] = 17
-        packet[10] = 0
-        packet[11] = 0
         System.arraycopy(sourceIp, 0, packet, 12, 4)
         System.arraycopy(destIp, 0, packet, 16, 4)
         val headerChecksum = checksum(packet, 0, 20)
@@ -199,8 +275,6 @@ class FastDnsVpnService : VpnService() {
         packet[23] = (destPort and 0xff).toByte()
         packet[24] = ((udpLength shr 8) and 0xff).toByte()
         packet[25] = (udpLength and 0xff).toByte()
-        packet[26] = 0
-        packet[27] = 0
         System.arraycopy(payload, 0, packet, 28, payload.size)
         return packet
     }
@@ -229,6 +303,7 @@ class FastDnsVpnService : VpnService() {
             // nothing to do
         }
         tunnel = null
+        started.set(false)
         super.onDestroy()
     }
 
@@ -246,6 +321,9 @@ class FastDnsVpnService : VpnService() {
         private const val SECONDARY = "1.0.0.1"
         private const val LOCAL_ADDRESS = "10.111.222.1"
         private const val READ_TIMEOUT_MS = 4000
+        private const val SELF_TEST_TIMEOUT_MS = 3000
+        private const val MAX_CONSECUTIVE_FAILURES = 8
+        private const val PROBE_NAME = "example.com"
 
         fun start(context: Context) {
             val intent = Intent(context, FastDnsVpnService::class.java)

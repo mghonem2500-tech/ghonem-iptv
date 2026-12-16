@@ -1,7 +1,7 @@
 {
-  "versionCode": 10034,
-  "versionName": "1.0.34",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.34/GhonemIPTV-1.0.34.apk",
-  "sha256": "b35f058e838d8b9f4cf3ae7d3274f9b8b0d2af51019f17850de2a28c8fadbc4b",
-  "notes": "مفتاح DNS سريع في شاشة الحساب: بيشغّل DNS بديل وقت استخدام التطبيق بس، ومحتاج إذن النظام أول مرة. واتشال سطر بيانات الحساب من الهيدر لأن التفاصيل بقت في شاشة الحساب."
+  "versionCode": 10035,
+  "versionName": "1.0.35",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.35/GhonemIPTV-1.0.35.apk",
+  "sha256": "bf35cfc160cd1505e907faa0c00812554f26a1cca2cd454971e44086af18d1fb",
+  "notes": "إصلاح تعليق التطبيق مع مفتاح DNS سريع: كل شغل الشبكة بقى بره الخيط الرئيسي وبمهل محددة، ومؤشر الاتصال مش هيفضل واقف على \"بجس الاتصال\". وعدّاد الأيام في تاريخ الانتهاء بقى مظبوط."
 }

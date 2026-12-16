@@ -14,7 +14,7 @@ Public repo: https://github.com/mghonem2500-tech/ghonem-iptv (source + releases)
 
 ## Version rule
 
-`versionCode = major*10000 + minor*100 + patch`, so 1.0.34 is 10034. `versionName` matches the tag
+`versionCode = major*10000 + minor*100 + patch`, so 1.0.35 is 10035. `versionName` matches the tag
 (`v1.0.29`). The in-app updater parses the release tag the same way and compares against
 `BuildConfig.VERSION_CODE`. Set both in `app/build.gradle.kts` and in `update.json`.
 
@@ -135,6 +135,33 @@ because he hands this app to other people. Three places enforce that:
 `app/src/main/res/xml/network_security_config.xml`, and a check that nothing new prints the domain.
 The security config also sets `base-config cleartextTrafficPermitted="true"`, so the domain list
 there documents what ships rather than restricting anything.
+
+## What is in 1.0.35
+
+1.0.34 froze on a real phone: the system showed an ANR over the profile sheet with the DNS switch on
+and the connection row stuck on "بجس الاتصال...". What was wrong and what changed:
+
+- `onStartCommand` no longer does any work. It flips an `AtomicBoolean` and starts one worker thread;
+  `establish()`, the foreground notification, the resolver self-test, the packet loop, the forwarding
+  and the reply write all run on that thread. `establish()` on the service's main thread was the
+  freeze, because a VpnService shares the app's main thread.
+- Before the tunnel is trusted, `resolvesAnything()` sends one real query to each resolver from a
+  protected socket. If neither answers, the service tears itself down and hands DNS back to the
+  system instead of pointing the phone at a resolver it cannot reach.
+- The packet loop counts consecutive dropped queries and gives up after eight, so a tunnel that
+  establishes but stops answering cannot hold the phone's DNS hostage.
+- `AppState.measureConnection()` is bounded with `withTimeoutOrNull(6000)`, refuses to run while a
+  tunnel start is in flight (`fastDnsBusy`), and refuses to start a second measurement while one is
+  running. The row can no longer sit on "بجس الاتصال..." forever.
+- The DNS switch is disabled for five seconds after a tap (`AppState.beginFastDnsStart()`), so a
+  double tap cannot start two tunnels, and a failed start still turns it back off through
+  `consumeFastDnsFailure()`.
+- `MainActivity.onStart` does its consent lookup and re-arm on a background thread, not in the
+  activity lifecycle callback.
+- Expiry day count now compares calendar days at local midnight (`AppState.expiryText()` and its
+  `midnight()` helper), so a subscription ending tomorrow reads "باقي يوم واحد" instead of
+  "باقي 0 يوم". Same rounding for the date and the count, with Arabic wording for 0, 1, 2, 3-10
+  and more.
 
 ## What is in 1.0.34
 
