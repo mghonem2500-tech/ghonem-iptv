@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -74,6 +77,7 @@ fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .background(Palette.Bg)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         var searching by remember { mutableStateOf(false) }
         TopBar(state, onSearch = { searching = true })
@@ -82,7 +86,7 @@ fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit) {
                 SearchTab(state, onPlay = { searching = false; onPlay(it) })
             } else {
                 when (tab) {
-                    0 -> HomeFeed(state, onPlay)
+                    0 -> HomeFeed(state, onPlay, onOpenTab = { tab = it })
                     1 -> LiveTab(state, onPlay)
                     2 -> VodTab(state, onPlay)
                     3 -> SeriesTab(state, onPlay)
@@ -212,7 +216,7 @@ private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
  * films and series. This is the screen that has to feel expensive.
  */
 @Composable
-private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit) {
+private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: (Int) -> Unit) {
     val heroMovie = state.vod.firstOrNull { !it.icon.isNullOrBlank() }
     val heroSeries = state.series.firstOrNull { !it.cover.isNullOrBlank() }
     LazyColumn(
@@ -225,7 +229,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(210.dp)
+                        .height(300.dp)
                         .padding(horizontal = Space.l)
                         .clip(RoundedCornerShape(Radius.l))
                         .background(Palette.SurfaceHigh)
@@ -244,7 +248,10 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit) {
                             .fillMaxSize()
                             .background(
                                 Brush.verticalGradient(
-                                    listOf(Color(0x66000000), Color(0x22000000), Color(0xF20A0C10))
+                                    0f to Color(0x99000000),
+                                    0.45f to Color(0x33000000),
+                                    0.78f to Color(0xCC0A0C10),
+                                    1f to Color(0xFF0A0C10)
                                 )
                             )
                     )
@@ -263,12 +270,17 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit) {
                         Text(
                             heroTitle,
                             color = Palette.Text,
-                            fontSize = Type.title.sp,
+                            fontSize = Type.display.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(Modifier.height(Space.s))
+                        Spacer(Modifier.height(Space.xs))
+                        val heroRating = heroMovie?.rating ?: heroSeries?.rating
+                        if (!heroRating.isNullOrBlank()) {
+                            Text("★ " + heroRating, color = Palette.Gold, fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(Modifier.height(Space.m))
                         Box(
                             modifier = Modifier
                                 .height(38.dp)
@@ -300,14 +312,27 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit) {
             }
         }
         if (state.vod.isNotEmpty()) {
-            item(key = "films-title") { SectionTitle("أفلام") }
+            item(key = "films-title") {
+                Spacer(Modifier.height(Space.xl))
+                SectionTitle("أفلام", trailing = {
+                    Text(
+                        "عرض الكل",
+                        color = Palette.Gold,
+                        fontSize = Type.caption.sp,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(Radius.s))
+                            .clickable { onOpenTab(2) }
+                            .padding(Space.s)
+                    )
+                })
+            }
             item(key = "films") {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = Space.l),
                     horizontalArrangement = Arrangement.spacedBy(Space.m)
                 ) {
                     items(state.vod.take(20), key = { "m" + it.id }) { item ->
-                        Box(Modifier.width(118.dp)) {
+                        Box(Modifier.width(148.dp)) {
                             PosterCard(
                                 title = item.name,
                                 icon = item.icon,
@@ -333,14 +358,27 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit) {
             }
         }
         if (state.series.isNotEmpty()) {
-            item(key = "series-title") { SectionTitle("مسلسلات") }
+            item(key = "series-title") {
+                Spacer(Modifier.height(Space.xl))
+                SectionTitle("مسلسلات", trailing = {
+                    Text(
+                        "عرض الكل",
+                        color = Palette.Gold,
+                        fontSize = Type.caption.sp,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(Radius.s))
+                            .clickable { onOpenTab(3) }
+                            .padding(Space.s)
+                    )
+                })
+            }
             item(key = "series") {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = Space.l),
                     horizontalArrangement = Arrangement.spacedBy(Space.m)
                 ) {
                     items(state.series.take(20), key = { "s" + it.id }) { item ->
-                        Box(Modifier.width(118.dp)) {
+                        Box(Modifier.width(148.dp)) {
                             PosterCard(
                                 title = item.name,
                                 icon = item.cover,
@@ -352,7 +390,20 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit) {
                 }
             }
         }
-        item(key = "cats-title") { SectionTitle("تصنيفات") }
+        item(key = "cats-title") {
+            Spacer(Modifier.height(Space.xl))
+            SectionTitle("تصنيفات", trailing = {
+                Text(
+                    "عرض الكل",
+                    color = Palette.Gold,
+                    fontSize = Type.caption.sp,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(Radius.s))
+                        .clickable { onOpenTab(1) }
+                        .padding(Space.s)
+                )
+            })
+        }
         item(key = "cats") {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = Space.l),
@@ -368,7 +419,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit) {
         val recent = state.progressList.take(12)
         if (recent.isNotEmpty()) {
             item(key = "continue-title") {
-                Spacer(Modifier.height(Space.l))
+                Spacer(Modifier.height(Space.xl))
                 SectionTitle("متابعة المشاهدة")
             }
             item(key = "continue") {
@@ -377,7 +428,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(Space.m)
                 ) {
                     items(recent, key = { it.key }) { entry ->
-                        Box(Modifier.width(118.dp)) {
+                        Box(Modifier.width(148.dp)) {
                             PosterCard(
                                 title = entry.title,
                                 icon = entry.icon,

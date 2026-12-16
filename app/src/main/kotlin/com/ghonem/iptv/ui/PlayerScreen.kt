@@ -17,7 +17,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -339,6 +342,7 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(bottomStart = Radius.m, bottomEnd = Radius.m))
                         .background(Palette.Bg.copy(alpha = 0.86f))
+                        .windowInsetsPadding(WindowInsets.displayCutout)
                         .pointerInput(Unit) { detectTapGestures { touch() } }
                         .padding(horizontal = 6.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -382,6 +386,7 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(topStart = Radius.m, topEnd = Radius.m))
                         .background(Palette.Bg.copy(alpha = 0.86f))
+                        .windowInsetsPadding(WindowInsets.displayCutout)
                         .pointerInput(Unit) { detectTapGestures { touch() } }
                         .padding(horizontal = 6.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
