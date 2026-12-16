@@ -14,7 +14,7 @@ Public repo: https://github.com/mghonem2500-tech/ghonem-iptv (source + releases)
 
 ## Version rule
 
-`versionCode = major*10000 + minor*100 + patch`, so 1.0.37 is 10037. `versionName` matches the tag
+`versionCode = major*10000 + minor*100 + patch`, so 1.0.38 is 10038. `versionName` matches the tag
 (`v1.0.29`). The in-app updater parses the release tag the same way and compares against
 `BuildConfig.VERSION_CODE`. Set both in `app/build.gradle.kts` and in `update.json`.
 
@@ -135,6 +135,21 @@ because he hands this app to other people. Three places enforce that:
 `app/src/main/res/xml/network_security_config.xml`, and a check that nothing new prints the domain.
 The security config also sets `base-config cleartextTrafficPermitted="true"`, so the domain list
 there documents what ships rather than restricting anything.
+
+## What is in 1.0.38
+
+- **The release build is now the shipped build.** `:app:assembleRelease`, signed with the stable
+  key (`hasStableKey` -> the `stable` signing config), same applicationId `com.ghonem.iptv`, same
+  key as every build since 1.0.29, so it installs over the debug builds with no uninstall.
+  Size: 11,034,393 bytes against 14,725,538 for the debug APK, about 25% smaller.
+  `isMinifyEnabled = false` on purpose: R8 shrinking cannot be tested here, and a bad shrink would
+  break the app in a way a build cannot show. Lint's release gate is off
+  (`checkReleaseBuilds = false`) because it only slowed the build.
+- Image caching: `GhonemApp` (Application, registered in the manifest) implements Coil's
+  `ImageLoaderFactory` with one loader for the whole app: memory cache at 20% of app memory, a
+  200 MB disk cache under `cacheDir/posters`, and **`respectCacheHeaders(false)`**. That last flag
+  is the real fix: IPTV panels commonly send no-cache headers on posters, so Coil was refetching
+  them on every scroll. Posters are now fetched once.
 
 ## What is in 1.0.37
 

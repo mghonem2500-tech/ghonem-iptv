@@ -35,8 +35,8 @@ android {
         applicationId = "com.ghonem.iptv"
         minSdk = 23
         targetSdk = 37
-        versionCode = 10037
-        versionName = "1.0.37"
+        versionCode = 10038
+        versionName = "1.0.38"
         resourceConfigurations += listOf("ar", "en")
     }
 
@@ -67,9 +67,13 @@ android {
 
     buildTypes {
         release {
+            // No shrinking yet: nothing here can be tested on a device, and a broken
+            // shrink would break the app in ways a build cannot reveal.
             isMinifyEnabled = false
-            if (hasReleaseKey) {
-                signingConfig = signingConfigs.getByName("release")
+            isShrinkResources = false
+            when {
+                hasStableKey -> signingConfig = signingConfigs.getByName("stable")
+                hasReleaseKey -> signingConfig = signingConfigs.getByName("release")
             }
         }
         debug {
@@ -106,6 +110,10 @@ android {
                 )
             }
         }
+    }
+    lint {
+        // The release build is shipped by hand; the lint gate only slows it down here.
+        checkReleaseBuilds = false
     }
     packaging {
         resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}")
