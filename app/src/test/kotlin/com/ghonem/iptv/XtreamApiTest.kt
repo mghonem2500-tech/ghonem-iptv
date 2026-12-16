@@ -16,6 +16,19 @@ import org.junit.Test
 
 class XtreamApiTest {
 
+    /** Reads a parameter from the form body, falling back to the query string. */
+    private fun param(request: RecordedRequest, key: String): String? {
+        val fromQuery = request.requestUrl?.queryParameter(key)
+        if (fromQuery != null) return fromQuery
+        val body = request.body.readUtf8()
+        if (body.isBlank()) return null
+        for (pair in body.split("&")) {
+            val parts = pair.split("=", limit = 2)
+            if (parts.size == 2 && parts[0] == key) return parts[1]
+        }
+        return null
+    }
+
     private lateinit var server: MockWebServer
     private lateinit var api: XtreamApi
 
@@ -26,8 +39,8 @@ class XtreamApiTest {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val url = request.requestUrl!!
                 assertEquals("/player_api.php", url.encodedPath)
-                val user = url.queryParameter("username")
-                val action = url.queryParameter("action")
+                val user = param(request, "username")
+                val action = param(request, "action")
                 val body = when {
                     user == "blocked" -> """{"user_info":{"auth":0,"message":"الحساب موقوف"}}"""
                     action == null -> """{"user_info":{"auth":1,"status":"Active","exp_date":"1767225600"}}"""
@@ -58,8 +71,8 @@ class XtreamApiTest {
         assertEquals("Active", result.status)
         assertEquals("1767225600", result.expires)
         val request = server.takeRequest()
-        assertEquals("user1", request.requestUrl!!.queryParameter("username"))
-        assertEquals("pass1", request.requestUrl!!.queryParameter("password"))
+        assertEquals("user1", param(request, "username"))
+        assertEquals("pass1", param(request, "password"))
     }
 
     @Test
@@ -171,7 +184,7 @@ class XtreamApiTest {
         panel.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val url = request.requestUrl!!
-                val body = if (url.queryParameter("type") == "m3u_plus" && url.queryParameter("output") == "ts") {
+                val body = if (param(request, "type") == "m3u_plus" && param(request, "output") == "ts") {
                     "#EXTM3U\n#EXTINF:-1 group-title=\"عام\",قناة\nhttp://stream.example/1.ts\n"
                 } else {
                     "not a playlist"
@@ -186,10 +199,10 @@ class XtreamApiTest {
             val text = client.fetchPlaylistUrl(link)
             val catalog = XtreamApi.parsePlaylist(text)
             assertEquals(1, catalog.live.size)
-            val sent = panel.takeRequest().requestUrl!!
-            assertEquals("m3u_plus", sent.queryParameter("type"))
-            assertEquals("ts", sent.queryParameter("output"))
-            assertEquals("testuser", sent.queryParameter("username"))
+            val sent = panel.takeRequest()
+            assertEquals("m3u_plus", param(sent, "type"))
+            assertEquals("ts", param(sent, "output"))
+            assertEquals("testuser", param(sent, "username"))
         } finally {
             panel.shutdown()
         }
@@ -225,7 +238,7 @@ class XtreamApiTest {
         panel.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val agent = request.getHeader("User-Agent") ?: ""
-                return if (agent.contains("VLC")) {
+                return if (agent.contains("okhttp")) {
                     MockResponse().setResponseCode(404).setBody("Not Found")
                 } else {
                     MockResponse().setResponseCode(200)
@@ -240,7 +253,7 @@ class XtreamApiTest {
             assertEquals("player_api.php", session.apiPath)
             val success = session.attempts.first { it.status == 200 }
             assertEquals("متصفح", success.agent)
-            assertTrue(session.attempts.any { it.agent == "VLC" && it.status == 404 })
+            assertTrue(session.attempts.any { it.agent == "okhttp/3.8.0" && it.status == 404 })
         } finally {
             panel.shutdown()
         }
@@ -269,9 +282,9 @@ class XtreamApiTest {
             val first = panel.takeRequest()
             assertTrue("scheme changed: " + first.requestUrl, first.requestUrl.toString().startsWith("http://"))
             assertEquals("/get.php", first.requestUrl!!.encodedPath)
-            assertEquals("m3u_plus", first.requestUrl!!.queryParameter("type"))
-            assertEquals("ts", first.requestUrl!!.queryParameter("output"))
-            assertEquals("testpass1", first.requestUrl!!.queryParameter("password"))
+            assertEquals("m3u_plus", param(first, "type"))
+            assertEquals("ts", param(first, "output"))
+            assertEquals("testpass1", param(first, "password"))
             assertNull("discovery ran on a pasted playlist link", panel.takeRequest(1, java.util.concurrent.TimeUnit.MILLISECONDS))
         } finally {
             panel.shutdown()
@@ -324,5 +337,54 @@ class XtreamApiTest {
         assertTrue(masked, masked.contains("username=testuser"))
         assertEquals("http://h/x?token=****", XtreamApi.maskSecrets("http://h/x?token=abc123"))
         assertEquals("http://h/x?a=1", XtreamApi.maskSecrets("http://h/x?a=1"))
+    }
+
+    @Test
+    fun loginIsAPostWithTheProvidersUserAgent() {
+        val panel = MockWebServer()
+        panel.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                return MockResponse().setResponseCode(200)
+                    .setBody("""{"user_info":{"auth":1,"status":"Active","exp_date":"1767225600"}}""")
+            }
+        }
+        panel.start()
+        try {
+            val client = XtreamApi(OkHttpClient())
+            client.login(panel.url("/").toString(), "user1", "pass1")
+            val request = panel.takeRequest()
+            assertEquals("POST", request.method)
+            assertEquals("okhttp/3.8.0", request.getHeader("User-Agent"))
+            assertTrue(request.getHeader("Content-Type").orEmpty().contains("application/x-www-form-urlencoded"))
+            assertEquals("user1", param(request, "username"))
+            assertEquals("pass1", param(request, "password"))
+        } finally {
+            panel.shutdown()
+        }
+    }
+
+    @Test
+    fun fallsBackToGetWhenThePanelRejectsThePost() {
+        val panel = MockWebServer()
+        panel.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                return if (request.method == "POST") {
+                    MockResponse().setResponseCode(405).setBody("Method Not Allowed")
+                } else {
+                    MockResponse().setResponseCode(200)
+                        .setBody("""{"user_info":{"auth":1,"status":"Active","exp_date":"1767225600"}}""")
+                }
+            }
+        }
+        panel.start()
+        try {
+            val client = XtreamApi(OkHttpClient())
+            val result = client.login(panel.url("/").toString(), "user1", "pass1")
+            assertEquals("Active", result.status)
+            assertEquals("POST", panel.takeRequest().method)
+            assertEquals("GET", panel.takeRequest().method)
+        } finally {
+            panel.shutdown()
+        }
     }
 }

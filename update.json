@@ -1,7 +1,7 @@
 {
-  "versionCode": 9,
-  "versionName": "1.0.9",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.9/GhonemIPTV-1.0.9.apk",
-  "sha256": "5ec6f8c1edb46af12ce9d8eb35c5c4ec1edfe76f2fba9361cfa8ed8b3ed85479",
-  "notes": "نفس كود 1.0.8 بالظبط، بس بتغليف وتوقيع زي 1.0.2 اللي اتثبتت عندك. مفيش أي ميزة جديدة."
+  "versionCode": 10,
+  "versionName": "1.0.10",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.10/GhonemIPTV-1.0.10.apk",
+  "sha256": "fdabef0b280a4a17d44501f660a0f4730db9398f92ed1fbd76c20efc3c999013",
+  "notes": "التطبيق بقى بيكلم البانل بنفس طريقة تطبيق المزود بالظبط: نفس الـ User-Agent ونفس طلبات POST، ورابط ١ بقى un-cf.space:2095. لو الدخول لسه بيرفض، ابعتلي صورة الشاشة."
 }

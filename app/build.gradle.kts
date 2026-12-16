@@ -28,8 +28,8 @@ android {
         applicationId = "com.ghonem.iptv"
         minSdk = 23
         targetSdk = 37
-        versionCode = 6
-        versionName = "1.0.6"
+        versionCode = 10
+        versionName = "1.0.10"
         resourceConfigurations += listOf("ar", "en")
     }
 
@@ -55,13 +55,9 @@ android {
             }
         }
         debug {
-            // The variant we can actually build on this machine: no minification,
-            // but signed with the permanent release key and not debuggable, so what
-            // we ship behaves exactly like a release build.
-            isDebuggable = false
-            if (hasReleaseKey) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            // Deliberately the same packaging that produced 1.0.2, the last build that
+            // installed on his phone: debuggable, signed with the debug key, no
+            // minification. Test packaging only; shipping builds use the release key.
         }
     }
 

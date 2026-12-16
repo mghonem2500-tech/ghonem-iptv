@@ -1,5 +1,6 @@
 package com.ghonem.iptv.data
 
+import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -16,8 +17,12 @@ data class UserAgent(val label: String, val value: String)
  * do not recognise, so this is the first thing to change if a working link fails here.
  */
 object UserAgents {
-    const val PLAYER_VALUE = "VLC/3.0.20 LibVLC/3.0.20"
-    val PLAYER = UserAgent("VLC", PLAYER_VALUE)
+    /**
+     * What the provider's own app presents: the stock OkHttp default. Panels of this
+     * family whitelist it and answer 404 to anything else, which is what we hit.
+     */
+    const val PLAYER_VALUE = "okhttp/3.8.0"
+    val PLAYER = UserAgent("okhttp/3.8.0", PLAYER_VALUE)
     val BROWSER = UserAgent(
         "متصفح",
         "Mozilla/5.0 (Linux; Android 13; SM-A536B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
@@ -98,13 +103,42 @@ class XtreamApi(private val client: OkHttpClient) {
         }
     }
 
+    /**
+     * API calls go out as form-encoded POSTs, which is what the provider app sends.
+     * If the panel rejects the POST, the same call is retried as a GET, so panels
+     * that only accept GET keep working.
+     */
     private fun fetch(baseUrl: String, params: Map<String, String>): String {
-        val request = Request.Builder()
-            .url(endpoint(baseUrl, params))
+        val target = endpoint(baseUrl, params)
+        val form = FormBody.Builder()
+            .apply { for ((key, value) in params) add(key, value) }
+            .build()
+        val post = Request.Builder()
+            .url(target)
+            .header("User-Agent", UserAgents.DEFAULT)
+            .post(form)
+            .build()
+        val firstCode = try {
+            client.newCall(post).execute().use { response ->
+                if (response.isSuccessful) {
+                    val body = response.body?.string()
+                    if (body.isNullOrBlank()) throw XtreamException("السيرفر رد فاضي")
+                    return body
+                }
+                response.code
+            }
+        } catch (e: IOException) {
+            -1
+        }
+        if (firstCode != 404 && firstCode != 405 && firstCode != 400 && firstCode != -1) {
+            throw XtreamException("السيرفر رد بخطأ HTTP " + firstCode)
+        }
+        val get = Request.Builder()
+            .url(target)
             .header("User-Agent", UserAgents.DEFAULT)
             .build()
         try {
-            client.newCall(request).execute().use { response ->
+            client.newCall(get).execute().use { response ->
                 val body = response.body?.string()
                 if (!response.isSuccessful) throw XtreamException("السيرفر رد بخطأ HTTP " + response.code)
                 if (body.isNullOrBlank()) throw XtreamException("السيرفر رد فاضي")
