@@ -1,7 +1,7 @@
 {
-  "versionCode": 11,
-  "versionName": "1.0.11",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.11/GhonemIPTV-1.0.11.apk",
-  "sha256": "320b694507a7005a3073821429314c98d7471cb4380ab82b74ad55164f57d992",
-  "notes": "التشغيل اتصلح: طلبات الفيديو بقت بتطلع بنفس هوية الدخول، ولو القناة بصيغة تانية التطبيق بيجربها لوحده. وزرار الرجوع بقى كبير وواضح، ولو رابط فشل التطبيق بيقولك أنهي رابط والخطأ كان إيه."
+  "versionCode": 12,
+  "versionName": "1.0.12",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.12/GhonemIPTV-1.0.12.apk",
+  "sha256": "25bc79084fbface3a11592eef8b9220b7bb52a79e633062a2ae49a280dba907f",
+  "notes": "سبب المشكلة كان إن التطبيق كان رافض روابط http. دلوقتي أي سيرفر http مسموح، فالتشغيل المفروض يشتغل."
 }
