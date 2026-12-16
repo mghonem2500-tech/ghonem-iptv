@@ -262,10 +262,10 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
     val landscape = maxWidth > maxHeight
     val sectionGap = if (landscape) Space.xs else Space.xl
     val heroHeight = Grid.heroHeight(maxWidth, maxHeight)
-    val cardWidth = Grid.railCardWidth(maxWidth, Grid.minPoster(maxWidth), gap, Space.l)
+    val cardWidth = Grid.railCardWidth(maxWidth, maxHeight, Grid.minPoster(maxWidth), gap, Space.l)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = Space.xxl)
+        contentPadding = PaddingValues(bottom = Grid.scrollBottom(landscape))
     ) {
         val heroTitle = heroMovie?.name ?: heroSeries?.name
         // In landscape the chrome is compact and rails come first: a hero would push

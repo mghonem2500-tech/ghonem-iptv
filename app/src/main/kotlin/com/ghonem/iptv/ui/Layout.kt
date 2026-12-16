@@ -17,12 +17,15 @@ object Grid {
         else -> 136.dp
     }
 
-    /** Category tiles are wider than posters. */
+    /**
+     * Category tiles are wider than posters. The thresholds are chosen so a phone in
+     * portrait fits two, a phone in landscape four, and a tablet five or six.
+     */
     fun minCategory(width: Dp): Dp = when {
         width < 400.dp -> 150.dp
         width < 600.dp -> 164.dp
-        width < 900.dp -> 180.dp
-        else -> 200.dp
+        width < 900.dp -> 196.dp
+        else -> 210.dp
     }
 
     fun gap(width: Dp): Dp = if (width < 600.dp) 12.dp else 16.dp
@@ -31,11 +34,17 @@ object Grid {
      * Width for cards in a horizontal rail: whole cards that exactly fill the row,
      * so no card is left half cut at rest and no big gutter is left at the end.
      */
-    fun railCardWidth(available: Dp, minCard: Dp, gap: Dp, padding: Dp): Dp {
+    fun railCardWidth(available: Dp, availableHeight: Dp, minCard: Dp, gap: Dp, padding: Dp): Dp {
         val usable = (available - padding * 2).coerceAtLeast(minCard)
-        val count = ((usable + gap) / (minCard + gap)).toInt().coerceAtLeast(2)
+        // A 2:3 card must also fit the visible height, or its title never shows in landscape.
+        val byHeight = (availableHeight * 0.66f) * 2f / 3f
+        val target = minOf(minCard, byHeight).coerceAtLeast(88.dp)
+        val count = ((usable + gap) / (target + gap)).toInt().coerceAtLeast(2)
         return (usable - gap * (count - 1).toFloat()) / count.toFloat()
     }
+
+    /** Bottom padding for scrollable content, so the last row clears the bottom bar. */
+    fun scrollBottom(compact: Boolean): Dp = if (compact) 64.dp else 88.dp
 
     /** Hero banners are shorter in landscape so a rail is visible without scrolling. */
     fun heroHeight(width: Dp, height: Dp): Dp =

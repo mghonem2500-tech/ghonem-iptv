@@ -229,7 +229,7 @@ fun MoviePosterGrid(
     LazyVerticalGrid(
         columns = GridCells.Adaptive(Grid.minPoster(maxWidth)),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = Space.l, end = Space.l, top = Space.s, bottom = Space.xl),
+        contentPadding = PaddingValues(start = Space.l, end = Space.l, top = Space.s, bottom = Grid.scrollBottom(false)),
         horizontalArrangement = Arrangement.spacedBy(gap),
         verticalArrangement = Arrangement.spacedBy(gap)
     ) {
@@ -502,7 +502,7 @@ fun SeriesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(Grid.minPoster(maxWidth)),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = Space.l, end = Space.l, top = Space.s, bottom = Space.xxl),
+                contentPadding = PaddingValues(start = Space.l, end = Space.l, top = Space.s, bottom = Grid.scrollBottom(false)),
                 horizontalArrangement = Arrangement.spacedBy(gap),
                 verticalArrangement = Arrangement.spacedBy(gap)
             ) {
