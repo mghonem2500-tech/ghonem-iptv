@@ -1,7 +1,7 @@
 {
-  "versionCode": 12,
-  "versionName": "1.0.12",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.12/GhonemIPTV-1.0.12.apk",
-  "sha256": "25bc79084fbface3a11592eef8b9220b7bb52a79e633062a2ae49a280dba907f",
-  "notes": "سبب المشكلة كان إن التطبيق كان رافض روابط http. دلوقتي أي سيرفر http مسموح، فالتشغيل المفروض يشتغل."
+  "versionCode": 13,
+  "versionName": "1.0.13",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.13/GhonemIPTV-1.0.13.apk",
+  "sha256": "330f010bdecfc851b1f5989fb237354555a745e7def4224b078322a0703dcf1a",
+  "notes": "الشاشة بقت فل سكرين نضيفة: اضغط على الفيديو تظهر الأزرار، وتختفي لوحدها بعد ٣ ثواني."
 }

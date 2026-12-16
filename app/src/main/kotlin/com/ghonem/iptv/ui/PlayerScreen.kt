@@ -7,6 +7,7 @@ import android.content.pm.ActivityInfo
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +56,9 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.ui.PlayerView
 import com.ghonem.iptv.data.AppState
 import com.ghonem.iptv.data.PlayRequest
@@ -115,6 +121,31 @@ private fun describeFailure(url: String, error: PlaybackException): String {
     return "مش قادر يشغّل الرابط ده\n" + XtreamApi.maskStreamUrl(url) + "\n" + detail
 }
 
+private fun timeText(ms: Long): String {
+    val total = (ms / 1000).coerceAtLeast(0)
+    val hours = total / 3600
+    val minutes = (total % 3600) / 60
+    val seconds = total % 60
+    return if (hours > 0) {
+        String.format(java.util.Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
+    } else {
+        String.format(java.util.Locale.US, "%02d:%02d", minutes, seconds)
+    }
+}
+
+@Composable
+private fun BarAction(label: String, color: Color = Color.White, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, color = color, fontSize = 13.sp)
+    }
+}
+
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
@@ -139,6 +170,13 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
     var trackDialog by remember { mutableStateOf(0) }
     var errorText by remember { mutableStateOf<String?>(null) }
     var attempt by remember(request.url) { mutableStateOf(0) }
+    var controlsVisible by remember { mutableStateOf(true) }
+    var interaction by remember { mutableStateOf(0) }
+    var isPlaying by remember { mutableStateOf(false) }
+    var positionMs by remember { mutableStateOf(0L) }
+    var durationMs by remember { mutableStateOf(0L) }
+    var scrubbing by remember { mutableStateOf(false) }
+    fun touch() { interaction += 1 }
 
     BackHandler(enabled = true) { onClose() }
 
@@ -150,8 +188,39 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
         }
     }
 
+    // Fullscreen for real: the system bars are hidden and a swipe brings them back.
+    DisposableEffect(Unit) {
+        val window = activity?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller?.hide(WindowInsetsCompat.Type.systemBars())
+        onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
+    }
+
+    // Controls hide themselves a few seconds after the last touch, never mid-scrub.
+    LaunchedEffect(controlsVisible, interaction) {
+        if (controlsVisible) {
+            delay(3500)
+            if (!scrubbing) controlsVisible = false
+        }
+    }
+
+    LaunchedEffect(controlsVisible) {
+        while (isActive) {
+            if (!scrubbing) {
+                positionMs = player.currentPosition.coerceAtLeast(0L)
+                durationMs = player.duration.coerceAtLeast(0L)
+            }
+            delay(500)
+        }
+    }
+
     DisposableEffect(player) {
         val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(playing: Boolean) {
+                isPlaying = playing
+            }
+
             override fun onPlayerError(error: PlaybackException) {
                 val tried = candidates.getOrNull(attempt) ?: request.url
                 if (attempt < candidates.lastIndex) {
@@ -235,8 +304,7 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
         AndroidView(
             factory = { ctx ->
                 PlayerView(ctx).apply {
-                    useController = true
-                    controllerShowTimeoutMs = 4500
+                    useController = false
                     setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
                 }
             },
@@ -247,60 +315,99 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
             modifier = Modifier.fillMaxSize()
         )
 
-        Row(
+        // One tap anywhere on the video shows the controls, another tap hides them.
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .background(Color.Black.copy(alpha = 0.55f))
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = onClose,
-                modifier = Modifier.size(48.dp)
-            ) {
-                Text("✕", color = Color.White, fontSize = 22.sp)
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    detectTapGestures {
+                        controlsVisible = !controlsVisible
+                        touch()
+                    }
+                }
+        )
+
+        if (controlsVisible) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .pointerInput(Unit) { detectTapGestures { touch() } }
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(
+                        onClick = {
+                            touch()
+                            onClose()
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Text("✕", color = Color.White, fontSize = 22.sp)
+                    }
+                    Text(
+                        request.title,
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    BarAction(resizeLabel(resizeMode), Gold) {
+                        touch()
+                        resizeMode = nextResizeMode(resizeMode)
+                    }
+                    BarAction("الصوت") {
+                        touch()
+                        trackDialog = 1
+                    }
+                    BarAction("الترجمة") {
+                        touch()
+                        trackDialog = 2
+                    }
+                }
+
+                Spacer(Modifier.weight(1f))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .pointerInput(Unit) { detectTapGestures { touch() } }
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(
+                        onClick = {
+                            touch()
+                            if (player.isPlaying) player.pause() else player.play()
+                        },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Text(if (isPlaying) "⏸" else "▶", color = Color.White, fontSize = 20.sp)
+                    }
+                    Text(timeText(positionMs), color = Color.White, fontSize = 12.sp)
+                    Slider(
+                        value = if (durationMs > 0L) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f,
+                        onValueChange = { fraction ->
+                            scrubbing = true
+                            positionMs = (fraction * durationMs).toLong()
+                            touch()
+                        },
+                        onValueChangeFinished = {
+                            if (durationMs > 0L) player.seekTo(positionMs)
+                            scrubbing = false
+                            touch()
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 10.dp)
+                    )
+                    Text(timeText(durationMs), color = Color.White, fontSize = 12.sp)
+                }
             }
-            TextButton(
-                onClick = onClose,
-                modifier = Modifier.heightIn(min = 48.dp)
-            ) {
-                Text("رجوع", color = Color.White, fontSize = 15.sp)
-            }
-            Text(
-                request.title,
-                color = Color.White,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                resizeLabel(resizeMode),
-                color = Gold,
-                fontSize = 12.sp,
-                modifier = Modifier
-                    .clickable { resizeMode = nextResizeMode(resizeMode) }
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
-            )
-            Spacer(Modifier.width(4.dp))
-            Text(
-                "الصوت",
-                color = Color.White,
-                fontSize = 12.sp,
-                modifier = Modifier
-                    .clickable { trackDialog = 1 }
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
-            )
-            Spacer(Modifier.width(4.dp))
-            Text(
-                "الترجمة",
-                color = Color.White,
-                fontSize = 12.sp,
-                modifier = Modifier
-                    .clickable { trackDialog = 2 }
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
-            )
         }
 
         val failure = errorText
@@ -308,7 +415,7 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(20.dp)
+                    .padding(start = 20.dp, end = 20.dp, bottom = 72.dp, top = 20.dp)
                     .background(Color.Black.copy(alpha = 0.75f))
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
@@ -322,6 +429,7 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
                                 .clickable {
+                                    touch()
                                     errorText = null
                                     attempt = 0
                                 }
