@@ -61,6 +61,12 @@ import com.ghonem.iptv.ui.theme.Radius
 import com.ghonem.iptv.ui.theme.Space
 import com.ghonem.iptv.ui.theme.Type
 
+private fun progressOf(state: AppState, key: String): Float {
+    val entry = state.progressList.firstOrNull { it.key == key } ?: return 0f
+    if (entry.durMs <= 0L) return 0f
+    return (entry.posMs.toFloat() / entry.durMs).coerceIn(0f, 1f)
+}
+
 private class NavItem(val title: String, val icon: ImageVector)
 
 private val navItems = listOf(
@@ -349,6 +355,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                                 title = item.name,
                                 icon = item.icon,
                                 subtitle = item.rating,
+                                progress = progressOf(state, "movie:" + item.id),
                                 onClick = {
                                     onPlay(
                                         PlayRequest(

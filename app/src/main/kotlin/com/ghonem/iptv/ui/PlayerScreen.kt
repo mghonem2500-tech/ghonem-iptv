@@ -72,6 +72,7 @@ import com.ghonem.iptv.data.ProgressEntry
 import com.ghonem.iptv.data.UserAgents
 import com.ghonem.iptv.data.XtreamApi
 import com.ghonem.iptv.ui.theme.Palette
+import com.ghonem.iptv.ui.theme.Space
 import com.ghonem.iptv.ui.theme.Radius
 import com.ghonem.iptv.ui.theme.Gold
 import kotlinx.coroutines.delay
@@ -184,6 +185,16 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
     var positionMs by remember { mutableStateOf(0L) }
     var durationMs by remember { mutableStateOf(0L) }
     var scrubbing by remember { mutableStateOf(false) }
+    var speed by remember { mutableStateOf(1f) }
+    var speedDialog by remember { mutableStateOf(false) }
+    val resumeAt = remember(request.key) { state.resumeFor(request.key) }
+    var showResume by remember(request.key) { mutableStateOf(resumeAt > 5000L) }
+    LaunchedEffect(showResume) {
+        if (showResume) {
+            delay(7000)
+            showResume = false
+        }
+    }
     fun touch() { interaction += 1 }
 
     BackHandler(enabled = true) { onClose() }
@@ -197,6 +208,14 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
     }
 
     // Fullscreen for real: the system bars are hidden and a swipe brings them back.
+    // Hold the screen on for as long as the player is on screen, and release it after.
+    DisposableEffect(Unit) {
+        activity?.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose {
+            activity?.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
     DisposableEffect(Unit) {
         val window = activity?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
@@ -312,6 +331,7 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
         AndroidView(
             factory = { ctx ->
                 PlayerView(ctx).apply {
+                    keepScreenOn = true
                     useController = false
                     setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
                 }
@@ -369,6 +389,10 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                         touch()
                         resizeMode = nextResizeMode(resizeMode)
                     }
+                    BarAction(if (speed == 1f) "السرعة" else speed.toString().trimEnd('0').trimEnd('.') + "×", Palette.Gold) {
+                        touch()
+                        speedDialog = true
+                    }
                     BarAction("الصوت") {
                         touch()
                         trackDialog = 1
@@ -376,6 +400,39 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                     BarAction("الترجمة") {
                         touch()
                         trackDialog = 2
+                    }
+                }
+
+                if (showResume) {
+                    Row(
+                        modifier = Modifier
+                            .padding(start = Space.l, end = Space.l, top = Space.s)
+                            .clip(RoundedCornerShape(Radius.m))
+                            .background(Palette.Surface.copy(alpha = 0.95f))
+                            .pointerInput(Unit) { detectTapGestures { touch() } }
+                            .padding(horizontal = Space.m, vertical = Space.s),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "بيكمل من " + timeText(resumeAt),
+                            color = Palette.Text,
+                            fontSize = 12.sp
+                        )
+                        Spacer(Modifier.width(Space.m))
+                        Text(
+                            "من الأول",
+                            color = Palette.Gold,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(Radius.s))
+                                .clickable {
+                                    touch()
+                                    player.seekTo(0)
+                                    showResume = false
+                                }
+                                .padding(horizontal = Space.s, vertical = Space.xs)
+                        )
                     }
                 }
 
@@ -461,6 +518,34 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                     }
                 }
             }
+        }
+
+        if (speedDialog) {
+            AlertDialog(
+                onDismissRequest = { speedDialog = false },
+                confirmButton = { TextButton(onClick = { speedDialog = false }) { Text("قفل") } },
+                title = { Text("سرعة التشغيل") },
+                text = {
+                    Column {
+                        listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).forEach { value ->
+                            val label = if (value == 1f) "عادي" else value.toString().trimEnd('0').trimEnd('.') + "×"
+                            Text(
+                                label,
+                                color = if (value == speed) Palette.Gold else Palette.Text,
+                                fontSize = 15.sp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        speed = value
+                                        player.setPlaybackSpeed(value)
+                                        speedDialog = false
+                                    }
+                                    .padding(vertical = 12.dp)
+                            )
+                        }
+                    }
+                }
+            )
         }
 
         if (trackDialog != 0) {

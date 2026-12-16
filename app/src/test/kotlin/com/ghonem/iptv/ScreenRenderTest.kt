@@ -25,6 +25,7 @@ import com.ghonem.iptv.ui.HomeScreen
 import com.ghonem.iptv.ui.LoginScreen
 import com.ghonem.iptv.ui.MovieDetailScreen
 import com.ghonem.iptv.ui.MoviePosterGrid
+import com.ghonem.iptv.ui.SearchTab
 import com.ghonem.iptv.ui.SeriesDetailScreen
 import com.ghonem.iptv.ui.theme.GhonemTheme
 import org.junit.Test
@@ -143,6 +144,23 @@ class ScreenRenderTest {
         state.series = names.mapIndexed { index, name ->
             SeriesItem(700 + index, name, posterUri((index % 10) + 1), "7." + (index % 9), "20")
         }
+        // Some watch history so cards show their progress bars.
+        state.saveProgress(
+            com.ghonem.iptv.data.ProgressEntry(
+                key = "movie:500", kind = "movie", title = names[0], subtitle = "",
+                icon = posterUri(1), id = "500", ext = "mp4", posMs = 2_400_000, durMs = 8_880_000,
+                at = System.currentTimeMillis()
+            )
+        )
+        state.saveProgress(
+            com.ghonem.iptv.data.ProgressEntry(
+                key = "movie:501", kind = "movie", title = names[1], subtitle = "",
+                icon = posterUri(2), id = "501", ext = "mp4", posMs = 4_100_000, durMs = 10_200_000,
+                at = System.currentTimeMillis()
+            )
+        )
+        state.addRecentSearch("batman")
+        state.addRecentSearch("dune")
         return state
     }
 
@@ -150,6 +168,12 @@ class ScreenRenderTest {
     fun homeWithArtwork() {
         val state = richState()
         render("02-home") { HomeScreen(state, onPlay = {}) }
+    }
+
+    @Test
+    fun searchScreen() {
+        val state = richState()
+        render("07-search") { SearchTab(state, onPlay = {}) }
     }
 
     @Test

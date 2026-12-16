@@ -365,7 +365,8 @@ fun PosterCard(
     subtitle: String?,
     onClick: () -> Unit,
     fav: Boolean = false,
-    onFav: (() -> Unit)? = null
+    onFav: (() -> Unit)? = null,
+    progress: Float = 0f
 ) {
     Column(
         modifier = Modifier
@@ -425,6 +426,22 @@ fun PosterCard(
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(subtitle, color = Palette.Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            if (progress > 0f) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .background(Palette.SurfaceHigh)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(progress.coerceIn(0f, 1f))
+                            .height(4.dp)
+                            .background(Palette.Gold)
+                    )
                 }
             }
             if (onFav != null) {

@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -241,7 +242,8 @@ fun MoviePosterGrid(
                         FavEntry(key, "movie", item.name, category.name, item.icon, item.id.toString(), item.ext)
                     )
                 },
-                onClick = { onOpen(item) }
+                onClick = { onOpen(item) },
+                progress = progressFraction(state, key)
             )
         }
     }
@@ -304,6 +306,18 @@ fun MovieDetailScreen(
                             )
                         )
                 )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(Space.m)
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Palette.Bg.copy(alpha = 0.72f))
+                        .clickable(onClick = onBack),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("‹", color = Palette.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                }
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
@@ -793,7 +807,38 @@ fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
         )
         val term = query.trim()
         if (term.length < 2) {
-            EmptyBox("اكتب حرفين على الأقل")
+            val recent = remember { state.recentSearches() }
+            if (recent.isEmpty()) {
+                EmptyBox("اكتب حرفين على الأقل")
+            } else {
+                Column(Modifier.padding(horizontal = Space.l)) {
+                    SectionTitle(
+                        "بحث سابق",
+                        trailing = {
+                            Text(
+                                "مسح",
+                                color = Palette.TextDim,
+                                fontSize = Type.caption.sp,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(Radius.s))
+                                    .clickable {
+                                        state.clearRecentSearches()
+                                        query = ""
+                                    }
+                                    .padding(Space.s)
+                            )
+                        }
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(Space.s),
+                        verticalArrangement = Arrangement.spacedBy(Space.s)
+                    ) {
+                        recent.forEach { saved ->
+                            Pill(text = saved, selected = false, onClick = { query = saved })
+                        }
+                    }
+                }
+            }
             return@Column
         }
         val channels = remember(term, state.live) { state.live.filter { it.name.contains(term, true) }.take(60) }
@@ -835,6 +880,7 @@ fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
                         icon = item.icon,
                         trailing = item.rating,
                         onClick = {
+                            state.addRecentSearch(term)
                             onPlay(
                                 PlayRequest(
                                     url = state.streamUrl("movie", item.id.toString(), item.ext),
@@ -858,7 +904,10 @@ fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
                         name = show.name,
                         icon = show.cover,
                         trailing = show.rating,
-                        onClick = { openSeries = show }
+                        onClick = {
+                            state.addRecentSearch(term)
+                            openSeries = show
+                        }
                     )
                 }
             }

@@ -372,6 +372,12 @@ class AppState(context: Context) {
         return out
     }
 
+    fun recentSearches(): List<String> = store.recentSearches()
+
+    fun addRecentSearch(term: String) = store.addRecentSearch(term)
+
+    fun clearRecentSearches() = store.clearRecentSearches()
+
     fun resumeFor(key: String): Long = progressList.firstOrNull { it.key == key }?.posMs ?: 0L
 
     fun saveProgress(entry: ProgressEntry) {
