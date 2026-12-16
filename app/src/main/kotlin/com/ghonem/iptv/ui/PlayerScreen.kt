@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +25,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -79,6 +82,7 @@ import com.ghonem.iptv.data.ProgressEntry
 import com.ghonem.iptv.data.UserAgents
 import com.ghonem.iptv.data.XtreamApi
 import com.ghonem.iptv.ui.theme.Palette
+import com.ghonem.iptv.ui.theme.Type
 import com.ghonem.iptv.ui.theme.Space
 import com.ghonem.iptv.ui.theme.Radius
 import com.ghonem.iptv.ui.theme.Gold
@@ -168,7 +172,12 @@ private fun BarAction(label: String, color: Color = Palette.TextDim, onClick: ()
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
+fun PlayerScreen(
+    state: AppState,
+    request: PlayRequest,
+    onClose: () -> Unit,
+    onSwitch: (PlayRequest) -> Unit = {}
+) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val candidates = remember(request.url, request.kind, request.id, request.ext) {
@@ -198,6 +207,7 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
     var scrubbing by remember { mutableStateOf(false) }
     var speed by remember { mutableStateOf(1f) }
     var speedDialog by remember { mutableStateOf(false) }
+    var channelListOpen by remember(request.id) { mutableStateOf(false) }
     val resumeAt = remember(request.key) { state.resumeFor(request.key) }
     var showResume by remember(request.key) { mutableStateOf(resumeAt > 5000L) }
     val audio = remember(context) { context.getSystemService(android.content.Context.AUDIO_SERVICE) as? AudioManager }
@@ -527,6 +537,12 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                         touch()
                         trackDialog = 2
                     }
+                    if (request.kind == "live") {
+                        BarAction("قنوات", Palette.Gold) {
+                            touch()
+                            channelListOpen = !channelListOpen
+                        }
+                    }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
                         context.packageManager.hasSystemFeature(
                             android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE
@@ -669,6 +685,78 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                             "أو ارجع واختار سيرفر تاني",
                             color = Color.White,
                             fontSize = 11.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        if (channelListOpen) {
+            val current = state.live.firstOrNull { it.id.toString() == request.id }
+            val siblings = if (current?.categoryId == null) {
+                state.live
+            } else {
+                state.live.filter { it.categoryId == current.categoryId }
+            }
+            Column(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight(0.78f)
+                    .width(260.dp)
+                    .clip(RoundedCornerShape(Radius.m))
+                    .background(Palette.Bg.copy(alpha = 0.96f))
+                    .padding(vertical = Space.s)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Space.m, vertical = Space.xs),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "قنوات",
+                        color = Palette.Text,
+                        fontSize = Type.label.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        "قفل",
+                        color = Palette.Gold,
+                        fontSize = Type.caption.sp,
+                        modifier = Modifier
+                            .clickable {
+                                touch()
+                                channelListOpen = false
+                            }
+                            .padding(Space.s)
+                    )
+                }
+                LazyColumn(Modifier.fillMaxSize()) {
+                    items(siblings, key = { it.id }) { channel ->
+                        val here = channel.id.toString() == request.id
+                        ChannelRow(
+                            name = channel.name,
+                            icon = channel.icon,
+                            trailing = if (here) "شغال" else null,
+                            onClick = {
+                                touch()
+                                channelListOpen = false
+                                if (!here) {
+                                    onSwitch(
+                                        PlayRequest(
+                                            url = state.streamUrl("live", channel.id.toString(), ""),
+                                            title = channel.name,
+                                            subtitle = "مباشر",
+                                            kind = "live",
+                                            key = "live:" + channel.id,
+                                            icon = channel.icon,
+                                            id = channel.id.toString(),
+                                            ext = ""
+                                        )
+                                    )
+                                }
+                            }
                         )
                     }
                 }

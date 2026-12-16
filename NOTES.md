@@ -14,7 +14,7 @@ Public repo: https://github.com/mghonem2500-tech/ghonem-iptv (source + releases)
 
 ## Version rule
 
-`versionCode = major*10000 + minor*100 + patch`, so 1.0.32 is 10032. `versionName` matches the tag
+`versionCode = major*10000 + minor*100 + patch`, so 1.0.33 is 10033. `versionName` matches the tag
 (`v1.0.29`). The in-app updater parses the release tag the same way and compares against
 `BuildConfig.VERSION_CODE`. Set both in `app/build.gradle.kts` and in `update.json`.
 
@@ -135,6 +135,14 @@ because he hands this app to other people. Three places enforce that:
 `app/src/main/res/xml/network_security_config.xml`, and a check that nothing new prints the domain.
 The security config also sets `base-config cleartextTrafficPermitted="true"`, so the domain list
 there documents what ships rather than restricting anything.
+
+## What is in 1.0.33
+
+- Live channel list inside the player: `PlayerScreen` takes `onSwitch`, the "قنوات" `BarAction` opens
+  a side panel of the current channel's own category (`state.live` filtered by `categoryId`), the
+  playing channel is marked "شغال", and picking another one calls `onSwitch` with a fresh
+  `PlayRequest`. `Root` wraps the player in `key(playing.url)` so a switch rebuilds the player
+  instead of trying to reuse the old media.
 
 ## What is in 1.0.32
 
