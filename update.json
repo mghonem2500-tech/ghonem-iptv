@@ -1,7 +1,7 @@
 {
-  "versionCode": 10038,
-  "versionName": "1.0.38",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.38/GhonemIPTV-1.0.38.apk",
-  "sha256": "ffbde6b73c341cb16902ff3f5a98aad510659bc03ebd84dac1a373465e962802",
-  "notes": "نسخة موقّعة بمفتاح الإصدار بدل نسخة الديباج: أصغر بحوالي 3.7 ميجا وبتفتح أسرع، وصور البوسترات بقت بتتخزن بدل ما تتحمل كل مرة."
+  "versionCode": 10039,
+  "versionName": "1.0.39",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.39/GhonemIPTV-1.0.39.apk",
+  "sha256": "3dba29b8fc9f2570806bfba3e0561ce734607d375af5145d6145eed314c1bbc0",
+  "notes": "نسخة بتتثبت زي 1.0.37 بعد مشكلة نسخة الإصدار اللي اترفضت، ومعاها الحلقة الجاية والهيرو وتخزين البوسترات."
 }
