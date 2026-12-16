@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,7 @@ import com.ghonem.iptv.data.AppState
 import com.ghonem.iptv.data.PlayRequest
 import com.ghonem.iptv.update.UpdateInfo
 import com.ghonem.iptv.update.Updater
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
 @Composable
@@ -41,13 +43,33 @@ fun Root(state: AppState) {
         state.restore()
     }
 
-    // Quiet check on launch: a failure or no network simply shows nothing.
+    // Quiet update check. It is a coroutine, so it never holds up the login screen
+    // or anything else while it runs, and a failure or no network simply shows nothing.
+    fun runUpdateCheck(announceIfCurrent: Boolean = false) {
+        scope.launch {
+            val info = Updater.check(BuildConfig.VERSION_CODE)
+            if (info != null) {
+                update = info
+                progress = -1
+                failure = null
+            } else if (announceIfCurrent) {
+                state.status = "التطبيق محدّث"
+            }
+        }
+    }
+
+    // On launch, whatever the session state is: the login screen included.
     LaunchedEffect(Unit) {
-        val info = Updater.check(BuildConfig.VERSION_CODE)
-        if (info != null) {
-            update = info
-            progress = -1
-            failure = null
+        runUpdateCheck()
+    }
+
+    // And again the moment a session ends, so a logout lands back on the login
+    // screen with the update prompt already checked.
+    LaunchedEffect(Unit) {
+        var wasLoggedIn = state.loggedIn
+        snapshotFlow { state.loggedIn }.collect { now ->
+            if (wasLoggedIn && !now) runUpdateCheck()
+            wasLoggedIn = now
         }
     }
 
@@ -56,18 +78,7 @@ fun Root(state: AppState) {
             HomeScreen(
                 state,
                 onPlay = { request = it },
-                onCheckUpdate = {
-                    scope.launch {
-                        val info = Updater.check(BuildConfig.VERSION_CODE)
-                        if (info == null) {
-                            state.status = "التطبيق محدّث"
-                        } else {
-                            update = info
-                            progress = -1
-                            failure = null
-                        }
-                    }
-                }
+                onCheckUpdate = { runUpdateCheck(announceIfCurrent = true) }
             )
         } else {
             LoginScreen(state)

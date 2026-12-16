@@ -2,9 +2,11 @@ package com.ghonem.iptv.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,11 +19,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +54,7 @@ import com.ghonem.iptv.ui.theme.Type
 fun LoginScreen(state: AppState) {
     var username by remember { mutableStateOf(state.store.user().orEmpty()) }
     var password by remember { mutableStateOf(state.store.pass().orEmpty()) }
+    var choosing by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -140,11 +145,62 @@ fun LoginScreen(state: AppState) {
                 )
             }
             Spacer(Modifier.height(Space.xl))
-            Text(
-                "السيرفر: " + Servers.byIndex(state.serverIndex).label,
-                color = Palette.TextFaint,
-                fontSize = Type.caption.sp
-            )
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(Radius.s))
+                    .clickable(enabled = !state.busy) { choosing = true }
+                    .padding(horizontal = Space.m, vertical = Space.s),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "السيرفر: " + Servers.byIndex(state.serverIndex).label,
+                    color = Palette.TextDim,
+                    fontSize = Type.label.sp
+                )
+                Spacer(Modifier.size(Space.s))
+                Text("تغيير", color = Palette.Gold, fontSize = Type.label.sp)
+            }
         }
+    }
+    if (choosing) {
+        AlertDialog(
+            onDismissRequest = { choosing = false },
+            containerColor = Palette.Surface,
+            titleContentColor = Palette.Text,
+            textContentColor = Palette.Text,
+            shape = RoundedCornerShape(Radius.l),
+            confirmButton = {
+                TextButton(onClick = { choosing = false }) {
+                    Text("قفل", color = Palette.Gold)
+                }
+            },
+            title = { Text("اختار السيرفر", fontSize = Type.section.sp) },
+            text = {
+                Column {
+                    Servers.list.forEachIndexed { index, server ->
+                        val current = index == state.serverIndex
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(Radius.s))
+                                .clickable {
+                                    state.chooseServer(index)
+                                    choosing = false
+                                }
+                                .padding(vertical = Space.m, horizontal = Space.s),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                server.label,
+                                color = if (current) Palette.Gold else Palette.Text,
+                                fontSize = Type.body.sp
+                            )
+                            Spacer(Modifier.weight(1f))
+                            if (current) Text("✓", color = Palette.Gold, fontSize = Type.body.sp)
+                        }
+                    }
+                }
+            }
+        )
     }
 }

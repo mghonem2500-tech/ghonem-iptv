@@ -35,6 +35,10 @@ class Store(context: Context) {
     fun pass(): String? = prefs.getString("pass", null)
     fun serverIndex(): Int = prefs.getInt("server", 0)
 
+    fun saveServerIndex(index: Int) {
+        prefs.edit().putInt("server", index).apply()
+    }
+
     fun saveLogin(user: String, pass: String, serverIndex: Int) {
         prefs.edit().putString("user", user).putString("pass", pass).putInt("server", serverIndex).apply()
     }

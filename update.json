@@ -1,7 +1,7 @@
 {
-  "versionCode": 10029,
-  "versionName": "1.0.29",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.29/GhonemIPTV-1.0.29.apk",
-  "sha256": "fdc63bfae94fee8e2f99cb6bc012206b1b2b1cf9039bc8512711581d771545bc",
-  "notes": "سيرفرين بس بأسماء سيرفر ١ وسيرفر ٢، ومن غير أي عنوان سيرفر أو بورت أو مسار ظاهر في أي شاشة، ولا في رسائل الخطأ."
+  "versionCode": 10030,
+  "versionName": "1.0.30",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.30/GhonemIPTV-1.0.30.apk",
+  "sha256": "53e3af8b95a7a4aac0ad2cfeca07d1701b7c2751a11665107672112935e045a8",
+  "notes": "السيرفر بقى يتختار من شاشة الدخول: اضغط على سطر السيرفر واختار سيرفر ١ أو ٢، والدخول بيتم على اللي تختاره. وفحص التحديث بقى بيشتغل قبل الدخول وبعد الخروج كمان. ومن غير أي عنوان أو بورت أو مسار ظاهر."
 }

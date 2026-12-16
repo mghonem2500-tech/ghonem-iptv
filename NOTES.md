@@ -14,7 +14,7 @@ Public repo: https://github.com/mghonem2500-tech/ghonem-iptv (source + releases)
 
 ## Version rule
 
-`versionCode = major*10000 + minor*100 + patch`, so 1.0.29 is 10029. `versionName` matches the tag
+`versionCode = major*10000 + minor*100 + patch`, so 1.0.30 is 10030. `versionName` matches the tag
 (`v1.0.29`). The in-app updater parses the release tag the same way and compares against
 `BuildConfig.VERSION_CODE`. Set both in `app/build.gradle.kts` and in `update.json`.
 
@@ -135,6 +135,21 @@ because he hands this app to other people. Three places enforce that:
 `app/src/main/res/xml/network_security_config.xml`, and a check that nothing new prints the domain.
 The security config also sets `base-config cleartextTrafficPermitted="true"`, so the domain list
 there documents what ships rather than restricting anything.
+
+## What is in 1.0.30
+
+- The server is chosen on the login screen. The line under the button reads
+  `السيرفر: سيرفر ١` with a gold `تغيير` beside it; tapping it opens a small dialog listing the
+  two servers with a check on the current one. The pick is saved and the login authenticates
+  against that server only.
+- **No silent fallback any more.** Before this, `login()` tried the chosen server and then every
+  other one in turn. Now it tries exactly what the chooser shows, so a failure names that server
+  instead of quietly signing in somewhere else. `AppState.chooseServer()` does the picking and
+  `Store.saveServerIndex()` persists it.
+- The update check is not tied to a session: `Root` runs it on launch (so on the login screen),
+  and again through a `snapshotFlow` on `state.loggedIn` the moment a session ends, so a logout
+  lands on the login screen with the prompt already checked. It runs in a coroutine, so it never
+  blocks the login screen, and a failure or no network still shows nothing.
 
 ## What is in 1.0.29
 

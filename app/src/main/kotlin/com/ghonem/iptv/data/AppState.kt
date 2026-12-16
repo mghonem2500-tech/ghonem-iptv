@@ -83,6 +83,15 @@ class AppState(context: Context) {
         return Servers.byIndex(serverIndex)
     }
 
+    /** Picks the server the login will authenticate against. Nothing is contacted here. */
+    fun chooseServer(index: Int) {
+        if (index < 0 || index >= Servers.list.size) return
+        if (index == serverIndex) return
+        serverIndex = index
+        store.saveServerIndex(index)
+        error = null
+    }
+
     fun login(username: String, password: String, link: String? = null) {
         if (busy) return
         val pasted = link?.trim().orEmpty()
@@ -96,41 +105,25 @@ class AppState(context: Context) {
         customLink = null
         store.saveCustomLink(null)
         scope.launch {
-            val order = ArrayList<Int>()
-            order.add(serverIndex)
-            for (index in Servers.list.indices) {
-                if (index != serverIndex) order.add(index)
+            // Only the server picked on the login screen is tried. No silent fallback:
+            // what the chooser says is what the login uses.
+            val server = Servers.byIndex(serverIndex)
+            try {
+                val connected = withContext(Dispatchers.IO) { api.connect(server.baseUrl, username, password) }
+                session = connected
+                user = username
+                pass = password
+                status = describe(connected, null)
+                store.saveLogin(username, password, serverIndex)
+                loggedIn = true
+                busy = false
+                error = null
+                loadCatalogue()
+            } catch (e: Exception) {
+                busy = false
+                loggedIn = false
+                error = friendly(e, server)
             }
-            var lastError: String? = null
-            for (index in order) {
-                val server = Servers.byIndex(index)
-                try {
-                    val connected = withContext(Dispatchers.IO) { api.connect(server.baseUrl, username, password) }
-                    val previous = Servers.byIndex(serverIndex).label
-                    val switched = index != serverIndex
-                    serverIndex = index
-                    session = connected
-                    user = username
-                    pass = password
-                    status = describe(connected, if (switched) previous + " مش بيرد، اتصلت بـ " + server.label else null)
-                    store.saveLogin(username, password, index)
-                    loggedIn = true
-                    busy = false
-                    error = null
-                    loadCatalogue()
-                    return@launch
-                } catch (e: CredentialException) {
-                    busy = false
-                    loggedIn = false
-                    error = friendly(e, server)
-                    return@launch
-                } catch (e: Exception) {
-                    lastError = friendly(e, server)
-                }
-            }
-            busy = false
-            loggedIn = false
-            error = lastError ?: "مش قادر أوصل لأي سيرفر من الموجودين"
         }
     }
 
