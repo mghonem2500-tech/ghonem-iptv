@@ -804,7 +804,10 @@ fun SeriesDetailScreen(
                                             key = episodeKey,
                                             icon = episode.icon ?: series.cover,
                                             id = episode.id,
-                                            ext = episode.ext
+                                            ext = episode.ext,
+                                            seriesId = series.id,
+                                            season = episode.season,
+                                            number = episode.number
                                         )
                                     )
                                 }

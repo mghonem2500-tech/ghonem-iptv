@@ -394,6 +394,22 @@ class AppState(context: Context) {
         }
     }
 
+    private val episodeCache = mutableMapOf<Int, List<Episode>>()
+
+    /** Bumped whenever an episode list arrives, so screens can recompute "next". */
+    var episodeCacheVersion by mutableStateOf(0)
+        internal set
+
+    /** The next episode in the same season, or null at the end of that season. */
+    fun nextEpisode(request: PlayRequest): Episode? {
+        if (request.kind != "episode") return null
+        val seriesId = request.seriesId ?: return null
+        val season = request.season ?: return null
+        val number = request.number ?: return null
+        val all = episodeCache[seriesId] ?: return null
+        return all.filter { it.season == season && it.number > number }.minByOrNull { it.number }
+    }
+
     fun episodesFor(seriesId: Int, onResult: (List<Episode>?, String?) -> Unit) {
         val server = currentServer()
         val username = user ?: return
@@ -405,6 +421,8 @@ class AppState(context: Context) {
         scope.launch {
             try {
                 val list = withContext(Dispatchers.IO) { api.seriesEpisodes(server.baseUrl, username, password, seriesId) }
+                episodeCache[seriesId] = list
+                episodeCacheVersion += 1
                 onResult(list, null)
             } catch (e: Exception) {
                 onResult(null, loadFailure(e, server))

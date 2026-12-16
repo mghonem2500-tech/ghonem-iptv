@@ -14,7 +14,7 @@ Public repo: https://github.com/mghonem2500-tech/ghonem-iptv (source + releases)
 
 ## Version rule
 
-`versionCode = major*10000 + minor*100 + patch`, so 1.0.36 is 10036. `versionName` matches the tag
+`versionCode = major*10000 + minor*100 + patch`, so 1.0.37 is 10037. `versionName` matches the tag
 (`v1.0.29`). The in-app updater parses the release tag the same way and compares against
 `BuildConfig.VERSION_CODE`. Set both in `app/build.gradle.kts` and in `update.json`.
 
@@ -135,6 +135,21 @@ because he hands this app to other people. Three places enforce that:
 `app/src/main/res/xml/network_security_config.xml`, and a check that nothing new prints the domain.
 The security config also sets `base-config cleartextTrafficPermitted="true"`, so the domain list
 there documents what ships rather than restricting anything.
+
+## What is in 1.0.37
+
+- Next episode: `PlayRequest` now carries `seriesId`, `season` and `number` (Models.kt), set when an
+  episode is opened from `SeriesDetailScreen` (BrowseTabs.kt). `AppState` keeps the last episode list
+  per series in `episodeCache` with `episodeCacheVersion` as a change counter, and `nextEpisode()`
+  answers with the following episode **in the same season** or null at the end of it.
+- `PlayerScreen` shows a "الحلقة الجاية" action in the control bar whenever a next episode exists,
+  and when playback ends it starts an eight-second countdown (`NEXT_EPISODE_SECONDS`) with a card
+  offering "شغّلها دلوقتي" and "إلغاء". At the end of a season it says
+  "خلصت آخر حلقة في الموسم ده" instead of jumping anywhere. The switch goes through the same
+  `onSwitch` path as the channel list, so `Root` rebuilds the player for the new URL.
+- Rotating hero: `HomeFeed` builds a `heroPicks` list of up to five films plus up to three series and
+  advances `heroIndex` every `HERO_ROTATE_MS` (7 s), with a dot row under the title. A series hero
+  opens the series tab, since a series has no single stream to play.
 
 ## What is in 1.0.36 - the DNS toggle is gone
 

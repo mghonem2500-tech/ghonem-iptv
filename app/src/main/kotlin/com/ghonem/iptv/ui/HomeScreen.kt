@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ghonem.iptv.data.AppState
+import kotlinx.coroutines.delay
 import com.ghonem.iptv.data.Category
 import com.ghonem.iptv.data.PlayRequest
 import com.ghonem.iptv.data.Servers
@@ -269,14 +271,50 @@ private fun BottomBar(selected: Int, compact: Boolean, onSelect: (Int) -> Unit) 
     }
 }
 
+/** One item the hero can show. Films and series share it so the rotation is uniform. */
+private data class HeroPick(
+    val isSeries: Boolean,
+    val id: Int,
+    val ext: String,
+    val name: String,
+    val art: String?,
+    val rating: String?
+)
+
+private const val HERO_ROTATE_MS = 7000L
+
 /**
  * The home feed: a hero banner, continue watching, then dense poster rails for
  * films and series. This is the screen that has to feel expensive.
  */
 @Composable
 private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: (Int) -> Unit) {
-    val heroMovie = state.vod.firstOrNull { !it.icon.isNullOrBlank() }
-    val heroSeries = state.series.firstOrNull { !it.cover.isNullOrBlank() }
+    // A rotating hero: several films, then a couple of series, one every few seconds.
+    val heroPicks = remember(state.vod, state.series) {
+        val films = state.vod.filter { !it.icon.isNullOrBlank() }.take(5)
+            .map { HeroPick(false, it.id, it.ext, it.name, it.icon, it.rating) }
+        val shows = state.series.filter { !it.cover.isNullOrBlank() }.take(3)
+            .map { HeroPick(true, it.id, "", it.name, it.cover, it.rating) }
+        films + shows
+    }
+    var heroIndex by remember(heroPicks.size) { mutableStateOf(0) }
+    LaunchedEffect(heroPicks.size, heroIndex) {
+        if (heroPicks.size > 1) {
+            delay(HERO_ROTATE_MS)
+            heroIndex = (heroIndex + 1) % heroPicks.size
+        }
+    }
+    val heroPick = heroPicks.getOrNull(heroIndex)
+    val heroMovie = if (heroPick != null && !heroPick.isSeries) {
+        state.vod.firstOrNull { it.id == heroPick.id }
+    } else {
+        null
+    }
+    val heroSeries = if (heroPick != null && heroPick.isSeries) {
+        state.series.firstOrNull { it.id == heroPick.id }
+    } else {
+        null
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val gap = Grid.gap(maxWidth)
     val landscape = maxWidth > maxHeight
@@ -419,6 +457,22 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                         if (!heroRating.isNullOrBlank()) {
                             Text("★ " + heroRating, color = Palette.Gold, fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
                         }
+                        if (heroPicks.size > 1) {
+                            Spacer(Modifier.height(Space.s))
+                            Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                                heroPicks.forEachIndexed { index, _ ->
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(RoundedCornerShape(Radius.pill))
+                                            .background(
+                                                if (index == heroIndex) Palette.Gold
+                                                else Color(0x66FFFFFF)
+                                            )
+                                    )
+                                }
+                            }
+                        }
                         Spacer(Modifier.height(Space.m))
                         Box(
                             modifier = Modifier
@@ -427,7 +481,9 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                                 .clip(RoundedCornerShape(Radius.pill))
                                 .background(Palette.Gold)
                                 .clickable {
-                                    if (heroMovie != null) {
+                                    if (heroMovie == null && heroSeries != null) {
+                                        onOpenTab(3)
+                                    } else if (heroMovie != null) {
                                         onPlay(
                                             PlayRequest(
                                                 url = state.streamUrl("movie", heroMovie.id.toString(), heroMovie.ext),

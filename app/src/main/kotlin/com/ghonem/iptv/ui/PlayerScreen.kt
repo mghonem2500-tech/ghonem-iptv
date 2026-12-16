@@ -43,6 +43,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.CompositionLocalProvider
@@ -113,6 +114,7 @@ private fun resizeLabel(mode: Int): String = when (mode) {
 }
 
 /** The same identity the panel accepted at login, used for every media request. */
+private const val NEXT_EPISODE_SECONDS = 8
 private val STREAM_USER_AGENT = UserAgents.PLAYER_VALUE
 
 private fun mimeFor(url: String): String? = when {
@@ -208,6 +210,10 @@ fun PlayerScreen(
     var speed by remember { mutableStateOf(1f) }
     var speedDialog by remember { mutableStateOf(false) }
     var channelListOpen by remember(request.id) { mutableStateOf(false) }
+    var nextEpisode by remember(request.key) { mutableStateOf<com.ghonem.iptv.data.Episode?>(null) }
+    var nextCountdown by remember(request.key) { mutableStateOf(-1) }
+    var endNote by remember(request.key) { mutableStateOf<String?>(null) }
+    val latestNext = rememberUpdatedState(nextEpisode)
     val resumeAt = remember(request.key) { state.resumeFor(request.key) }
     var showResume by remember(request.key) { mutableStateOf(resumeAt > 5000L) }
     val audio = remember(context) { context.getSystemService(android.content.Context.AUDIO_SERVICE) as? AudioManager }
@@ -218,6 +224,48 @@ fun PlayerScreen(
         val current = activity?.window?.attributes?.screenBrightness ?: -1f
         mutableStateOf(if (current < 0f) 0.5f else current)
     }
+    // "Next episode" is answered from the episode list the series screen already loaded.
+    // If the player was opened without that list, ask once and recompute when it lands.
+    LaunchedEffect(request.key, state.episodeCacheVersion) {
+        nextEpisode = state.nextEpisode(request)
+    }
+    LaunchedEffect(request.key) {
+        val seriesId = request.seriesId
+        if (request.kind == "episode" && seriesId != null && state.nextEpisode(request) == null) {
+            state.episodesFor(seriesId) { _, _ -> }
+        }
+    }
+
+    fun playEpisode(episode: com.ghonem.iptv.data.Episode) {
+        nextCountdown = -1
+        onSwitch(
+            PlayRequest(
+                url = state.streamUrl("episode", episode.id, episode.ext),
+                title = request.title,
+                subtitle = "م" + episode.season + " ح" + episode.number,
+                kind = "episode",
+                key = "episode:" + episode.id,
+                icon = episode.icon ?: request.icon,
+                id = episode.id,
+                ext = episode.ext,
+                seriesId = request.seriesId,
+                season = episode.season,
+                number = episode.number
+            )
+        )
+    }
+
+    // One tick per second, then the next episode starts by itself. Cancel stops it.
+    LaunchedEffect(nextCountdown) {
+        if (nextCountdown > 0) {
+            delay(1000)
+            nextCountdown -= 1
+        } else if (nextCountdown == 0) {
+            val episode = nextEpisode
+            if (episode != null) playEpisode(episode) else nextCountdown = -1
+        }
+    }
+
     LaunchedEffect(showResume) {
         if (showResume) {
             delay(7000)
@@ -289,6 +337,16 @@ fun PlayerScreen(
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(playing: Boolean) {
                 isPlaying = playing
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState != Player.STATE_ENDED) return
+                val following = latestNext.value
+                if (following != null) {
+                    if (nextCountdown < 0) nextCountdown = NEXT_EPISODE_SECONDS
+                } else if (request.kind == "episode") {
+                    endNote = "خلصت آخر حلقة في الموسم ده"
+                }
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -537,6 +595,12 @@ fun PlayerScreen(
                         touch()
                         trackDialog = 2
                     }
+                    nextEpisode?.let { following ->
+                        BarAction("الحلقة الجاية", Palette.Gold) {
+                            touch()
+                            playEpisode(following)
+                        }
+                    }
                     if (request.kind == "live") {
                         BarAction("قنوات", Palette.Gold) {
                             touch()
@@ -689,6 +753,67 @@ fun PlayerScreen(
                     }
                 }
             }
+        }
+
+        val following = nextEpisode
+        if (nextCountdown >= 0 && following != null) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 20.dp, end = 20.dp, bottom = 96.dp)
+                    .clip(RoundedCornerShape(Radius.m))
+                    .background(Palette.Surface.copy(alpha = 0.97f))
+                    .padding(horizontal = Space.l, vertical = Space.m)
+            ) {
+                Text(
+                    "الحلقة الجاية: م" + following.season + " ح" + following.number,
+                    color = Palette.Text,
+                    fontSize = 13.sp
+                )
+                Text(
+                    "هيبدأ بعد " + nextCountdown + " ثانية",
+                    color = Palette.TextDim,
+                    fontSize = 11.sp
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "شغّلها دلوقتي",
+                        color = Gold,
+                        fontSize = 13.sp,
+                        modifier = Modifier
+                            .clickable {
+                                touch()
+                                playEpisode(following)
+                            }
+                            .padding(end = Space.l, top = Space.s, bottom = Space.xs)
+                    )
+                    Text(
+                        "إلغاء",
+                        color = Palette.TextDim,
+                        fontSize = 13.sp,
+                        modifier = Modifier
+                            .clickable {
+                                touch()
+                                nextCountdown = -1
+                            }
+                            .padding(top = Space.s, bottom = Space.xs)
+                    )
+                }
+            }
+        }
+        val note = endNote
+        if (note != null && nextCountdown < 0) {
+            Text(
+                note,
+                color = Palette.TextDim,
+                fontSize = 12.sp,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 96.dp)
+                    .clip(RoundedCornerShape(Radius.s))
+                    .background(Palette.Surface.copy(alpha = 0.95f))
+                    .padding(horizontal = Space.m, vertical = Space.s)
+            )
         }
 
         if (channelListOpen) {

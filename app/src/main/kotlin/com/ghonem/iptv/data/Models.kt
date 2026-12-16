@@ -51,7 +51,12 @@ data class PlayRequest(
     val key: String,
     val icon: String?,
     val id: String,
-    val ext: String
+    val ext: String,
+    // Only for episodes: which series, season and number this is, so the player can
+    // offer the next one without asking the network again.
+    val seriesId: Int? = null,
+    val season: Int? = null,
+    val number: Int? = null
 )
 
 /** Extra metadata for one film or series, from get_vod_info / get_series_info. */
