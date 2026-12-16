@@ -1,7 +1,7 @@
 {
-  "versionCode": 8,
-  "versionName": "1.0.8",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.8/GhonemIPTV-1.0.8.apk",
-  "sha256": "be82c685daf5c75656701e24a02bd94d8dfc0be3dc6a135632b3ff2867be0305",
-  "notes": "كلمة المرور بقت مخفية في أي رابط يظهر على الشاشة (password=****)، عشان أي سكرين شوت مايبقاش فيه بيانات اشتراك. ولو النسخة دي اترفضت على الموبايل جرّب ملف -v123 في نفس صفحة الإصدار."
+  "versionCode": 9,
+  "versionName": "1.0.9",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.9/GhonemIPTV-1.0.9.apk",
+  "sha256": "5ec6f8c1edb46af12ce9d8eb35c5c4ec1edfe76f2fba9361cfa8ed8b3ed85479",
+  "notes": "نفس كود 1.0.8 بالظبط، بس بتغليف وتوقيع زي 1.0.2 اللي اتثبتت عندك. مفيش أي ميزة جديدة."
 }
