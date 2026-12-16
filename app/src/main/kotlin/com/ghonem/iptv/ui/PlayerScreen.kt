@@ -1,6 +1,7 @@
 package com.ghonem.iptv.ui
 
 import android.app.Activity
+import android.media.AudioManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
@@ -8,6 +9,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
@@ -39,11 +42,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -77,6 +83,8 @@ import com.ghonem.iptv.ui.theme.Radius
 import com.ghonem.iptv.ui.theme.Gold
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private fun Context.findActivity(): Activity? {
     var current: Context = this
@@ -189,6 +197,14 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
     var speedDialog by remember { mutableStateOf(false) }
     val resumeAt = remember(request.key) { state.resumeFor(request.key) }
     var showResume by remember(request.key) { mutableStateOf(resumeAt > 5000L) }
+    val audio = remember(context) { context.getSystemService(android.content.Context.AUDIO_SERVICE) as? AudioManager }
+    var gestureLabel by remember { mutableStateOf<String?>(null) }
+    var gestureValue by remember { mutableStateOf(0f) }
+    var volume by remember { mutableStateOf(audio?.let { it.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / it.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) } ?: 0.5f) }
+    var brightness by remember {
+        val current = activity?.window?.attributes?.screenBrightness ?: -1f
+        mutableStateOf(if (current < 0f) 0.5f else current)
+    }
     LaunchedEffect(showResume) {
         if (showResume) {
             delay(7000)
@@ -208,6 +224,20 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
     }
 
     // Fullscreen for real: the system bars are hidden and a swipe brings them back.
+    // Screen brightness goes back to the system default when he leaves the player.
+    DisposableEffect(Unit) {
+        onDispose {
+            try {
+                val window = activity?.window ?: return@onDispose
+                val attributes = window.attributes
+                attributes.screenBrightness = android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                window.attributes = attributes
+            } catch (e: Exception) {
+                // nothing to restore
+            }
+        }
+    }
+
     // Hold the screen on for as long as the player is on screen, and release it after.
     DisposableEffect(Unit) {
         activity?.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -343,17 +373,106 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
             modifier = Modifier.fillMaxSize()
         )
 
-        // One tap anywhere on the video shows the controls, another tap hides them.
+        // One tap shows or hides the controls; a double tap seeks ten seconds either way.
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(Unit) {
-                    detectTapGestures {
-                        controlsVisible = !controlsVisible
-                        touch()
-                    }
+                    detectTapGestures(
+                        onTap = {
+                            controlsVisible = !controlsVisible
+                            touch()
+                        },
+                        onDoubleTap = { offset ->
+                            touch()
+                            controlsVisible = true
+                            if (offset.x < size.width / 2f) {
+                                player.seekTo((player.currentPosition - 10_000L).coerceAtLeast(0L))
+                                gestureLabel = "‒10 ثواني"
+                            } else {
+                                player.seekTo(player.currentPosition + 10_000L)
+                                gestureLabel = "+10 ثواني"
+                            }
+                            gestureValue = -1f
+                        }
+                    )
+                }
+                // Vertical drag on the left half is volume, on the right half is brightness.
+                .pointerInput(Unit) {
+                    var leftSide = true
+                    detectVerticalDragGestures(
+                        onDragStart = { offset ->
+                            leftSide = offset.x < size.width / 2f
+                            touch()
+                        },
+                        onVerticalDrag = { change, dragAmount ->
+                            change.consume()
+                            val step = -dragAmount / (size.height * 0.6f)
+                            if (leftSide) {
+                                val max = audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 15
+                                val next = (volume + step).coerceIn(0f, 1f)
+                                volume = next
+                                audio?.setStreamVolume(AudioManager.STREAM_MUSIC, (next * max).roundToInt(), 0)
+                                gestureLabel = "الصوت"
+                                gestureValue = next
+                            } else {
+                                val next = (brightness + step).coerceIn(0.02f, 1f)
+                                brightness = next
+                                try {
+                                    val window = activity?.window
+                                    if (window != null) {
+                                        val attributes = window.attributes
+                                        attributes.screenBrightness = next
+                                        window.attributes = attributes
+                                    }
+                                } catch (e: Exception) {
+                                    // ignore, the indicator still shows the intent
+                                }
+                                gestureLabel = "الإضاءة"
+                                gestureValue = next
+                            }
+                        },
+                        onDragEnd = {
+                            gestureLabel = null
+                            touch()
+                        },
+                        onDragCancel = { gestureLabel = null }
+                    )
                 }
         )
+
+        val label = gestureLabel
+        if (label != null) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .clip(RoundedCornerShape(Radius.m))
+                    .background(Palette.Bg.copy(alpha = 0.88f))
+                    .padding(horizontal = 22.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(label, color = Palette.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                if (gestureValue >= 0f) {
+                    Spacer(Modifier.height(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(140.dp)
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(Palette.SurfaceHigh)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(gestureValue.coerceIn(0f, 1f))
+                                .height(6.dp)
+                                .background(Palette.Gold)
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text((gestureValue * 100).roundToInt().toString() + "%", color = Palette.Gold, fontSize = 12.sp)
+                }
+            }
+        }
 
         if (controlsVisible) {
             Column(modifier = Modifier.fillMaxSize()) {
@@ -457,7 +576,12 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                     ) {
                         Text(if (isPlaying) "⏸" else "▶", color = Palette.Gold, fontSize = 20.sp)
                     }
+                    BarAction("‒10", Palette.Text) {
+                        touch()
+                        player.seekTo((player.currentPosition - 10_000L).coerceAtLeast(0L))
+                    }
                     Text(timeText(positionMs), color = Color.White, fontSize = 12.sp)
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Slider(
                         value = if (durationMs > 0L) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f,
                         onValueChange = { fraction ->
@@ -479,7 +603,12 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                             .weight(1f)
                             .padding(horizontal = 10.dp)
                     )
+                    }
                     Text(timeText(durationMs), color = Color.White, fontSize = 12.sp)
+                    BarAction("+10", Palette.Text) {
+                        touch()
+                        player.seekTo(player.currentPosition + 10_000L)
+                    }
                 }
             }
         }
