@@ -11,12 +11,19 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.util.concurrent.TimeUnit
 
 class AppState(context: Context) {
 
 
     val store = Store(context)
+    private val appContext = context.applicationContext
+
+    var netMs by mutableStateOf<Int?>(null)
+    var netFailed by mutableStateOf(false)
+    var netKind by mutableStateOf<String?>(null)
+    private var probing = false
 
     var accounts by mutableStateOf<List<Account>>(emptyList())
     var activeAccount by mutableStateOf(0)
@@ -539,11 +546,57 @@ class AppState(context: Context) {
 
     fun currentServerLabel(): String = currentServer().label
 
+    /** One short request to the active server, timed, for the connection row in the profile sheet. */
+    fun probeNetwork() {
+        if (probing) return
+        probing = true
+        netKind = connectionKind()
+        val target = currentServer()
+        scope.launch {
+            val started = System.nanoTime()
+            val ms = withContext(Dispatchers.IO) {
+                try {
+                    val request = Request.Builder()
+                        .url(target.baseUrl + "/player_api.php")
+                        .header("User-Agent", UserAgents.DEFAULT)
+                        .get()
+                        .build()
+                    client.newBuilder()
+                        .connectTimeout(4, TimeUnit.SECONDS)
+                        .readTimeout(4, TimeUnit.SECONDS)
+                        .build()
+                        .newCall(request)
+                        .execute()
+                        .use { it.code > 0 }
+                    ((System.nanoTime() - started) / 1_000_000L).toInt()
+                } catch (e: Exception) {
+                    -1
+                }
+            }
+            netMs = ms
+            netFailed = ms < 0
+            probing = false
+        }
+    }
+
+    private fun connectionKind(): String {
+        val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE)
+            as? android.net.ConnectivityManager ?: return "غير معروف"
+        val network = cm.activeNetwork ?: return "مفيش اتصال"
+        val caps = cm.getNetworkCapabilities(network) ?: return "غير معروف"
+        return when {
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "واي فاي"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "بيانات"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) -> "إيثرنت"
+            else -> "غير معروف"
+        }
+    }
+
     private fun describe(connected: PanelSession, note: String?): String {
         val parts = ArrayList<String>()
         if (note != null) parts.add(note)
         if (connected.m3u) {
-            parts.add("متصل بقائمة M3U على get.php")
+            parts.add("متصل بقائمة M3U")
         } else {
             connected.auth?.status?.let { parts.add("الحساب: " + it) }
             expiryLabel(connected.auth?.expires)?.let { parts.add(it) }
@@ -576,7 +629,12 @@ class AppState(context: Context) {
     }
 
     private fun friendly(e: Exception, server: ServerConfig): String {
-        val message = e.message ?: "خطأ غير معروف"
+        val message = e.message.orEmpty()
+        val leaks = message.contains("http", true) || message.contains(server.baseUrl, true) ||
+            message.contains("://") || message.contains("player_api") || message.contains("get.php")
+        if (leaks || message.isBlank()) {
+            return "تعذّر الاتصال بـ" + server.label + "، جرّب سيرفر تاني"
+        }
         return server.label + ": " + message
     }
 }

@@ -6,6 +6,7 @@ import android.os.Looper
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import com.ghonem.iptv.data.SeriesItem
 import com.ghonem.iptv.data.TitleDetails
 import com.ghonem.iptv.data.VodItem
 import com.ghonem.iptv.ui.HomeScreen
+import com.ghonem.iptv.ui.ProfileSheetBody
 import com.ghonem.iptv.ui.LoginScreen
 import com.ghonem.iptv.ui.CategoryGrid
 import com.ghonem.iptv.ui.MovieDetailScreen
@@ -50,7 +52,10 @@ class ScreenRenderTest {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         activity.setContent {
             GhonemTheme {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides LayoutDirection.Rtl,
+                    androidx.compose.ui.platform.LocalInspectionMode provides true
+                ) {
                     Surface(modifier = Modifier.fillMaxSize()) { block() }
                 }
             }
@@ -186,7 +191,18 @@ class ScreenRenderTest {
             com.ghonem.iptv.data.Account("family", "y", 1)
         )
         state.activeAccount = 0
-        render("15-profile") { HomeScreen(state, onPlay = {}) }
+        state.netKind = "واي فاي"
+        state.netMs = 120
+        state.netFailed = false
+        render("15-profile") {
+            androidx.compose.foundation.layout.Box(
+                androidx.compose.ui.Modifier
+                    .fillMaxSize()
+                    .background(com.ghonem.iptv.ui.theme.Palette.Bg)
+            ) {
+                ProfileSheetBody(state, onDismiss = {})
+            }
+        }
     }
 
     @Test

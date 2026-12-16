@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,9 +50,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +65,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ghonem.iptv.data.AppState
@@ -113,7 +117,16 @@ fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit, onCheckUpdate: ()
         )
         Box(Modifier.weight(1f)) {
             if (searching) {
-                SearchTab(state, onPlay = { searching = false; onPlay(it) })
+                SearchTab(
+                    state,
+                    onPlay = { searching = false; onPlay(it) },
+                    scope = when (tab) {
+                        1 -> SearchScope.Live
+                        2 -> SearchScope.Films
+                        3 -> SearchScope.Series
+                        else -> SearchScope.All
+                    }
+                )
             } else {
                 when (tab) {
                     0 -> HomeFeed(state, onPlay, onOpenTab = { tab = it })
@@ -137,6 +150,22 @@ private fun ProfileDialog(
     state: AppState,
     onDismiss: () -> Unit
 ) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("الحساب") },
+        text = { ProfileSheetBody(state, onDismiss) },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("قفل") }
+        }
+    )
+}
+
+
+@Composable
+internal fun ProfileSheetBody(
+    state: AppState,
+    onDismiss: () -> Unit
+) {
     var confirmLogout by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Int?>(null) }
     var adding by remember { mutableStateOf(false) }
@@ -145,17 +174,57 @@ private fun ProfileDialog(
     var newServer by remember { mutableStateOf(0) }
     var addError by remember { mutableStateOf<String?>(null) }
 
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (adding) "إضافة حساب" else "الحساب") },
-        text = {
-            Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+    // Live while the sheet is open: one timed request every five seconds.
+    LaunchedEffect(Unit) {
+        while (true) {
+            state.probeNetwork()
+            delay(5000)
+        }
+    }
+
+    Column(
+        modifier = Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())
+    ) {
+
                 if (!adding) {
                     ProfileRow("المستخدم", state.user ?: "-")
                     ProfileRow("الحالة", state.accountStatus() ?: "غير معروف")
                     val expiry = state.accountExpiry()
                     if (expiry != null) ProfileRow("الاشتراك", expiry, highlight = expiry == "منتهي")
                     ProfileRow("السيرفر", state.currentServerLabel())
+                    val ms = state.netMs
+                    val netColor = when {
+                        ms == null -> Palette.TextFaint
+                        state.netFailed -> Palette.Danger
+                        ms < 150 -> Palette.Success
+                        ms < 400 -> Color(0xFFFFC24B)
+                        else -> Palette.Danger
+                    }
+                    val netWord = when {
+                        ms == null -> "بيتحقق من الشبكة…"
+                        state.netFailed -> "النت ضعيف أو مقطوع"
+                        ms < 150 -> "قوي"
+                        ms < 400 -> "متوسط"
+                        else -> "بطيء"
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("الاتصال", color = Palette.TextDim, fontSize = Type.caption.sp)
+                        Spacer(Modifier.weight(1f))
+                        WifiGlyph(tint = netColor)
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            netWord + if (ms != null && !state.netFailed) " · " + ms + " ms" else "",
+                            color = netColor,
+                            fontSize = Type.caption.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    ProfileRow("نوع الاتصال", state.netKind ?: "بيتحقق…")
                     ProfileRow("إصدار التطبيق", com.ghonem.iptv.BuildConfig.VERSION_NAME)
 
                     Spacer(Modifier.height(Space.m))
@@ -370,12 +439,37 @@ private fun ProfileDialog(
                         }
                     }
                 }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("قفل") }
+}
+}
+
+@Composable
+private fun WifiGlyph(tint: Color, size: Dp = 15.dp) {
+    Canvas(modifier = Modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val pen = androidx.compose.ui.graphics.drawscope.Stroke(
+            width = w * 0.14f,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round
+        )
+        val base = h * 0.94f
+        for (i in 1..3) {
+            val r = w * (0.20f + i * 0.26f)
+            drawArc(
+                color = tint,
+                startAngle = 218f,
+                sweepAngle = 104f,
+                useCenter = false,
+                topLeft = androidx.compose.ui.geometry.Offset(w / 2f - r, base - r),
+                size = androidx.compose.ui.geometry.Size(r * 2f, r * 2f),
+                style = pen
+            )
         }
-    )
+        drawCircle(
+            color = tint,
+            radius = w * 0.085f,
+            center = androidx.compose.ui.geometry.Offset(w / 2f, base - w * 0.04f)
+        )
+    }
 }
 
 @Composable
@@ -515,13 +609,19 @@ private fun ServerButton(
     compact: Boolean,
     onClick: () -> Unit
 ) {
-    val pulse = rememberInfiniteTransition(label = "switch")
-    val alpha by pulse.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
-        label = "alpha"
-    )
+    // An endless animation keeps a test looper busy forever, so it is skipped when rendering stills.
+    val alpha = if (switching && !androidx.compose.ui.platform.LocalInspectionMode.current) {
+        val pulse = rememberInfiniteTransition(label = "switch")
+        val animated by pulse.animateFloat(
+            initialValue = 0.45f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
+            label = "alpha"
+        )
+        animated
+    } else {
+        0.45f
+    }
     val border = if (selected) Palette.Gold else Palette.Stroke
     val background = if (selected) Palette.GoldGlow else Palette.Surface
     Column(
@@ -561,12 +661,7 @@ private fun ServerButton(
             )
         }
         if (!compact) {
-            Text(
-                server.baseUrl.removePrefix("http://").removePrefix("https://"),
-                color = Palette.TextFaint,
-                fontSize = 9.sp,
-                maxLines = 1
-            )
+            /* host hidden by design */
         }
     }
 }

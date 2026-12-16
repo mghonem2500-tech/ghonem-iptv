@@ -28,8 +28,8 @@ android {
         applicationId = "com.ghonem.iptv"
         minSdk = 23
         targetSdk = 37
-        versionCode = 10027
-        versionName = "1.0.27"
+        versionCode = 10028
+        versionName = "1.0.28"
         resourceConfigurations += listOf("ar", "en")
     }
 
@@ -75,7 +75,16 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            all { it.maxHeapSize = "768m" }
+            all {
+                it.maxHeapSize = "1536m"
+                // The sandbox has no route to Maven Central, so use the cached runtime only.
+                it.systemProperty("robolectric.offline", "true")
+                it.systemProperty(
+                    "robolectric.dependency.dir",
+                    System.getProperty("user.home") +
+                        "/.m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7"
+                )
+            }
         }
     }
     packaging {

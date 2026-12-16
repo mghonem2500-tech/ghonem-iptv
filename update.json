@@ -1,7 +1,7 @@
 {
-  "versionCode": 10027,
-  "versionName": "1.0.27",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.27/GhonemIPTV-1.0.27.apk",
-  "sha256": "4876ea90931f4342274ce94dde90a6eb5dabd4f39a1dca830278ee58b1b22e3b",
-  "notes": "سيرفرين بس، أزرار تبديل بالسيرفر مع حالة جاري التحويل، تاريخ الاشتراك بالعربي، وزر بروفايل فيه إدارة أكتر من حساب."
+  "versionCode": 10028,
+  "versionName": "1.0.28",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.28/GhonemIPTV-1.0.28.apk",
+  "sha256": "2af5e0fd7c19a96560329e3a3698b7e30ed0c0a8069ddc4d0c77ec24e1ba1df2",
+  "notes": "مؤشر اتصال في البروفايل، صورة في صورة، إعادة محاولة تلقائية، ترتيب الأفلام والمسلسلات، بحث بمجال، وشيب التصنيف في صفحات التفاصيل. ولا عنوان سيرفر ظاهر في أي شاشة."
 }

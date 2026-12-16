@@ -74,7 +74,12 @@ fun Root(state: AppState) {
         }
         val playing = request
         if (playing != null) {
-            PlayerScreen(state, playing, onClose = { request = null })
+            PlayerScreen(
+                state,
+                playing,
+                onClose = { request = null },
+                onSwitchChannel = { request = it }
+            )
         }
     }
 

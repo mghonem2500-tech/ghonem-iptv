@@ -61,5 +61,7 @@ data class TitleDetails(
     val duration: String? = null,
     val rating: String? = null,
     val backdrop: String? = null,
-    val poster: String? = null
+    val poster: String? = null,
+    val categoryIds: List<String> = emptyList(),
+    val categoryNames: List<String> = emptyList()
 )

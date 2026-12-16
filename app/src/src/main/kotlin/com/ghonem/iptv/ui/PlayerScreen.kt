@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +26,8 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -32,6 +35,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -135,7 +139,7 @@ private fun describeFailure(url: String, error: PlaybackException): String {
             "خطأ شبكة · " + (error.cause?.javaClass?.simpleName ?: "")
         else -> error.errorCodeName
     }
-    return "مش قادر يشغّل الرابط ده\n" + XtreamApi.maskStreamUrl(url) + "\n" + detail
+    return "مش قادر يشغّل الرابط ده\n" + detail + "\nجرّب رابط تاني أو سيرفر تاني"
 }
 
 private fun timeText(ms: Long): String {
@@ -165,9 +169,21 @@ private fun BarAction(label: String, color: Color = Palette.TextDim, onClick: ()
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
+fun PlayerScreen(
+    state: AppState,
+    request: PlayRequest,
+    onClose: () -> Unit,
+    onSwitchChannel: ((PlayRequest) -> Unit)? = null
+) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
+    var inPip by remember { mutableStateOf(false) }
+    var zapOpen by remember(request.id) { mutableStateOf(false) }
+    val liveChannels = remember(request.id, state.live) {
+        val current = state.live.firstOrNull { it.id.toString() == request.id }
+        val categoryId = current?.categoryId
+        if (categoryId == null) emptyList() else state.live.filter { it.categoryId == categoryId }
+    }
     val candidates = remember(request.url, request.kind, request.id, request.ext) {
         state.streamAlternatives(request.kind, request.id, request.ext, request.url)
     }
@@ -187,6 +203,9 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
     var trackDialog by remember { mutableStateOf(0) }
     var errorText by remember { mutableStateOf<String?>(null) }
     var attempt by remember(request.url) { mutableStateOf(0) }
+    var reload by remember(request.url) { mutableStateOf(0) }
+    var retries by remember(request.url) { mutableStateOf(0) }
+    var retrying by remember(request.url) { mutableStateOf(false) }
     var controlsVisible by remember { mutableStateOf(true) }
     var interaction by remember { mutableStateOf(0) }
     var isPlaying by remember { mutableStateOf(false) }
@@ -272,17 +291,43 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
         }
     }
 
+    // Picture in picture: the flag is polled so the controls vanish while the window is small.
+    LaunchedEffect(activity) {
+        while (true) {
+            inPip = if (activity != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                activity.isInPictureInPictureMode
+            } else {
+                false
+            }
+            delay(400)
+        }
+    }
+
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(playing: Boolean) {
                 isPlaying = playing
             }
 
+            override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_READY) {
+                    retrying = false
+                    retries = 0
+                }
+            }
+
             override fun onPlayerError(error: PlaybackException) {
                 val tried = candidates.getOrNull(attempt) ?: request.url
                 if (attempt < candidates.lastIndex) {
                     attempt += 1
+                } else if (retries < 2) {
+                    // Same link, tried again: the panel drops the first connection now and then.
+                    retries += 1
+                    retrying = true
+                    attempt = 0
+                    reload += 1
                 } else {
+                    retrying = false
                     errorText = describeFailure(tried, error)
                 }
             }
@@ -312,7 +357,8 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
         }
     }
 
-    LaunchedEffect(candidates, attempt) {
+    LaunchedEffect(candidates, attempt, reload) {
+        if (reload > 0) delay(1500)
         val url = candidates.getOrNull(attempt)
         if (url.isNullOrBlank()) {
             errorText = "الرابط فاضي"
@@ -474,7 +520,7 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
             }
         }
 
-        if (controlsVisible) {
+        if (controlsVisible && !inPip) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Row(
                     modifier = Modifier
@@ -504,6 +550,26 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
+                    if (request.kind == "live" && onSwitchChannel != null && liveChannels.size > 1) {
+                        BarAction("قنوات", Palette.Text) {
+                            touch()
+                            zapOpen = true
+                        }
+                    }
+                    if (activity != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                        BarAction("PiP", Palette.Text) {
+                            touch()
+                            try {
+                                activity.enterPictureInPictureMode(
+                                    android.app.PictureInPictureParams.Builder()
+                                        .setAspectRatio(android.util.Rational(16, 9))
+                                        .build()
+                                )
+                            } catch (e: Exception) {
+                                // Some launchers refuse it; nothing to do.
+                            }
+                        }
+                    }
                     BarAction(resizeLabel(resizeMode), Gold) {
                         touch()
                         resizeMode = nextResizeMode(resizeMode)
@@ -609,6 +675,79 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                         touch()
                         player.seekTo(player.currentPosition + 10_000L)
                     }
+                }
+            }
+        }
+
+        if (zapOpen) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xB3000000))
+                    .clickable { zapOpen = false }
+            ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .width(300.dp)
+                        .fillMaxHeight()
+                        .background(Palette.Bg)
+                        .padding(horizontal = Space.m, vertical = Space.s)
+                ) {
+                    item(key = "zap-title") {
+                        Text(
+                            "القنوات",
+                            color = Palette.Text,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(vertical = Space.s)
+                        )
+                    }
+                    items(liveChannels, key = { "zap-" + it.id }) { channel ->
+                        val active = channel.id.toString() == request.id
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(Radius.s))
+                                .background(if (active) Palette.GoldGlow else Color.Transparent)
+                                .clickable {
+                                    zapOpen = false
+                                    if (!active) onSwitchChannel?.invoke(liveRequest(state, channel, request.subtitle))
+                                }
+                                .padding(horizontal = Space.s, vertical = Space.s),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                channel.name,
+                                color = if (active) Gold else Palette.Text,
+                                fontSize = 13.sp,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (retrying && errorText == null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 96.dp)
+                    .clip(RoundedCornerShape(Radius.m))
+                    .background(Palette.Surface.copy(alpha = 0.94f))
+                    .padding(horizontal = 18.dp, vertical = 12.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(14.dp),
+                        color = Gold,
+                        strokeWidth = 1.5.dp
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text("بيحاول تاني…", color = Color.White, fontSize = 13.sp)
                 }
             }
         }

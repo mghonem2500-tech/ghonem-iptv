@@ -441,6 +441,21 @@ class XtreamApi(private val client: OkHttpClient) {
             backdrops != null && backdrops.length() > 0 -> backdrops.optString(0).takeIf { it.isNotBlank() }
             else -> null
         }
+        val catIds = ArrayList<String>()
+        val catNames = ArrayList<String>()
+        val catObject = info.optJSONObject("category_id")
+        if (catObject != null) {
+            val keys = catObject.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val label = catObject.optString(key).orEmpty()
+                catIds.add(key)
+                catNames.add(label)
+            }
+        } else {
+            val single = info.optString("category_id").orEmpty()
+            if (single.isNotBlank() && single != "null") catIds.add(single)
+        }
         return TitleDetails(
             plot = info.text("plot"),
             cast = info.text("cast"),
@@ -450,7 +465,9 @@ class XtreamApi(private val client: OkHttpClient) {
             duration = info.text("duration") ?: info.text("episode_run_time"),
             rating = info.text("rating"),
             backdrop = backdrop,
-            poster = info.text("movie_image") ?: info.text("cover") ?: info.text("cover_big")
+            poster = info.text("movie_image") ?: info.text("cover") ?: info.text("cover_big"),
+            categoryIds = catIds,
+            categoryNames = catNames
         )
     }
 
