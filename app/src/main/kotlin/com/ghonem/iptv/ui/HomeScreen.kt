@@ -299,40 +299,6 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit) {
                 }
             }
         }
-        val recent = state.progressList.take(12)
-        if (recent.isNotEmpty()) {
-            item(key = "continue-title") { SectionTitle("متابعة المشاهدة") }
-            item(key = "continue") {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = Space.l),
-                    horizontalArrangement = Arrangement.spacedBy(Space.m)
-                ) {
-                    items(recent, key = { it.key }) { entry ->
-                        Box(Modifier.width(118.dp)) {
-                            PosterCard(
-                                title = entry.title,
-                                icon = entry.icon,
-                                subtitle = null,
-                                onClick = {
-                                    onPlay(
-                                        PlayRequest(
-                                            url = state.streamUrl(entry.kind, entry.id, entry.ext),
-                                            title = entry.title,
-                                            subtitle = entry.subtitle,
-                                            kind = entry.kind,
-                                            key = entry.key,
-                                            icon = entry.icon,
-                                            id = entry.id,
-                                            ext = entry.ext
-                                        )
-                                    )
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-        }
         if (state.vod.isNotEmpty()) {
             item(key = "films-title") { SectionTitle("أفلام") }
             item(key = "films") {
@@ -395,6 +361,43 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit) {
                 items(state.liveCats.take(12), key = { "c" + it.id }) { category ->
                     Box(Modifier.width(150.dp)) {
                         CategoryCard(category.name, onClick = {})
+                    }
+                }
+            }
+        }
+        val recent = state.progressList.take(12)
+        if (recent.isNotEmpty()) {
+            item(key = "continue-title") {
+                Spacer(Modifier.height(Space.l))
+                SectionTitle("متابعة المشاهدة")
+            }
+            item(key = "continue") {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = Space.l),
+                    horizontalArrangement = Arrangement.spacedBy(Space.m)
+                ) {
+                    items(recent, key = { it.key }) { entry ->
+                        Box(Modifier.width(118.dp)) {
+                            PosterCard(
+                                title = entry.title,
+                                icon = entry.icon,
+                                subtitle = null,
+                                onClick = {
+                                    onPlay(
+                                        PlayRequest(
+                                            url = state.streamUrl(entry.kind, entry.id, entry.ext),
+                                            title = entry.title,
+                                            subtitle = entry.subtitle,
+                                            kind = entry.kind,
+                                            key = entry.key,
+                                            icon = entry.icon,
+                                            id = entry.id,
+                                            ext = entry.ext
+                                        )
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
             }

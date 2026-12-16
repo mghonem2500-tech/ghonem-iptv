@@ -1,7 +1,7 @@
 {
-  "versionCode": 16,
-  "versionName": "1.0.16",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.16/GhonemIPTV-1.0.16.apk",
-  "sha256": "db346188af69c9e5a419be711f71c499679838e100e545c4fac641d498e5a842",
-  "notes": "أزرار المشغل بقت بنفس الشكل الجديد، وصفحة المسلسل بقى فيها طاقم العمل."
+  "versionCode": 17,
+  "versionName": "1.0.17",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.17/GhonemIPTV-1.0.17.apk",
+  "sha256": "ba354260fe071e9cd33d3d55c652982701bfa05c4d22916c6c0f382faf1011dc",
+  "notes": "متابعة المشاهدة بقت مرة واحدة في آخر الرئيسية، وكروت المواسم بقت بتنزل تحت بعضها لما متسعش في سطر."
 }

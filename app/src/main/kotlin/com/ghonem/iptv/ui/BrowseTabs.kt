@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -182,26 +184,6 @@ fun VodTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
     val category = selected
     if (category == null) {
         Column(Modifier.fillMaxSize()) {
-            val recent = state.progressList.filter { it.kind != "live" }.take(12)
-            if (recent.isNotEmpty()) {
-                SectionTitle("متابعة المشاهدة")
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = Space.l),
-                    horizontalArrangement = Arrangement.spacedBy(Space.m)
-                ) {
-                    items(recent, key = { it.key }) { entry ->
-                        Box(Modifier.width(118.dp)) {
-                            PosterCard(
-                                title = entry.title,
-                                icon = entry.icon,
-                                subtitle = progressLabel(entry),
-                                onClick = { onPlay(playFromProgress(state, entry)) }
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(Space.m))
-            }
             Box(Modifier.weight(1f)) {
                 CategoryGrid(
                     categories = state.vodCats,
@@ -527,6 +509,7 @@ fun SeriesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
  * tap one to enter its episodes, and system back from the episodes returns to the
  * season cards, then back again to the series list.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SeriesDetailScreen(
     state: AppState,
@@ -671,11 +654,14 @@ fun SeriesDetailScreen(
                         SectionTitle("المواسم")
                     }
                     item(key = "seasons") {
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = Space.l),
-                            horizontalArrangement = Arrangement.spacedBy(Space.m)
+                        FlowRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = Space.l),
+                            horizontalArrangement = Arrangement.spacedBy(Space.m),
+                            verticalArrangement = Arrangement.spacedBy(Space.m)
                         ) {
-                            items(seasons.keys.toList()) { season ->
+                            seasons.keys.forEach { season ->
                                 SeasonCard(
                                     label = "الموسم " + season,
                                     count = seasons[season]?.size ?: 0,
@@ -692,16 +678,20 @@ fun SeriesDetailScreen(
                 val seasonEpisodes = seasons[current] ?: emptyList()
                 LazyColumn(contentPadding = PaddingValues(bottom = Space.xxl)) {
                     item(key = "season-switch") {
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = Space.l),
-                            horizontalArrangement = Arrangement.spacedBy(Space.m)
+                        FlowRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = Space.l),
+                            horizontalArrangement = Arrangement.spacedBy(Space.m),
+                            verticalArrangement = Arrangement.spacedBy(Space.m)
                         ) {
-                            items(seasons.keys.toList()) { season ->
+                            seasons.keys.forEach { season ->
                                 SeasonCard(
                                     label = "الموسم " + season,
                                     count = seasons[season]?.size ?: 0,
                                     selected = season == current,
-                                    onClick = { openSeason = season }
+                                    onClick = { openSeason = season },
+                                    width = 132
                                 )
                             }
                         }
