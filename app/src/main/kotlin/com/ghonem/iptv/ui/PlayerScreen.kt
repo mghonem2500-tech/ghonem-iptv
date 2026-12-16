@@ -285,7 +285,11 @@ fun PlayerScreen(state: AppState, request: PlayRequest, onClose: () -> Unit) {
                 if (attempt < candidates.lastIndex) {
                     attempt += 1
                 } else {
-                    errorText = describeFailure(tried, error)
+                    errorText = if (!com.ghonem.iptv.data.Connectivity.hasNetwork(context)) {
+                        com.ghonem.iptv.data.Messages.NO_NETWORK
+                    } else {
+                        describeFailure(tried, error)
+                    }
                 }
             }
         }

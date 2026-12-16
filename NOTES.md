@@ -155,6 +155,16 @@ there documents what ships rather than restricting anything.
 - `XtreamException` carries `serverSide`, which is how the code tells "wrong password" from
   "server is wrong" without putting either on screen.
 
+- Profile screen (`ui/ProfileSheet.kt`, `ProfileSheet`): username, panel status, expiry as an
+  Arabic date with the days left (`AppState.expiryText()`), current server label, app version,
+  saved accounts, and logout behind a confirm dialog.
+- Connection indicator (`ProfileSheet.ConnectionBlock`): colour dot and milliseconds from
+  `AppState.measureConnection()` -> `XtreamApi.ping()`, green under 150 ms, gold under 400,
+  red when nothing came back, plus the connection type from `Connectivity.type()`.
+- Multi-account: `data/SavedAccount`, `Store.accounts()` / `Store.saveAccounts()`,
+  `AppState.accounts`, `switchToAccount()`, `deleteAccount()`, `rememberAccount()`. Each saved
+  account keeps its own server index, and the last one still opens on launch through `restore()`.
+
 ## What is in 1.0.30
 
 - The server is chosen on the login screen. The line under the button reads

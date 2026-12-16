@@ -35,6 +35,33 @@ class Store(context: Context) {
     fun pass(): String? = prefs.getString("pass", null)
     fun serverIndex(): Int = prefs.getInt("server", 0)
 
+    fun accounts(): List<SavedAccount> {
+        val raw = prefs.getString("accounts", null) ?: return emptyList()
+        return try {
+            val array = JSONArray(raw)
+            (0 until array.length()).mapNotNull { index ->
+                val item = array.optJSONObject(index) ?: return@mapNotNull null
+                val user = item.optString("user", "")
+                if (user.isBlank()) null
+                else SavedAccount(user, item.optString("pass", ""), item.optInt("server", 0))
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    fun saveAccounts(list: List<SavedAccount>) {
+        val array = JSONArray()
+        for (account in list) {
+            array.put(JSONObject().apply {
+                put("user", account.user)
+                put("pass", account.pass)
+                put("server", account.serverIndex)
+            })
+        }
+        prefs.edit().putString("accounts", array.toString()).apply()
+    }
+
     fun saveServerIndex(index: Int) {
         prefs.edit().putInt("server", index).apply()
     }

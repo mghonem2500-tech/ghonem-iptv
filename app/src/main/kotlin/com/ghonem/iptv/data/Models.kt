@@ -40,6 +40,9 @@ data class Episode(
 
 data class AuthResult(val status: String?, val expires: String?)
 
+/** One saved login, so several subscriptions can live in the app at once. */
+data class SavedAccount(val user: String, val pass: String, val serverIndex: Int)
+
 data class PlayRequest(
     val url: String,
     val title: String,

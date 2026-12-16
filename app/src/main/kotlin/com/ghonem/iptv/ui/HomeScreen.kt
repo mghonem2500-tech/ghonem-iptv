@@ -81,6 +81,7 @@ private val navItems = listOf(
 @Composable
 fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit, onCheckUpdate: () -> Unit = {}) {
     var tab by remember { mutableStateOf(0) }
+    var profileOpen by remember { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val compact = maxWidth > maxHeight
     Column(
@@ -90,7 +91,13 @@ fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit, onCheckUpdate: ()
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         var searching by remember { mutableStateOf(false) }
-        TopBar(state, compact = compact, onSearch = { searching = true }, onCheckUpdate = onCheckUpdate)
+        TopBar(
+            state,
+            compact = compact,
+            onSearch = { searching = true },
+            onCheckUpdate = onCheckUpdate,
+            onOpenProfile = { profileOpen = true }
+        )
         Box(Modifier.weight(1f)) {
             if (searching) {
                 SearchTab(state, onPlay = { searching = false; onPlay(it) })
@@ -106,11 +113,24 @@ fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit, onCheckUpdate: ()
         }
         BottomBar(selected = if (searching) -1 else tab, compact = compact, onSelect = { searching = false; tab = it })
     }
+    if (profileOpen) {
+        ProfileSheet(
+            state = state,
+            onClose = { profileOpen = false },
+            onAddAccount = { profileOpen = false; state.logout() }
+        )
+    }
     }
 }
 
 @Composable
-private fun TopBar(state: AppState, compact: Boolean, onSearch: () -> Unit, onCheckUpdate: () -> Unit) {
+private fun TopBar(
+    state: AppState,
+    compact: Boolean,
+    onSearch: () -> Unit,
+    onCheckUpdate: () -> Unit,
+    onOpenProfile: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -155,11 +175,16 @@ private fun TopBar(state: AppState, compact: Boolean, onSearch: () -> Unit, onCh
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(Palette.Surface)
-                    .clickable { state.logout() },
+                    .background(Palette.Gold)
+                    .clickable(onClick = onOpenProfile),
                 contentAlignment = Alignment.Center
             ) {
-                Text("خروج", color = Palette.TextDim, fontSize = 10.sp)
+                Text(
+                    (state.user ?: "؟").take(1).uppercase(),
+                    color = Color(0xFF1A1400),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
         if (!compact) Spacer(Modifier.height(Space.m))

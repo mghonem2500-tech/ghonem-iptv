@@ -135,6 +135,9 @@ class XtreamApi(private val client: OkHttpClient) {
         } catch (e: IOException) {
             -1
         }
+        if (firstCode == 401 || firstCode == 403) {
+            throw CredentialException("السيرفر رد " + firstCode)
+        }
         if (firstCode != 404 && firstCode != 405 && firstCode != 400 && firstCode != -1) {
             throw XtreamException("السيرفر رد بخطأ HTTP " + firstCode)
         }
@@ -145,6 +148,9 @@ class XtreamApi(private val client: OkHttpClient) {
         try {
             client.newCall(get).execute().use { response ->
                 val body = response.body?.string()
+                if (response.code == 401 || response.code == 403) {
+                    throw CredentialException("السيرفر رد " + response.code)
+                }
                 if (!response.isSuccessful) throw XtreamException("السيرفر رد بخطأ HTTP " + response.code)
                 if (body.isNullOrBlank()) throw XtreamException("السيرفر رد فاضي")
                 return body
@@ -289,10 +295,30 @@ class XtreamApi(private val client: OkHttpClient) {
                 attempts.add(Attempt(path, 200, "بيانات غلط", url, agent.label))
                 throw CredentialException(info?.text("message") ?: "اسم المستخدم أو كلمة المرور غلط")
             }
+            if (code == 401 || code == 403) {
+                attempts.add(Attempt(path, code, "بيانات مرفوضة", url, agent.label))
+                throw CredentialException("السيرفر رد " + code)
+            }
             attempts.add(Attempt(path, code.takeIf { it > 0 }, noteFor(code), url, agent.label))
             if (code != 404) return null
         }
         return null
+    }
+
+    /** Round trip to the panel root in milliseconds; null when nothing came back. */
+    fun ping(baseUrl: String): Long? {
+        val target = baseUrl.trim().trimEnd('/') + "/"
+        val request = Request.Builder()
+            .url(target)
+            .header("User-Agent", UserAgents.DEFAULT)
+            .get()
+            .build()
+        val started = System.nanoTime()
+        return try {
+            client.newCall(request).execute().use { (System.nanoTime() - started) / 1_000_000 }
+        } catch (e: Exception) {
+            null
+        }
     }
 
     private fun noteFor(code: Int): String = when (code) {

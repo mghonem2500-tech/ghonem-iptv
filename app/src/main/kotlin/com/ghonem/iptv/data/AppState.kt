@@ -19,6 +19,7 @@ private const val LOG_TAG = "GhonemIPTV"
 
 class AppState(context: Context) {
 
+    private val appContext = context.applicationContext
     val store = Store(context)
 
     private val client: OkHttpClient = OkHttpClient.Builder()
@@ -73,7 +74,17 @@ class AppState(context: Context) {
     var favList by mutableStateOf<List<FavEntry>>(emptyList())
         internal set
 
+    var accounts by mutableStateOf<List<SavedAccount>>(emptyList())
+        internal set
+    var latencyMs by mutableStateOf<Long?>(null)
+        internal set
+    var latencyBusy by mutableStateOf(false)
+        internal set
+    var connectionType by mutableStateOf("")
+        internal set
+
     init {
+        accounts = store.accounts()
         progressList = store.progress()
         favList = store.favourites()
         serverIndex = store.serverIndex().coerceIn(0, Servers.list.lastIndex)
@@ -85,6 +96,53 @@ class AppState(context: Context) {
             return ServerConfig("custom", "رابط مخصص", link)
         }
         return Servers.byIndex(serverIndex)
+    }
+
+    /** The active account's status as the panel reported it. */
+    fun accountStatus(): String? = session?.auth?.status
+
+    /** Expiry as a readable Arabic date plus the days left, or null when the panel sent none. */
+    fun expiryText(): String? {
+        val raw = session?.auth?.expires ?: return null
+        if (raw.isBlank() || raw == "null") return null
+        val epoch = raw.toLongOrNull() ?: return null
+        val format = java.text.SimpleDateFormat("d MMMM yyyy", java.util.Locale("ar", "EG"))
+        val text = format.format(java.util.Date(epoch * 1000L))
+        val days = (epoch * 1000L - System.currentTimeMillis()) / 86_400_000L
+        return if (days >= 0) text + " · باقي " + days + " يوم" else text + " · منتهي"
+    }
+
+    /** Measures the round trip to the active server, and reads the connection type. */
+    fun measureConnection() {
+        connectionType = Connectivity.type(appContext)
+        val server = currentServer()
+        scope.launch {
+            latencyBusy = true
+            latencyMs = withContext(Dispatchers.IO) { api.ping(server.baseUrl) }
+            latencyBusy = false
+        }
+    }
+
+    /** Switches to another saved account: its own credentials and its own last server. */
+    fun switchToAccount(account: SavedAccount) {
+        if (busy) return
+        if (account.user == user) return
+        chooseServer(account.serverIndex)
+        login(account.user, account.pass, "")
+    }
+
+    /** Forgets a saved account. Logging out of the active one is the caller's choice. */
+    fun deleteAccount(username: String) {
+        val updated = accounts.filterNot { it.user == username }
+        accounts = updated
+        store.saveAccounts(updated)
+        if (user == username) logout()
+    }
+
+    private fun rememberAccount(username: String, password: String, index: Int) {
+        val updated = accounts.filterNot { it.user == username } + SavedAccount(username, password, index)
+        accounts = updated
+        store.saveAccounts(updated)
     }
 
     /** Picks the server the login will authenticate against. Nothing is contacted here. */
@@ -119,6 +177,7 @@ class AppState(context: Context) {
                 pass = password
                 status = describe(connected, null)
                 store.saveLogin(username, password, serverIndex)
+                rememberAccount(username, password, serverIndex)
                 loggedIn = true
                 busy = false
                 error = null
@@ -176,6 +235,7 @@ class AppState(context: Context) {
                 session = connected
                 status = describe(connected, null)
                 store.saveLogin(username, password, index)
+                rememberAccount(username, password, index)
                 liveCats = emptyList()
                 vodCats = emptyList()
                 seriesCats = emptyList()
@@ -419,9 +479,9 @@ class AppState(context: Context) {
      */
     private fun friendly(e: Exception, server: ServerConfig): String {
         val text = when {
-            e is CredentialException -> Messages.LOGIN_CREDENTIALS
-            e is XtreamException || e is IOException -> Messages.LOGIN_SERVER
-            else -> Messages.LOGIN_UNKNOWN
+            !Connectivity.hasNetwork(appContext) -> Messages.NO_NETWORK
+            e is CredentialException -> Messages.CREDENTIALS
+            else -> Messages.CANNOT_REACH
         }
         Log.w(LOG_TAG, "login/switch failed on " + server.id + " -> " + text + " | " +
             e.javaClass.simpleName + ": " + e.message)
@@ -432,6 +492,6 @@ class AppState(context: Context) {
     private fun loadFailure(e: Exception, server: ServerConfig): String {
         Log.w(LOG_TAG, "load failed on " + server.id + " | " +
             e.javaClass.simpleName + ": " + e.message)
-        return Messages.LOAD_FAILED
+        return if (!Connectivity.hasNetwork(appContext)) Messages.NO_NETWORK else Messages.LOAD_FAILED
     }
 }
