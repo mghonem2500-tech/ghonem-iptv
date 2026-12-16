@@ -87,6 +87,17 @@ class Store(context: Context) {
         prefs.edit().putString("user", user).putString("pass", pass).putInt("server", serverIndex).apply()
     }
 
+    /** How the last working session was shaped, so an offline launch can reopen it. */
+    fun saveSessionShape(m3u: Boolean, apiPath: String?) {
+        prefs.edit()
+            .putBoolean("session_m3u", m3u)
+            .putString("session_api_path", apiPath)
+            .apply()
+    }
+
+    fun sessionM3u(): Boolean = prefs.getBoolean("session_m3u", false)
+    fun sessionApiPath(): String? = prefs.getString("session_api_path", null)
+
     fun customLink(): String? = prefs.getString("custom_link", null)
 
     fun saveCustomLink(link: String?) {

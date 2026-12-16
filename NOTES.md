@@ -136,6 +136,44 @@ because he hands this app to other people. Three places enforce that:
 The security config also sets `base-config cleartextTrafficPermitted="true"`, so the domain list
 there documents what ships rather than restricting anything.
 
+## What is in 1.0.40
+
+Two things, both in the same build.
+
+**The offline crash.** With the network off, opening the app closed it. The cause was in
+`AppState.loadCatalogue`: six `async` calls run in parallel, and when all six failed (no DNS at
+all, so every host lookup died) only the first `await()` was inside the try/catch. The other
+failures had no awaiter, reached the thread's default handler, and MIUI showed "التطبيق توقف".
+What changed:
+
+- `AppState.guarded { }` wraps every call and returns `Result<T>` instead of throwing, so no
+  child coroutine can fail. Each result is applied on its own: whatever arrived still shows,
+  and the first failure becomes one sentence.
+- `AppState` now has a `CoroutineExceptionHandler` on its scope. Anything that still escapes
+  becomes a message and clears the busy flags instead of closing the process.
+- `GhonemApp.onCreate` installs a default uncaught handler that logs under `GhonemIPTV` before
+  the system dialog, for anything outside coroutines.
+- `restore()` opens the app on the saved login when there is no network at all
+  (`openOffline`), instead of trying a login that cannot work. `Store.saveSessionShape` keeps
+  whether the last working session was M3U and which api path it used, so the offline screen
+  reopens the right shape.
+- A single `ConnectivityManager` callback per process (`registerNetworkWatcher`) calls
+  `onNetworkBack()`, which reloads the catalogue by itself when a network appears again.
+- `login()` answers with `Messages.NO_NETWORK` immediately when the phone is offline.
+
+Tests: `OfflineLaunchTest` (Robolectric) covers the launch with no network, the login fast
+fail, all six calls failing at once with no exception reaching the thread handler, and the
+automatic reload when a network comes back. `Connectivity.override` exists only for those
+tests.
+
+**The renewal reminder.** `ui/ExpiryDialog.kt` draws a light, centered card over the app when
+`AppState.daysLeft()` is 7 or less, and again with different wording when the subscription has
+already ended. `حسنا` requests focus as it appears, so the centre key on a TV remote or a phone
+closes it. It shows at most once per launch (`AppState.renewalDismissed`, process-level), never
+blocks anything (no session or a failed licence check means no dialog), and the WhatsApp button
+tries `whatsapp://` then `wa.me`, then a plain sentence if neither opens. The reminder carries
+no dates, ids or addresses: `Messages.renewalLine` is days only.
+
 ## What is in 1.0.38
 
 - **The release build is now the shipped build.** `:app:assembleRelease`, signed with the stable

@@ -97,6 +97,14 @@ fun Root(state: AppState) {
         }
     }
 
+    // Renewal reminder. It needs a licence answer, so no session or a failed check simply
+    // means no dialog: it can never hold the app up. Once closed it stays closed until the
+    // next launch, and the countdown decides whether it comes back at all.
+    val daysLeft = if (state.loggedIn) state.daysLeft() else null
+    if (daysLeft != null && daysLeft <= 7 && !AppState.renewalDismissed) {
+        ExpiryDialog(daysLeft = daysLeft, onDismiss = { AppState.renewalDismissed = true })
+    }
+
     val available = update
     if (available != null) {
         AlertDialog(

@@ -1,10 +1,14 @@
 package com.ghonem.iptv.data
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -13,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import java.io.IOException
+import java.lang.ref.WeakReference
 import java.util.concurrent.TimeUnit
 
 private const val LOG_TAG = "GhonemIPTV"
@@ -30,7 +35,21 @@ class AppState(context: Context) {
 
     private val api = XtreamApi(client)
 
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    /**
+     * Last line of defence. A coroutine that fails without anyone awaiting it would
+     * otherwise reach the thread's default handler and close the app, which is exactly
+     * what a dead DNS made the parallel catalogue calls do. Here it becomes a message.
+     */
+    private val coroutineErrors = CoroutineExceptionHandler { _, e ->
+        Log.e(LOG_TAG, "uncaught coroutine failure", e)
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            busy = false
+            catalogueBusy = false
+            if (loggedIn) catalogueError = Messages.LOAD_FAILED else error = Messages.CANNOT_REACH
+        }
+    }
+
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + coroutineErrors)
 
     var user by mutableStateOf<String?>(null)
         internal set
@@ -88,6 +107,7 @@ class AppState(context: Context) {
         progressList = store.progress()
         favList = store.favourites()
         serverIndex = store.serverIndex().coerceIn(0, Servers.list.lastIndex)
+        registerNetworkWatcher()
     }
 
     fun currentServer(): ServerConfig {
@@ -128,6 +148,22 @@ class AppState(context: Context) {
         return "ينتهي " + date + " · " + remaining
     }
 
+    /**
+     * Whole calendar days until the subscription ends, counted the same way as
+     * [expiryText]: negative once it has passed, null when the licence check told us
+     * nothing. The renewal reminder reads only this.
+     */
+    fun daysLeft(): Int? {
+        val raw = session?.auth?.expires ?: return null
+        if (raw.isBlank() || raw == "null") return null
+        val epoch = raw.toLongOrNull() ?: return null
+        val startOfToday = midnight(java.util.Calendar.getInstance())
+        val startOfExpiry = midnight(java.util.Calendar.getInstance().apply { timeInMillis = epoch * 1000L })
+        return Math.round(
+            (startOfExpiry.timeInMillis - startOfToday.timeInMillis).toDouble() / 86_400_000.0
+        ).toInt()
+    }
+
     private fun midnight(calendar: java.util.Calendar): java.util.Calendar {
         val copy = calendar.clone() as java.util.Calendar
         copy.set(java.util.Calendar.HOUR_OF_DAY, 0)
@@ -144,9 +180,11 @@ class AppState(context: Context) {
         val server = currentServer()
         scope.launch {
             latencyBusy = true
-            latencyMs = kotlinx.coroutines.withTimeoutOrNull(6000L) {
-                withContext(Dispatchers.IO) { api.ping(server.baseUrl) }
-            }
+            latencyMs = guarded {
+                kotlinx.coroutines.withTimeoutOrNull(6000L) {
+                    withContext(Dispatchers.IO) { api.ping(server.baseUrl) }
+                }
+            }.getOrNull()
             latencyBusy = false
         }
     }
@@ -184,6 +222,10 @@ class AppState(context: Context) {
 
     fun login(username: String, password: String, link: String? = null) {
         if (busy) return
+        if (!Connectivity.hasNetwork(appContext)) {
+            error = Messages.NO_NETWORK
+            return
+        }
         val pasted = link?.trim().orEmpty()
         if (pasted.isNotBlank()) {
             loginWithLink(pasted, username, password)
@@ -205,12 +247,15 @@ class AppState(context: Context) {
                 pass = password
                 status = describe(connected, null)
                 store.saveLogin(username, password, serverIndex)
+                store.saveSessionShape(connected.m3u, connected.apiPath)
                 rememberAccount(username, password, serverIndex)
                 loggedIn = true
                 busy = false
                 error = null
                 loadCatalogue()
-            } catch (e: Exception) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
                 busy = false
                 loggedIn = false
                 error = friendly(e, server)
@@ -232,11 +277,14 @@ class AppState(context: Context) {
                 pass = password.ifBlank { null }
                 status = describe(connected, "رابط مخصص")
                 store.saveLogin(username, password, serverIndex)
+                store.saveSessionShape(connected.m3u, connected.apiPath)
                 loggedIn = true
                 busy = false
                 error = null
                 loadCatalogue()
-            } catch (e: Exception) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
                 busy = false
                 loggedIn = false
                 error = friendly(e, Servers.byIndex(serverIndex))
@@ -263,6 +311,7 @@ class AppState(context: Context) {
                 session = connected
                 status = describe(connected, null)
                 store.saveLogin(username, password, index)
+                store.saveSessionShape(connected.m3u, connected.apiPath)
                 rememberAccount(username, password, index)
                 liveCats = emptyList()
                 vodCats = emptyList()
@@ -272,7 +321,9 @@ class AppState(context: Context) {
                 series = emptyList()
                 busy = false
                 loadCatalogue()
-            } catch (e: Exception) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
                 busy = false
                 error = friendly(e, target)
             }
@@ -285,6 +336,11 @@ class AppState(context: Context) {
         val savedPass = store.pass()
         if (savedLink == null && (savedUser == null || savedPass == null)) return
         if (loggedIn || busy) return
+        if (!Connectivity.hasNetwork(appContext)) {
+            // Airplane mode: open the app on the saved login and say so in one sentence.
+            openOffline(savedUser, savedPass, savedLink)
+            return
+        }
         login(savedUser.orEmpty(), savedPass.orEmpty(), savedLink)
     }
 
@@ -307,46 +363,177 @@ class AppState(context: Context) {
         series = emptyList()
     }
 
+    // ---------------------------------------------------------------- offline
+
+    /**
+     * Opens the app on the saved login when the phone has no network at all, so a launch
+     * in airplane mode shows the normal screen with one sentence instead of failing the
+     * login and closing. Nothing is contacted here.
+     */
+    private fun openOffline(savedUser: String?, savedPass: String?, savedLink: String?) {
+        val server = Servers.byIndex(serverIndex)
+        session = PanelSession(
+            baseUrl = savedLink ?: server.baseUrl,
+            apiPath = store.sessionApiPath(),
+            m3u = store.sessionM3u(),
+            auth = null,
+            attempts = emptyList(),
+            playlistUrl = null
+        )
+        customActive = savedLink != null
+        customLink = savedLink
+        user = savedUser
+        pass = savedPass
+        status = null
+        loggedIn = true
+        busy = false
+        error = null
+        connectionType = "مفيش نت"
+        catalogueError = Messages.NO_NETWORK
+        Log.i(LOG_TAG, "opened offline on " + server.id)
+    }
+
+    private fun registerNetworkWatcher() {
+        val manager = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        current = WeakReference(this)
+        if (watcherRegistered) return
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    current.get()?.onNetworkBack()
+                }
+            }
+        }
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 24) {
+                manager.registerDefaultNetworkCallback(callback)
+            } else {
+                manager.registerNetworkCallback(android.net.NetworkRequest.Builder().build(), callback)
+            }
+            watcherRegistered = true
+        } catch (e: Throwable) {
+            Log.w(LOG_TAG, "network watcher not registered: " + e.javaClass.simpleName)
+        }
+    }
+
+    /**
+     * Called when a network becomes usable again. Whatever failed while the phone was
+     * offline reloads by itself, so he never has to press retry after turning data back on.
+     */
+    internal fun onNetworkBack() {
+        connectionType = Connectivity.type(appContext)
+        if (!loggedIn) {
+            if (user != null && pass != null) restore()
+            return
+        }
+        if (busy) return
+        if (catalogueBusy) return
+        if (catalogueError != null || live.isEmpty()) {
+            Log.i(LOG_TAG, "network back, reloading catalogue")
+            loadCatalogue()
+        }
+        measureConnection()
+    }
+
+    /** Runs one call and keeps its failure as a value, so no child coroutine can die. */
+    private suspend fun <T> guarded(block: suspend () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        Result.failure(e)
+    }
+
+    /**
+     * Loads the whole catalogue. Every call is isolated: whatever one of them throws
+     * becomes a message, and whatever the others returned still reaches the screen.
+     */
     fun loadCatalogue() {
         val current = session ?: return
         val username = user.orEmpty()
         val password = pass.orEmpty()
+        val server = currentServer()
         catalogueBusy = true
         catalogueError = null
         scope.launch {
+            var firstFailure: Throwable? = null
+            fun keep(result: Result<*>) {
+                result.exceptionOrNull()?.let { if (firstFailure == null) firstFailure = it }
+            }
             try {
                 if (current.m3u) {
-                    val text = withContext(Dispatchers.IO) {
-                        val link = current.playlistUrl
-                        if (link != null) api.fetchPlaylistUrl(link)
-                        else api.fetchPlaylist(current.baseUrl, username, password)
+                    val text = guarded {
+                        withContext(Dispatchers.IO) {
+                            val link = current.playlistUrl
+                            if (link != null) api.fetchPlaylistUrl(link)
+                            else api.fetchPlaylist(current.baseUrl, username, password)
+                        }
                     }
-                    val catalog = withContext(Dispatchers.Default) { XtreamApi.parsePlaylist(text) }
-                    liveCats = catalog.liveCategories
-                    live = catalog.live
-                    vodCats = catalog.vodCategories
-                    vod = catalog.movies
-                    seriesCats = emptyList()
-                    series = emptyList()
-                    status = describe(current, null) + "  •  " + live.size + " قناة و" + vod.size + " فيلم"
+                    keep(text)
+                    val raw = text.getOrNull()
+                    if (raw != null) {
+                        val catalog = guarded {
+                            withContext(Dispatchers.Default) { XtreamApi.parsePlaylist(raw) }
+                        }
+                        keep(catalog)
+                        catalog.getOrNull()?.let { parsed ->
+                            liveCats = parsed.liveCategories
+                            live = parsed.live
+                            vodCats = parsed.vodCategories
+                            vod = parsed.movies
+                            seriesCats = emptyList()
+                            series = emptyList()
+                            status = describe(current, null) + "  •  " + live.size + " قناة و" + vod.size + " فيلم"
+                        }
+                    }
                 } else {
                     api.apiPath = current.apiPath ?: "player_api.php"
-                    val liveCategories = async(Dispatchers.IO) { api.liveCategories(current.baseUrl, username, password) }
-                    val liveStreams = async(Dispatchers.IO) { api.liveStreams(current.baseUrl, username, password) }
-                    val vodCategories = async(Dispatchers.IO) { api.vodCategories(current.baseUrl, username, password) }
-                    val vodStreams = async(Dispatchers.IO) { api.vodStreams(current.baseUrl, username, password) }
-                    val seriesCategories = async(Dispatchers.IO) { api.seriesCategories(current.baseUrl, username, password) }
-                    val seriesItems = async(Dispatchers.IO) { api.seriesList(current.baseUrl, username, password) }
-                    liveCats = liveCategories.await()
-                    live = liveStreams.await()
-                    vodCats = vodCategories.await()
-                    vod = vodStreams.await()
-                    seriesCats = seriesCategories.await()
-                    series = seriesItems.await()
+                    // Six calls in parallel. Each one hands back its failure as a value:
+                    // one dead network fails all six at once, and before this the five
+                    // nobody awaited took the process down instead of showing a message.
+                    val liveCategoriesCall = async(Dispatchers.IO) {
+                        guarded { api.liveCategories(current.baseUrl, username, password) }
+                    }
+                    val liveStreamsCall = async(Dispatchers.IO) {
+                        guarded { api.liveStreams(current.baseUrl, username, password) }
+                    }
+                    val vodCategoriesCall = async(Dispatchers.IO) {
+                        guarded { api.vodCategories(current.baseUrl, username, password) }
+                    }
+                    val vodStreamsCall = async(Dispatchers.IO) {
+                        guarded { api.vodStreams(current.baseUrl, username, password) }
+                    }
+                    val seriesCategoriesCall = async(Dispatchers.IO) {
+                        guarded { api.seriesCategories(current.baseUrl, username, password) }
+                    }
+                    val seriesCall = async(Dispatchers.IO) {
+                        guarded { api.seriesList(current.baseUrl, username, password) }
+                    }
+                    val liveCategoriesResult = liveCategoriesCall.await()
+                    keep(liveCategoriesResult)
+                    liveCategoriesResult.getOrNull()?.let { liveCats = it }
+                    val liveStreamsResult = liveStreamsCall.await()
+                    keep(liveStreamsResult)
+                    liveStreamsResult.getOrNull()?.let { live = it }
+                    val vodCategoriesResult = vodCategoriesCall.await()
+                    keep(vodCategoriesResult)
+                    vodCategoriesResult.getOrNull()?.let { vodCats = it }
+                    val vodStreamsResult = vodStreamsCall.await()
+                    keep(vodStreamsResult)
+                    vodStreamsResult.getOrNull()?.let { vod = it }
+                    val seriesCategoriesResult = seriesCategoriesCall.await()
+                    keep(seriesCategoriesResult)
+                    seriesCategoriesResult.getOrNull()?.let { seriesCats = it }
+                    val seriesResult = seriesCall.await()
+                    keep(seriesResult)
+                    seriesResult.getOrNull()?.let { series = it }
                 }
-            } catch (e: Exception) {
-                catalogueError = loadFailure(e, currentServer())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                if (firstFailure == null) firstFailure = e
             } finally {
+                firstFailure?.let { catalogueError = loadFailure(it, server) }
                 catalogueBusy = false
             }
         }
@@ -367,7 +554,9 @@ class AppState(context: Context) {
                     api.vodDetails(base(), username, password, vodId)
                 }
                 onResult(details, null)
-            } catch (e: Exception) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
                 onResult(null, loadFailure(e, server))
             }
         }
@@ -388,7 +577,9 @@ class AppState(context: Context) {
                     api.seriesDetails(base(), username, password, seriesId)
                 }
                 onResult(details, null)
-            } catch (e: Exception) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
                 onResult(null, loadFailure(e, server))
             }
         }
@@ -424,7 +615,9 @@ class AppState(context: Context) {
                 episodeCache[seriesId] = list
                 episodeCacheVersion += 1
                 onResult(list, null)
-            } catch (e: Exception) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
                 onResult(null, loadFailure(e, server))
             }
         }
@@ -523,7 +716,7 @@ class AppState(context: Context) {
      * Login, switching and adding an account all end here. The user gets one sentence;
      * the technical reason (path, status, user agent, exception) goes to logcat only.
      */
-    private fun friendly(e: Exception, server: ServerConfig): String {
+    private fun friendly(e: Throwable, server: ServerConfig): String {
         val text = when {
             !Connectivity.hasNetwork(appContext) -> Messages.NO_NETWORK
             e is CredentialException -> Messages.CREDENTIALS
@@ -535,9 +728,22 @@ class AppState(context: Context) {
     }
 
     /** Catalogue, film and series failures after a working login. */
-    private fun loadFailure(e: Exception, server: ServerConfig): String {
+    private fun loadFailure(e: Throwable, server: ServerConfig): String {
         Log.w(LOG_TAG, "load failed on " + server.id + " | " +
             e.javaClass.simpleName + ": " + e.message)
         return if (!Connectivity.hasNetwork(appContext)) Messages.NO_NETWORK else Messages.LOAD_FAILED
+    }
+
+    companion object {
+        /** One watcher per process: the activity is recreated, AppState comes back with it. */
+        private var watcherRegistered = false
+        private var current = WeakReference<AppState>(null)
+
+        /**
+         * Set when the renewal reminder is closed. It lives for the process, so closing it
+         * hides it until the next launch and never for good.
+         */
+        @Volatile
+        var renewalDismissed = false
     }
 }

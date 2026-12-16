@@ -27,4 +27,27 @@ object Messages {
 
     /** Playback gave up. */
     const val PLAY_FAILED = "مش قادر يشغّل القناة دي دلوقتي. جرّب تاني."
+
+    // ---- Renewal reminder. Days only: no dates, no ids, no addresses. ----
+
+    const val RENEW_TITLE = "اشتراكك قرّب يخلص"
+    const val EXPIRED_TITLE = "اشتراكك خلص"
+    const val RENEW_OK = "حسنا"
+    const val RENEW_WHATSAPP = "كلّمنا على واتساب"
+    const val WHATSAPP_MISSING = "مفيش واتساب على الجهاز ده"
+
+    /** The provider's renewal number, in the international form WhatsApp expects. */
+    const val RENEW_PHONE = "201020054085"
+
+    /** What the WhatsApp button offers to send. One plain sentence, in his voice. */
+    const val RENEW_WHATSAPP_TEXT = "السلام عليكم، عايز أجدّد اشتراك مشغل IPTV."
+
+    /** One sentence for the reminder, from the number of days the licence check returned. */
+    fun renewalLine(daysLeft: Int): String = when {
+        daysLeft < 0 -> "الاشتراك انتهى. عايز تجدد؟ كلّمنا على واتساب."
+        daysLeft == 0 -> "الاشتراك بينتهي النهاردة. عايز تجدد؟ كلّمنا على واتساب."
+        daysLeft == 1 -> "باقي يوم واحد على آخر الاشتراك. عايز تجدد؟ كلّمنا على واتساب."
+        daysLeft == 2 -> "باقي يومين على آخر الاشتراك. عايز تجدد؟ كلّمنا على واتساب."
+        else -> "باقي " + daysLeft + " أيام على آخر الاشتراك. عايز تجدد؟ كلّمنا على واتساب."
+    }
 }

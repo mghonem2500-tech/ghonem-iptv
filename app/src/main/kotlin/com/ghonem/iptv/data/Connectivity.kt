@@ -7,8 +7,15 @@ import android.net.NetworkCapabilities
 /** What the phone itself reports about being online, used to word failures and the profile. */
 object Connectivity {
 
+    /**
+     * Set only by tests, to stand in for an airplane-mode phone. Null means read the real
+     * state of the device.
+     */
+    internal var override: Boolean? = null
+
     /** True when there is a network with internet capability. Unknown counts as online. */
     fun hasNetwork(context: Context): Boolean {
+        override?.let { return it }
         val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             ?: return true
         val network = manager.activeNetwork ?: return false
