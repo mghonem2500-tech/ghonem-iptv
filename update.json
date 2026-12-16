@@ -1,7 +1,7 @@
 {
-  "versionCode": 10025,
-  "versionName": "1.0.25",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.25/GhonemIPTV-1.0.25.apk",
-  "sha256": "79cf01051218505a6ceef0d3a5ae4b0ac305b5d129ffc0a283f74f39eac29347",
-  "notes": "كروت الصفوف بقت بتتقاس على ارتفاع الشاشة كمان فالعنوان بيبان كامل في الوضع الأفقي، وآخر حاجة في أي صفحة بتقدر توصلها فوق الشريط السفلي."
+  "versionCode": 10026,
+  "versionName": "1.0.26",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.26/GhonemIPTV-1.0.26.apk",
+  "sha256": "5d3cf6837fda87ece29765e6fb56a371c23ff9b12a64f15f7ea59577b0fd1285",
+  "notes": "كروت الصفوف بقت بتتقاس على ارتفاع الشاشة، ومربعات الأقسام بقت ٤ في السطر في الوضع الأفقي."
 }

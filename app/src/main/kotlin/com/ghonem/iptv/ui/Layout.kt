@@ -24,8 +24,8 @@ object Grid {
     fun minCategory(width: Dp): Dp = when {
         width < 400.dp -> 150.dp
         width < 600.dp -> 164.dp
-        width < 900.dp -> 196.dp
-        else -> 210.dp
+        width < 900.dp -> 180.dp
+        else -> 190.dp
     }
 
     fun gap(width: Dp): Dp = if (width < 600.dp) 12.dp else 16.dp
