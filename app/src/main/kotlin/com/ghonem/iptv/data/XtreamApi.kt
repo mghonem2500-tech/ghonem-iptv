@@ -200,7 +200,7 @@ class XtreamApi(private val client: OkHttpClient) {
         val lines = attempts.joinToString("\n") {
             it.path + " → " + (it.status?.toString() ?: "مفيش اتصال") + " (" + it.agent + ")"
         }
-        throw XtreamException("مفيش مسار بيرد\n" + lines + "\nالرابط اللي وصلني: " + base)
+        throw XtreamException("مفيش مسار بيرد\n" + lines + "\nالرابط اللي وصلني: " + maskSecrets(base))
     }
 
     /** Fetches the link as a playlist, exactly as given. Null means it was not a playlist. */
@@ -248,7 +248,7 @@ class XtreamApi(private val client: OkHttpClient) {
                     return PanelSession(base, path, false, AuthResult(info?.text("status"), info?.text("exp_date")), attempts)
                 }
                 attempts.add(Attempt(path, 200, "بيانات غلط", url, agent.label))
-                throw CredentialException((info?.text("message") ?: "اسم المستخدم أو كلمة المرور غلط") + "\nالرابط: " + url)
+                throw CredentialException((info?.text("message") ?: "اسم المستخدم أو كلمة المرور غلط") + "\nالرابط: " + maskSecrets(url))
             }
             attempts.add(Attempt(path, code.takeIf { it > 0 }, noteFor(code), url, agent.label))
             if (code != 404) return null
@@ -417,6 +417,18 @@ class XtreamApi(private val client: OkHttpClient) {
 
     companion object {
         private val API_PATHS = listOf("player_api.php", "panel_api.php")
+
+        private val SECRET_PARAMS = listOf("password", "pass", "token", "api_key", "apikey", "auth")
+
+        /** Replaces secret query values with **** so a screenshot cannot leak them. */
+        fun maskSecrets(url: String): String {
+            var masked = url
+            for (key in SECRET_PARAMS) {
+                val pattern = Regex("(?i)([?&]" + key + "=)[^&]*")
+                masked = pattern.replace(masked) { match -> match.groupValues[1] + "****" }
+            }
+            return masked
+        }
 
         /** Keeps a link exactly as typed; only adds http:// when no scheme was given. */
         fun normaliseLink(raw: String): String {

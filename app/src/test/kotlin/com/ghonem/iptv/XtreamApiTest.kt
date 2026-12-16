@@ -181,7 +181,7 @@ class XtreamApiTest {
         }
         panel.start()
         try {
-            val link = panel.url("/get.php?username=mohamedghonem&password=secret&type=m3u_plus&output=ts").toString()
+            val link = panel.url("/get.php?username=testuser&password=secret&type=m3u_plus&output=ts").toString()
             val client = XtreamApi(OkHttpClient())
             val text = client.fetchPlaylistUrl(link)
             val catalog = XtreamApi.parsePlaylist(text)
@@ -189,7 +189,7 @@ class XtreamApiTest {
             val sent = panel.takeRequest().requestUrl!!
             assertEquals("m3u_plus", sent.queryParameter("type"))
             assertEquals("ts", sent.queryParameter("output"))
-            assertEquals("mohamedghonem", sent.queryParameter("username"))
+            assertEquals("testuser", sent.queryParameter("username"))
         } finally {
             panel.shutdown()
         }
@@ -259,9 +259,9 @@ class XtreamApiTest {
         panel.start()
         try {
             val client = XtreamApi(OkHttpClient())
-            val pasted = panel.url("/get.php?username=mohamedghonem&password=0508971235&type=m3u_plus&output=ts").toString()
+            val pasted = panel.url("/get.php?username=testuser&password=testpass1&type=m3u_plus&output=ts").toString()
             assertTrue(pasted.startsWith("http://"))
-            val session = client.connectAny(pasted, "mohamedghonem", "0508971235")
+            val session = client.connectAny(pasted, "testuser", "testpass1")
             assertTrue(session.m3u)
             assertNull(session.apiPath)
             assertEquals(pasted, session.playlistUrl)
@@ -271,7 +271,7 @@ class XtreamApiTest {
             assertEquals("/get.php", first.requestUrl!!.encodedPath)
             assertEquals("m3u_plus", first.requestUrl!!.queryParameter("type"))
             assertEquals("ts", first.requestUrl!!.queryParameter("output"))
-            assertEquals("0508971235", first.requestUrl!!.queryParameter("password"))
+            assertEquals("testpass1", first.requestUrl!!.queryParameter("password"))
             assertNull("discovery ran on a pasted playlist link", panel.takeRequest(1, java.util.concurrent.TimeUnit.MILLISECONDS))
         } finally {
             panel.shutdown()
@@ -311,5 +311,18 @@ class XtreamApiTest {
         assertEquals("http://a:1/x", XtreamApi.normaliseLink("http://a:1/x"))
         assertEquals("https://a:1/x", XtreamApi.normaliseLink("https://a:1/x"))
         assertEquals("http://a:1/x", XtreamApi.normaliseLink("  http://a:1/x  "))
+    }
+
+    @Test
+    fun secretsAreMaskedBeforeAnythingIsShown() {
+        val raw = "http://host:2095/player_api.php?username=testuser&password=testpass1&type=m3u_plus"
+        val masked = XtreamApi.maskSecrets(raw)
+        assertTrue(masked, masked.contains("password=****"))
+        assertTrue(masked, !masked.contains("testpass1"))
+        assertTrue(masked, masked.contains("host:2095"))
+        assertTrue(masked, masked.contains("/player_api.php"))
+        assertTrue(masked, masked.contains("username=testuser"))
+        assertEquals("http://h/x?token=****", XtreamApi.maskSecrets("http://h/x?token=abc123"))
+        assertEquals("http://h/x?a=1", XtreamApi.maskSecrets("http://h/x?a=1"))
     }
 }
