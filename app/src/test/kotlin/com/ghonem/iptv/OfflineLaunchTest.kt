@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ghonem.iptv.R
 import com.ghonem.iptv.data.AppState
 import com.ghonem.iptv.data.Connectivity
 import com.ghonem.iptv.data.Messages
@@ -105,7 +106,7 @@ class OfflineLaunchTest {
         shadowOf(Looper.getMainLooper()).idle()
 
         assertTrue("the app must open on the saved login, not sit on a spinner", state.loggedIn)
-        assertEquals(Messages.NO_NETWORK, state.catalogueError)
+        assertEquals(context.getString(R.string.msg_no_network), state.catalogueError)
         assertNull("no second, contradictory message", state.error)
         assertTrue("no request may run while the phone is offline", !state.busy)
         assertTrue("catalogue must not claim to be loading", !state.catalogueBusy)
@@ -119,7 +120,7 @@ class OfflineLaunchTest {
 
         state.login("user", "pass")
 
-        assertEquals(Messages.NO_NETWORK, state.error)
+        assertEquals(context.getString(R.string.msg_no_network), state.error)
         assertTrue(!state.busy)
     }
 
@@ -144,7 +145,7 @@ class OfflineLaunchTest {
             state.loadCatalogue()
             waitUntil("the catalogue load to settle") { !state.catalogueBusy }
 
-            assertEquals(Messages.LOAD_FAILED, state.catalogueError)
+            assertEquals(context.getString(R.string.msg_load_failed), state.catalogueError)
             assertNull("no exception may reach the thread handler", escaped)
             assertTrue("the screen must be usable again, not stuck loading", !state.catalogueBusy)
         } finally {
@@ -164,7 +165,7 @@ class OfflineLaunchTest {
 
         state.loadCatalogue()
         waitUntil("the failing load to settle") { !state.catalogueBusy }
-        assertEquals(Messages.LOAD_FAILED, state.catalogueError)
+        assertEquals(context.getString(R.string.msg_load_failed), state.catalogueError)
 
         // Same app state, reachable server: this is what the network callback triggers.
         state.session = PanelSession(

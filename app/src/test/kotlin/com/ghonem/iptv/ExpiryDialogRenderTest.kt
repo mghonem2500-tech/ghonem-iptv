@@ -21,6 +21,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.ghonem.iptv.data.AppState
 import com.ghonem.iptv.data.Category
 import com.ghonem.iptv.data.LiveChannel
+import com.ghonem.iptv.R
 import com.ghonem.iptv.data.Messages
 import com.ghonem.iptv.data.SectionState
 import com.ghonem.iptv.data.SeriesItem
@@ -56,6 +57,9 @@ class ExpiryDialogRenderTest {
     @get:Rule
     val rule = createComposeRule()
 
+    private val context: android.content.Context =
+        androidx.test.core.app.ApplicationProvider.getApplicationContext()
+
     /** He pressed «حسنا» and the dialog stayed: the tap must dismiss it. */
     @Test
     fun okButtonDismisses() {
@@ -63,7 +67,7 @@ class ExpiryDialogRenderTest {
         rule.setContent {
             GhonemTheme { ExpiryCard(daysLeft = 3, expiryDate = "18 سبتمبر 2026") { dismissed = true } }
         }
-        rule.onNodeWithText(Messages.RENEW_OK).performClick()
+        rule.onNodeWithText(context.getString(R.string.renew_ok)).performClick()
         assertTrue(dismissed)
     }
 
@@ -74,7 +78,7 @@ class ExpiryDialogRenderTest {
         rule.setContent {
             GhonemTheme { ExpiryCard(daysLeft = 3, expiryDate = "18 سبتمبر 2026") { dismissed = true } }
         }
-        rule.onNodeWithText(Messages.RENEW_WHATSAPP).performClick()
+        rule.onNodeWithText(context.getString(R.string.renew_whatsapp)).performClick()
         assertTrue(dismissed)
     }
 
@@ -186,19 +190,32 @@ class ExpiryDialogRenderTest {
 
     @Test
     fun sentencesCarryDaysOnly() {
-        assertTrue(Messages.renewalLine(7).contains("7"))
-        assertTrue(Messages.renewalLine(0).contains("النهاردة"))
-        assertTrue(Messages.renewalLine(-3).contains("انتهى"))
-        assertEquals("باقي يوم واحد على الانتهاء. للتجديد كلّمنا على واتساب", Messages.renewalLine(1))
-        assertEquals("باقي يومين على الانتهاء. للتجديد كلّمنا على واتساب", Messages.renewalLine(2))
-        assertEquals("باقي 7 أيام على الانتهاء", Messages.daysLine(7))
-        assertEquals("الاشتراك انتهى", Messages.EXPIRED_TITLE)
-        // No dates, no ids, no addresses anywhere in the reminder.
-        for (days in listOf(-5, -1, 0, 1, 2, 5, 7)) {
-            val line = Messages.renewalLine(days) + Messages.RENEW_TITLE + Messages.EXPIRED_TITLE
-            assertTrue("no slashes or dates in: " + line, !line.contains("/") && !line.contains(":"))
-            assertTrue("no http in: " + line, !line.contains("http"))
-            assertTrue("no digits beyond the day count in: " + line, !Regex("[0-9]{3,}").containsMatchIn(line))
+        // Both languages, because the switch means both are real.
+        for (tag in listOf("ar", "en")) {
+            val locale = if (tag == "en") java.util.Locale("en") else java.util.Locale("ar", "EG")
+            val config = android.content.res.Configuration(context.resources.configuration)
+            config.setLocales(android.os.LocaleList(locale))
+            val localised = context.createConfigurationContext(config)
+            val texts = listOf(
+                localised.getString(R.string.days_one),
+                localised.getString(R.string.days_two),
+                localised.getString(R.string.days_many, 7),
+                localised.getString(R.string.renew_title),
+                localised.getString(R.string.expired_title),
+                localised.getString(R.string.renew_hint),
+                localised.getString(R.string.renew_whatsapp)
+            )
+            for (line in texts) {
+                assertTrue(tag + ": empty string", line.isNotBlank())
+                assertTrue(tag + ": no slashes or dates in " + line, !line.contains("/") && !line.contains(":"))
+                assertTrue(tag + ": no http in " + line, !line.contains("http"))
+                assertTrue(tag + ": no ids in " + line, !Regex("[0-9]{3,}").containsMatchIn(line))
+            }
+            val sentence = localised.getString(R.string.days_many, 7)
+            assertTrue(
+                tag + ": the day count is in the sentence",
+                sentence.contains("7") || sentence.contains("\u0667")
+            )
         }
     }
 }
