@@ -556,3 +556,7 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - compileSdk and targetSdk stay on the latest STABLE platform: 36 (Android 16). Never a preview platform. 1.0.54 and 1.0.55 were built against the preview platform 37 and his phone rejected both at install with "package appears invalid"; 1.0.56, identical apart from compileSdk/targetSdk 36, installed first time. The preview platform was the cause even though the package structure, signature and manifest were otherwise identical to builds that installed.
 - Debug variant only (assembleDebug), signed with /workspace/keys/release.jks through IPTV_KS_PASS.
 
+## 1.0.57
+- Connection indicator moved to the top of the Settings screen (it was only inside the account sheet) and rewritten: a plain verdict word (قوي/متوسط/ضعيف) in green/amber/red, the code-drawn wifi glyph with 3/2/1 arcs lit to match, the ms value and connection type as the detail line, and neutral states «لم يتم الفحص» / «لا يوجد اتصال» / «جارٍ الفحص» so it is never blank. Palette.Amber added. Renders in V58ConnectionShotsTest (six states in one image).
+- build-tools 36.0.0 and SDK platform 36 installed locally for the stable build.
+

@@ -27,6 +27,8 @@ object Palette {
     val TextFaint = Color(0xFF6B7686)
     val Danger = Color(0xFFFF7B72)
     val Success = Color(0xFF5FD1A0)
+    /** Medium quality: readable on the dark background, not as loud as the danger red. */
+    val Amber = Color(0xFFFFC24B)
 }
 
 /** 4/8/12/16/24/32 spacing scale. */

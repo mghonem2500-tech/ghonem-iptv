@@ -221,4 +221,11 @@
     <string name="server_switching">جاري تبديل السيرفر</string>
     <string name="server_switch_failed">تعذر تبديل السيرفر</string>
     <string name="server_switch_timeout">السيرفر مش بيرد. جرّب سيرفر تاني أو استنى شوية.</string>
+    <string name="conn_strong">قوي</string>
+    <string name="conn_medium">متوسط</string>
+    <string name="conn_weak">ضعيف</string>
+    <string name="conn_checking">جارٍ الفحص</string>
+    <string name="conn_not_checked">لم يتم الفحص</string>
+    <string name="conn_offline">لا يوجد اتصال</string>
+    <string name="conn_offline_detail">الجهاز غير متصل بالإنترنت</string>
 </resources>

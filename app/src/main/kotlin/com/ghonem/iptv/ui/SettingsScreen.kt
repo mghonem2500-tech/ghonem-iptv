@@ -74,7 +74,7 @@ fun SettingsScreen(state: AppState, onBack: () -> Unit, initialSection: String =
     var section by remember { mutableStateOf(initialSection) }
     BackHandler(enabled = section.isNotBlank()) { section = "" }
     if (section.isBlank()) {
-        SettingsGrid(onOpen = { section = it }, onBack = onBack)
+        SettingsGrid(state = state, onOpen = { section = it }, onBack = onBack)
     } else {
         SettingsSectionScreen(state, section, onBack = { section = "" })
     }
@@ -97,7 +97,7 @@ private val tiles = listOf(
 )
 
 @Composable
-private fun SettingsGrid(onOpen: (String) -> Unit, onBack: () -> Unit) {
+private fun SettingsGrid(state: AppState, onOpen: (String) -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Palette.Bg)) {
         ScreenHeader(stringResource(R.string.settings), onBack = onBack)
         LazyVerticalGrid(
@@ -106,6 +106,11 @@ private fun SettingsGrid(onOpen: (String) -> Unit, onBack: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(Space.m),
             verticalArrangement = Arrangement.spacedBy(Space.m)
         ) {
+            // The connection state sits at the top of settings, where he looks for it: it draws
+            // immediately (neutral until the first measurement lands) and keeps itself current.
+            item(key = "connection", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                ConnectionBlock(state)
+            }
             items(tiles, key = { it.key }) { tile ->
                 val shape = RoundedCornerShape(Radius.l)
                 Column(

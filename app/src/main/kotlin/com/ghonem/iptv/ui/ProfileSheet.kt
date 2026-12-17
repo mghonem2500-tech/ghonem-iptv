@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -231,28 +232,29 @@ private fun InfoRow(label: String, value: String) {
 }
 
 @Composable
-private fun ConnectionBlock(state: AppState) {
-    // No tap needed: the check runs by itself while this sheet is open, so the icon and the
-    // label always show the current state. It stops the moment the sheet closes.
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        state.measureConnection()
-        while (true) {
-            kotlinx.coroutines.delay(60_000L)
+internal fun ConnectionBlock(state: AppState, autoCheck: Boolean = true) {
+    // No tap needed: the check runs by itself whenever this row is on screen, so the word, the
+    // icon and the number always show the current state. It stops when the row leaves.
+    if (autoCheck) {
+        androidx.compose.runtime.LaunchedEffect(Unit) {
             state.measureConnection()
+            while (true) {
+                kotlinx.coroutines.delay(60_000L)
+                state.measureConnection()
+            }
         }
     }
     val ms = state.latencyMs
-    val colour = when {
-        state.latencyBusy -> Palette.TextDim
-        ms == null -> Palette.Danger
-        ms < 150 -> Palette.Success
-        ms < 400 -> Palette.Violet
-        else -> Palette.Danger
-    }
-    val text = when {
-        state.latencyBusy -> stringResource(R.string.profile_pinging)
-        ms == null -> stringResource(R.string.profile_no_reply)
-        else -> ms.toString() + stringResource(R.string.profile_ms)
+    val offline = state.connectionType.isBlank()
+    // One verdict drives the word, the colour and how many arcs of the icon are lit, so a glance
+    // answers "is my connection good" before he reads the number.
+    val (word, colour, bars) = when {
+        state.latencyBusy -> Triple(stringResource(R.string.conn_checking), Palette.TextDim, 0)
+        offline -> Triple(stringResource(R.string.conn_offline), Palette.Danger, 0)
+        ms == null -> Triple(stringResource(R.string.conn_not_checked), Palette.TextDim, 0)
+        ms < 150 -> Triple(stringResource(R.string.conn_strong), Palette.Success, 3)
+        ms < 400 -> Triple(stringResource(R.string.conn_medium), Palette.Amber, 2)
+        else -> Triple(stringResource(R.string.conn_weak), Palette.Danger, 1)
     }
     Row(
         modifier = Modifier
@@ -262,26 +264,25 @@ private fun ConnectionBlock(state: AppState) {
             .padding(horizontal = Space.m, vertical = Space.m),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // A wifi icon drawn in code, coloured and filled by what the measurement actually said:
-        // three lit arcs for strong, two for medium, one for weak, none for no reply.
-        val bars = when {
-            state.latencyBusy -> 0
-            ms == null -> 0
-            ms < 150 -> 3
-            ms < 400 -> 2
-            else -> 1
-        }
-        WifiGlyph(colour = colour, bars = bars, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.width(Space.s))
-        Column {
-            Text(text, color = Palette.Text, fontSize = Type.label.sp)
+        WifiGlyph(colour = colour, bars = bars, modifier = Modifier.size(30.dp))
+        Spacer(Modifier.width(Space.m))
+        Column(Modifier.weight(1f)) {
+            Text(word, color = colour, fontSize = Type.section.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            val detail = when {
+                state.latencyBusy -> stringResource(R.string.profile_pinging)
+                offline -> stringResource(R.string.conn_offline_detail)
+                ms == null -> stringResource(R.string.profile_no_reply)
+                else -> ms.toString() + stringResource(R.string.profile_ms)
+            }
             Text(
-                stringResource(R.string.connection_label, state.connectionType.ifBlank { "—" }),
+                detail + "  •  " + stringResource(R.string.connection_label, state.connectionType.ifBlank { "—" }),
                 color = Palette.TextDim,
-                fontSize = Type.caption.sp
+                fontSize = Type.caption.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.width(Space.s))
         Text(
             stringResource(R.string.profile_measure_again),
             color = Palette.Violet,
