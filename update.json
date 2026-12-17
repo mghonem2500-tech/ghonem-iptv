@@ -1,7 +1,7 @@
 {
-  "versionCode": 10047,
-  "versionName": "1.0.47",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.47/GhonemIPTV-1.0.47.apk",
-  "sha256": "b71445b5b206ad582f505fba0213105063b4e6e80f00f8d54609376ba4b7017a",
-  "notes": "كارت تجديد الاشتراك ما بيفتحش فوق المشغل: لو الاشتراك قرب يخلص وهو بيتفرج، الكارت يستنى لحد ما يقفل المشغل."
+  "versionCode": 10048,
+  "versionName": "1.0.48",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.48/GhonemIPTV-1.0.48.apk",
+  "sha256": "ecac1f613327432a4d506b089638f78b9d8237c85d12ec69c38b45ca93d6ec19",
+  "notes": "آخر المضاف بقى سلايدر كبير فوق، تصنيفات بصور، شريط سفلي زجاجي بأيقونات ملوّنة، الكارت بيفتح بالماوس عند المرور عليه، وإشعار التحديث ظاهر على شاشة الدخول."
 }

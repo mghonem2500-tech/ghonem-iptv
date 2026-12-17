@@ -3,6 +3,7 @@ package com.ghonem.iptv.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.painterResource
@@ -51,8 +55,17 @@ import com.ghonem.iptv.ui.theme.Radius
 import com.ghonem.iptv.ui.theme.Space
 import com.ghonem.iptv.ui.theme.Type
 
+/**
+ * The login screen is where he lands when the session is gone, so an available update has to
+ * be visible right here: the version check runs at launch, before any session or licence
+ * answer exists, and the button opens the download.
+ */
 @Composable
-fun LoginScreen(state: AppState) {
+fun LoginScreen(
+    state: AppState,
+    update: com.ghonem.iptv.update.UpdateInfo? = null,
+    onDownloadUpdate: () -> Unit = {}
+) {
     var username by remember { mutableStateOf(state.store.user().orEmpty()) }
     var password by remember { mutableStateOf(state.store.pass().orEmpty()) }
     var choosing by remember { mutableStateOf(false) }
@@ -82,6 +95,67 @@ fun LoginScreen(state: AppState) {
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize()
                 )
+            }
+            if (update != null) {
+                val cardShape = RoundedCornerShape(Radius.m)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(cardShape)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Palette.Violet.copy(alpha = 0.30f), Palette.Surface)
+                            )
+                        )
+                        .border(1.dp, Palette.Violet.copy(alpha = 0.55f), cardShape)
+                        .padding(Space.m),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.login_update_title),
+                            color = Palette.Text,
+                            fontSize = Type.label.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        // The version sits on its own line: joining it to the sentence with a
+                        // separator mangles the order in RTL.
+                        Text(
+                            update.versionName,
+                            color = Palette.Violet,
+                            fontSize = Type.caption.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            stringResource(R.string.login_update_body),
+                            color = Palette.TextDim,
+                            fontSize = Type.caption.sp,
+                            // Let each language lay itself out: an English sentence in an RTL
+                            // row otherwise throws its full stop to the wrong end.
+                            style = androidx.compose.ui.text.TextStyle(
+                                textDirection = androidx.compose.ui.text.style.TextDirection.Content
+                            )
+                        )
+                    }
+                    Spacer(Modifier.width(Space.s))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(Radius.pill))
+                            .background(Palette.Violet)
+                            .tvClickable(onClick = onDownloadUpdate)
+                            .padding(horizontal = Space.m, vertical = Space.s)
+                    ) {
+                        Text(
+                            stringResource(R.string.login_update_button),
+                            color = Color(0xFF12081F),
+                            fontSize = Type.caption.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                Spacer(Modifier.height(Space.xl))
             }
             Spacer(Modifier.height(Space.xl))
             Text("GhonemTv", color = Palette.Text, fontSize = Type.display.sp, fontWeight = FontWeight.Bold)

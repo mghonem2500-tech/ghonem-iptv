@@ -214,4 +214,8 @@
     <string name="group_app">The app</string>
     <string name="group_language">App language</string>
     <string name="group_parental">Parental control</string>
+    <string name="login_update_title">A new version is available</string>
+    <string name="login_update_body">Install the new version to keep going.</string>
+    <string name="login_update_button">Download update</string>
+    <string name="latest_added">Latest added</string>
 </resources>

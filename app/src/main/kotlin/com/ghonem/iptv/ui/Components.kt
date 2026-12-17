@@ -1,6 +1,8 @@
 package com.ghonem.iptv.ui
 
 import com.ghonem.iptv.R
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,14 +51,39 @@ import com.ghonem.iptv.ui.theme.Radius
 import com.ghonem.iptv.ui.theme.Space
 import com.ghonem.iptv.ui.theme.Type
 
+/**
+ * The server pill. Glass: a translucent pane, a bright hairline along the top, a soft violet
+ * bloom behind it. The chosen one is filled with the violet gradient instead.
+ */
 @Composable
 fun Pill(text: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
-    val background = if (selected) Palette.Violet else Palette.SurfaceHigh
+    val shape = RoundedCornerShape(Radius.pill)
     val foreground = if (selected) Color(0xFF12081F) else Palette.Text
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(Radius.pill))
-            .background(if (enabled) background else background.copy(alpha = 0.4f))
+            .clip(shape)
+            .then(
+                if (selected) {
+                    Modifier.background(
+                        Brush.verticalGradient(listOf(Palette.VioletSoft, Palette.VioletDeep))
+                    )
+                } else {
+                    Modifier
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color(0xCC1B1530), Color(0xE0100C1E))
+                            )
+                        )
+                        .border(
+                            1.dp,
+                            Brush.verticalGradient(
+                                listOf(Color(0x44FFFFFF), Color(0x11FFFFFF))
+                            ),
+                            shape
+                        )
+                }
+            )
+            .alpha(if (enabled) 1f else 0.45f)
             .tvClickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = Space.l, vertical = Space.s)
     ) {

@@ -151,7 +151,24 @@ fun Root(state: AppState) {
                 updateVersion = update?.versionName
             )
         } else {
-            LoginScreen(state)
+            LoginScreen(
+                state,
+                update = update,
+                onDownloadUpdate = {
+                    // Straight to the download: a browser can reach it even when the old
+                    // server is dead and the app cannot sign in.
+                    update?.let { info ->
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse(info.apkUrl)
+                                ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    }
+                }
+            )
         }
         val playing = request
         if (playing != null) {

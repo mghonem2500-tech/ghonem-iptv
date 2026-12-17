@@ -4,7 +4,9 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -65,13 +67,17 @@ fun Modifier.tvFocusVisual(focused: Boolean, shape: androidx.compose.ui.graphics
 fun Modifier.tvClickable(enabled: Boolean = true, onClick: () -> Unit): Modifier = composed {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
+    // A mouse on a big screen gets the very same look as a remote: hover and focus share
+    // one visual, so every target in the app lights up the same way.
+    val hovered by source.collectIsHoveredAsState()
     val bring = remember { BringIntoViewRequester() }
     LaunchedEffect(focused) {
         if (focused) runCatching { bring.bringIntoView() }
     }
     this
         .bringIntoViewRequester(bring)
-        .tvFocusVisual(focused, RoundedCornerShape(Radius.m))
+        .hoverable(source)
+        .tvFocusVisual(focused || hovered, RoundedCornerShape(Radius.m))
         .clickable(
             interactionSource = source,
             indication = LocalIndication.current,

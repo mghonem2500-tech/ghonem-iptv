@@ -214,4 +214,8 @@
     <string name="group_app">التطبيق</string>
     <string name="group_language">لغة التطبيق</string>
     <string name="group_parental">الرقابة الأبوية</string>
+    <string name="login_update_title">إصدار جديد متاح</string>
+    <string name="login_update_body">ثبّت النسخة الجديدة عشان تكمّل صح.</string>
+    <string name="login_update_button">تحميل التحديث</string>
+    <string name="latest_added">آخر المضاف</string>
 </resources>

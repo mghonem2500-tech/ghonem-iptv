@@ -50,6 +50,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.testTag
+import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -80,14 +90,19 @@ private fun progressOf(state: AppState, key: String): Float {
     return (entry.posMs.toFloat() / entry.durMs).coerceIn(0f, 1f)
 }
 
-private class NavItem(@androidx.annotation.StringRes val titleRes: Int, val icon: ImageVector)
+private class NavItem(
+    @androidx.annotation.StringRes val titleRes: Int,
+    val icon: ImageVector,
+    val accent: Color
+)
 
+/** Each tab keeps its own colour, so the bar reads as five identities, not one tint. */
 private val navItems = listOf(
-    NavItem(R.string.nav_home, Icons.Filled.Home),
-    NavItem(R.string.nav_live, Icons.Filled.PlayArrow),
-    NavItem(R.string.nav_movies, Icons.Filled.Star),
-    NavItem(R.string.nav_series, Icons.Filled.List),
-    NavItem(R.string.nav_favourites, Icons.Filled.Favorite)
+    NavItem(R.string.nav_home, Icons.Filled.Home, Color(0xFF8B5CF6)),
+    NavItem(R.string.nav_live, Icons.Filled.PlayArrow, Color(0xFFFF6B8A)),
+    NavItem(R.string.nav_movies, Icons.Filled.Star, Color(0xFFF2C14E)),
+    NavItem(R.string.nav_series, Icons.Filled.List, Color(0xFF4FD1C5)),
+    NavItem(R.string.nav_favourites, Icons.Filled.Favorite, Color(0xFFFF8A65))
 )
 
 @Composable
@@ -106,6 +121,9 @@ fun HomeScreen(
         runCatching { startFocus.requestFocus() }
     }
     var profileOpen by remember { mutableStateOf(false) }
+    // Tapping a series card on the home rail opens the series itself, the same detail screen
+    // the series tab uses. It used to do nothing at all.
+    var openSeries by remember { mutableStateOf<com.ghonem.iptv.data.SeriesItem?>(null) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val compact = maxWidth > maxHeight
     Column(
@@ -130,7 +148,12 @@ fun HomeScreen(
                 SearchTab(state, scope = tab, onPlay = { searching = false; onPlay(it) })
             } else {
                 when (tab) {
-                    0 -> HomeFeed(state, onPlay, onOpenTab = { tab = it })
+                    0 -> HomeFeed(
+                        state,
+                        onPlay,
+                        onOpenTab = { tab = it },
+                        onOpenSeries = { openSeries = it }
+                    )
                     1 -> LiveTab(state, onPlay)
                     2 -> VodTab(state, onPlay)
                     3 -> SeriesTab(state, onPlay)
@@ -155,6 +178,15 @@ fun HomeScreen(
     }
     if (screen == "settings") {
         SettingsScreen(state = state, onBack = { screen = "" })
+    }
+    val seriesToOpen = openSeries
+    if (seriesToOpen != null) {
+        SeriesDetailScreen(
+            state = state,
+            series = seriesToOpen,
+            onBack = { openSeries = null },
+            onPlay = onPlay
+        )
     }
     if (profileOpen) {
         ProfileSheet(
@@ -286,56 +318,101 @@ private fun BottomBar(
     startFocus: androidx.compose.ui.focus.FocusRequester,
     onSelect: (Int) -> Unit
 ) {
-    Row(
+    val shape = RoundedCornerShape(Radius.l)
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = Space.l, vertical = Space.xs)
-            .clip(RoundedCornerShape(Radius.l))
-            .background(Palette.Surface)
-            .padding(vertical = if (compact) Space.xs else Space.s, horizontal = Space.s),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically
+            .shadow(26.dp, shape, clip = false, ambientColor = Palette.Violet, spotColor = Palette.Violet)
+            .clip(shape)
     ) {
-        navItems.forEachIndexed { index, item ->
-            val active = index == selected
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(Radius.m))
-                    .background(if (active) Palette.VioletFaint else Color.Transparent)
-                    .then(
-                        if (index == (if (selected >= 0) selected else 0)) {
-                            Modifier.focusRequester(startFocus)
-                        } else {
-                            Modifier
-                        }
+        // The pane: translucent, so a little of the poster rail shows through it.
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(Brush.verticalGradient(listOf(Color(0xD91B1430), Color(0xF00A0814))))
+        )
+        // A blurred violet bloom inside the glass: that is what makes it read frosted
+        // rather than merely tinted.
+        Box(
+            Modifier
+                .matchParentSize()
+                .blur(46.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(Palette.Violet.copy(alpha = 0.34f), Color.Transparent)
                     )
-                    .tvClickable { onSelect(index) }
-                    .padding(vertical = if (compact) Space.xs else Space.s),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    item.icon,
-                    contentDescription = stringResource(item.titleRes),
-                    tint = if (active) Palette.Violet else Palette.TextFaint,
-                    modifier = Modifier.size(22.dp)
                 )
-                if (!compact) {
-                    Spacer(Modifier.height(Space.xs))
-                    Text(
-                        stringResource(item.titleRes),
-                        color = if (active) Palette.Violet else Palette.TextDim,
-                        fontSize = 12.sp,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
+        )
+        // The bright hairline along the top edge, fading out at both ends.
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color.Transparent, Color(0x77FFFFFF), Color.Transparent)
                     )
-                    Spacer(Modifier.height(Space.xs))
-                    Box(
-                        modifier = Modifier
-                            .height(3.dp)
-                            .width(18.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(if (active) Palette.Violet else Color.Transparent)
-                    )
+                )
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = if (compact) Space.xs else Space.s, horizontal = Space.s),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            navItems.forEachIndexed { index, item ->
+                val active = index == selected
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(Radius.m))
+                        .background(if (active) item.accent.copy(alpha = 0.16f) else Color.Transparent)
+                        .then(
+                            if (index == (if (selected >= 0) selected else 0)) {
+                                Modifier.focusRequester(startFocus)
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .tvClickable { onSelect(index) }
+                        .padding(vertical = if (compact) Space.xs else Space.s),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (active) {
+                            Box(
+                                Modifier
+                                    .size(34.dp)
+                                    .background(item.accent.copy(alpha = 0.20f), CircleShape)
+                            )
+                        }
+                        Icon(
+                            item.icon,
+                            contentDescription = stringResource(item.titleRes),
+                            tint = if (active) item.accent else item.accent.copy(alpha = 0.85f),
+                            modifier = Modifier.size(if (active) 24.dp else 23.dp)
+                        )
+                    }
+                    if (!compact) {
+                        Spacer(Modifier.height(Space.xs))
+                        Text(
+                            stringResource(item.titleRes),
+                            color = if (active) item.accent else Palette.TextDim,
+                            fontSize = 12.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
+                        )
+                        Spacer(Modifier.height(Space.xs))
+                        Box(
+                            modifier = Modifier
+                                .height(3.dp)
+                                .width(18.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(if (active) item.accent else Color.Transparent)
+                        )
+                    }
                 }
             }
         }
@@ -359,7 +436,12 @@ private const val HERO_ROTATE_MS = 7000L
  * films and series. This is the screen that has to feel expensive.
  */
 @Composable
-private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: (Int) -> Unit) {
+private fun HomeFeed(
+    state: AppState,
+    onPlay: (PlayRequest) -> Unit,
+    onOpenTab: (Int) -> Unit,
+    onOpenSeries: (com.ghonem.iptv.data.SeriesItem) -> Unit = {}
+) {
     // A rotating hero: several films, then a couple of series, one every few seconds.
     val heroPicks = remember(state.vod, state.series) {
         // Art is a bonus, not a condition: a catalogue with no poster URLs still gets a
@@ -395,11 +477,16 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
     val heroHeight = Grid.heroHeight(maxWidth, maxHeight)
     val cardWidth = Grid.railCardWidth(maxWidth, maxHeight, Grid.minPoster(maxWidth), gap, Space.l)
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("home-feed"),
         contentPadding = PaddingValues(bottom = Grid.scrollBottom(landscape))
     ) {
         item(key = "shortcuts") {
             CategoryTiles(onOpenTab = onOpenTab)
+        }
+        item(key = "latest") {
+            LatestSlider(state = state, onPlay = onPlay, onOpenSeries = onOpenSeries)
         }
         val heroTitle = heroMovie?.name ?: heroSeries?.name
         // In landscape the chrome is compact and rails come first: a hero would push
@@ -674,12 +761,16 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                     horizontalArrangement = Arrangement.spacedBy(gap)
                 ) {
                     items(state.series.take(20), key = { "s" + it.id }) { item ->
-                        Box(Modifier.width(cardWidth)) {
+                        Box(
+                            Modifier
+                                .width(cardWidth)
+                                .testTag("home-series-card")
+                        ) {
                             PosterCard(
                                 title = item.name,
                                 icon = item.cover,
                                 subtitle = item.rating,
-                                onClick = {}
+                                onClick = { onOpenSeries(item) }
                             )
                         }
                     }
@@ -707,7 +798,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
             ) {
                 items(state.liveCats.take(12), key = { "c" + it.id }) { category ->
                     Box(Modifier.width(cardWidth * 1.15f)) {
-                        CategoryCard(category.name, onClick = {})
+                        CategoryCard(category.name, onClick = { onOpenTab(1) })
                     }
                 }
             }
@@ -839,14 +930,143 @@ fun CategoryGrid(
     }
 }
 
+/**
+ * آخر المضاف: the newest titles across films and series, as one big slider right at the top of
+ * the home screen. The cards are wider than a normal rail card, they take the same focus and
+ * hover look as everything else, and the row scrolls by remote (left/right), by touch, and by
+ * dragging with a mouse.
+ */
+@Composable
+private fun LatestSlider(
+    state: AppState,
+    onPlay: (PlayRequest) -> Unit,
+    onOpenSeries: (com.ghonem.iptv.data.SeriesItem) -> Unit
+) {
+    val newest = remember(state.vod, state.series) {
+        val films = state.vod.map { Triple("movie", it.id, it.name to it.icon) }
+        val shows = state.series.map { Triple("series", it.id, it.name to it.cover) }
+        (films + shows).sortedByDescending { it.second }.take(14)
+    }
+    if (newest.isEmpty()) return
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    Column(Modifier.fillMaxWidth().padding(top = Space.s)) {
+        SectionTitle(stringResource(R.string.latest_added))
+        LazyRow(
+            state = listState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .draggable(
+                    orientation = Orientation.Horizontal,
+                    state = rememberDraggableState { delta ->
+                        scope.launch { listState.scrollBy(-delta) }
+                    }
+                ),
+            contentPadding = PaddingValues(horizontal = Space.l, vertical = Space.s),
+            horizontalArrangement = Arrangement.spacedBy(Space.m)
+        ) {
+            items(newest, key = { it.first + it.second }) { entry ->
+                val film = entry.first == "movie"
+                val model = state.vod.firstOrNull { it.id == entry.second && film }
+                val show = state.series.firstOrNull { it.id == entry.second && !film }
+                val shape = RoundedCornerShape(Radius.l)
+                Box(
+                    modifier = Modifier
+                        .width(236.dp)
+                        .height(132.dp)
+                        .clip(shape)
+                        .background(Palette.SurfaceHigh)
+                        .testTag("latest-card")
+                        .tvClickable {
+                            if (film && model != null) {
+                                onPlay(
+                                    PlayRequest(
+                                        url = state.streamUrl("movie", model.id.toString(), model.ext),
+                                        title = model.name,
+                                        subtitle = "",
+                                        kind = "movie",
+                                        key = "movie:" + model.id,
+                                        icon = model.icon,
+                                        id = model.id.toString(),
+                                        ext = model.ext
+                                    )
+                                )
+                            } else if (show != null) {
+                                onOpenSeries(show)
+                            }
+                        }
+                ) {
+                    val art = entry.third.second
+                    if (!art.isNullOrBlank()) {
+                        AsyncImage(
+                            model = art,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        // No artwork: a plain gradient, never the name twice.
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(Palette.Violet.copy(alpha = 0.38f), Color(0xFF0B0813))
+                                    )
+                                )
+                        )
+                    }
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, Color(0xE6000000))
+                                )
+                            )
+                    )
+                    Column(
+                        Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(Space.m)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(Radius.pill))
+                                .background(if (film) Color(0xFFF2C14E) else Color(0xFF4FD1C5))
+                                .padding(horizontal = Space.s, vertical = 2.dp)
+                        ) {
+                            Text(
+                                stringResource(if (film) R.string.nav_movies else R.string.nav_series),
+                                color = Color(0xFF12081F),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Spacer(Modifier.height(Space.xs))
+                        Text(
+                            entry.third.first,
+                            color = Palette.Text,
+                            fontSize = Type.label.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** The four tiles under the header: المفضلة، قنوات، مسلسلات، أفلام. */
 @Composable
 private fun CategoryTiles(onOpenTab: (Int) -> Unit) {
     val tiles = listOf(
-        Triple(stringResource(R.string.nav_favourites), "★", 4),
-        Triple(stringResource(R.string.tile_channels), "▤", 1),
-        Triple(stringResource(R.string.nav_series), "❐", 3),
-        Triple(stringResource(R.string.nav_movies), "▶", 2)
+        CategoryTileArt(stringResource(R.string.nav_favourites), 0, Color(0xFFFF8A65), 4),
+        CategoryTileArt(stringResource(R.string.tile_channels), 1, Color(0xFF8B5CF6), 1),
+        CategoryTileArt(stringResource(R.string.nav_series), 2, Color(0xFF4FD1C5), 3),
+        CategoryTileArt(stringResource(R.string.nav_movies), 3, Color(0xFFF2C14E), 2)
     )
     Row(
         modifier = Modifier
@@ -855,19 +1075,179 @@ private fun CategoryTiles(onOpenTab: (Int) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(Space.s)
     ) {
         tiles.forEach { tile ->
-            Column(
+            val shape = RoundedCornerShape(Radius.m)
+            Box(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(Radius.m))
-                    .background(Palette.Surface)
-                    .border(1.dp, Palette.VioletFaint, RoundedCornerShape(Radius.m))
-                    .tvClickable { onOpenTab(tile.third) }
-                    .padding(vertical = Space.m),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .height(96.dp)
+                    .clip(shape)
+                    .background(
+                        Brush.linearGradient(
+                            listOf(tile.accent.copy(alpha = 0.34f), Color(0xFF0B0813))
+                        )
+                    )
+                    .border(1.dp, tile.accent.copy(alpha = 0.38f), shape)
+                    .tvClickable { onOpenTab(tile.tab) }
             ) {
-                Text(tile.second, color = Palette.Violet, fontSize = 18.sp)
-                Spacer(Modifier.height(Space.xs))
-                Text(tile.first, color = Palette.Text, fontSize = Type.caption.sp, fontWeight = FontWeight.SemiBold)
+                CategoryArt(tile.kind, tile.accent, Modifier.fillMaxSize())
+                // The scrim: the label stays readable over any artwork.
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Transparent, Color(0xE6000000))
+                            )
+                        )
+                )
+                Text(
+                    tile.label,
+                    color = Palette.Text,
+                    fontSize = Type.caption.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(horizontal = Space.s, vertical = Space.xs)
+                )
+            }
+        }
+    }
+}
+
+private class CategoryTileArt(val label: String, val kind: Int, val accent: Color, val tab: Int)
+
+/**
+ * The artwork inside a category tile, drawn in code so it is always there: no network, no
+ * missing image, crisp at any size. Films are a film strip, series a clapperboard, channels a
+ * television, favourites a heart.
+ */
+@Composable
+private fun CategoryArt(kind: Int, accent: Color, modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val ink = accent.copy(alpha = 0.55f)
+        val cut = Color(0xFF0B0813)
+        when (kind) {
+            0 -> {
+                val cx = w / 2f
+                val cy = h * 0.40f
+                val r = kotlin.math.min(w, h) * 0.20f
+                val heart = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(cx, cy + r * 0.85f)
+                    cubicTo(cx - r * 1.65f, cy - r * 0.35f, cx - r * 0.75f, cy - r * 1.55f, cx, cy - r * 0.45f)
+                    cubicTo(cx + r * 0.75f, cy - r * 1.55f, cx + r * 1.65f, cy - r * 0.35f, cx, cy + r * 0.85f)
+                    close()
+                }
+                drawPath(heart, color = accent.copy(alpha = 0.70f))
+                drawCircle(
+                    accent.copy(alpha = 0.35f),
+                    radius = r * 0.16f,
+                    center = androidx.compose.ui.geometry.Offset(w * 0.80f, h * 0.22f)
+                )
+                drawCircle(
+                    accent.copy(alpha = 0.25f),
+                    radius = r * 0.11f,
+                    center = androidx.compose.ui.geometry.Offset(w * 0.16f, h * 0.30f)
+                )
+            }
+            1 -> {
+                val left = w * 0.16f
+                val top = h * 0.28f
+                val right = w * 0.84f
+                val bottom = h * 0.62f
+                drawRoundRect(
+                    color = ink,
+                    topLeft = androidx.compose.ui.geometry.Offset(left, top),
+                    size = androidx.compose.ui.geometry.Size(right - left, bottom - top),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(7f)
+                )
+                drawRoundRect(
+                    color = cut.copy(alpha = 0.75f),
+                    topLeft = androidx.compose.ui.geometry.Offset(left + 6f, top + 6f),
+                    size = androidx.compose.ui.geometry.Size(right - left - 12f, bottom - top - 12f),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(4f)
+                )
+                drawLine(
+                    ink,
+                    androidx.compose.ui.geometry.Offset(w * 0.5f, top),
+                    androidx.compose.ui.geometry.Offset(w * 0.34f, h * 0.10f),
+                    strokeWidth = 3f
+                )
+                drawLine(
+                    ink,
+                    androidx.compose.ui.geometry.Offset(w * 0.5f, top),
+                    androidx.compose.ui.geometry.Offset(w * 0.66f, h * 0.10f),
+                    strokeWidth = 3f
+                )
+                drawLine(
+                    ink,
+                    androidx.compose.ui.geometry.Offset(w * 0.5f, bottom),
+                    androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.74f),
+                    strokeWidth = 4f
+                )
+            }
+            2 -> {
+                val left = w * 0.18f
+                val right = w * 0.82f
+                drawRoundRect(
+                    color = ink,
+                    topLeft = androidx.compose.ui.geometry.Offset(left, h * 0.36f),
+                    size = androidx.compose.ui.geometry.Size(right - left, h * 0.28f),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(5f)
+                )
+                drawRoundRect(
+                    color = accent.copy(alpha = 0.80f),
+                    topLeft = androidx.compose.ui.geometry.Offset(left, h * 0.24f),
+                    size = androidx.compose.ui.geometry.Size(right - left, h * 0.11f),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(4f)
+                )
+                var x = left + 6f
+                while (x < right - 6f) {
+                    drawLine(
+                        cut.copy(alpha = 0.55f),
+                        androidx.compose.ui.geometry.Offset(x, h * 0.35f),
+                        androidx.compose.ui.geometry.Offset(x + 9f, h * 0.24f),
+                        strokeWidth = 5f
+                    )
+                    x += 20f
+                }
+            }
+            else -> {
+                val left = w * 0.13f
+                val top = h * 0.24f
+                val right = w * 0.87f
+                val bottom = h * 0.64f
+                drawRoundRect(
+                    color = ink,
+                    topLeft = androidx.compose.ui.geometry.Offset(left, top),
+                    size = androidx.compose.ui.geometry.Size(right - left, bottom - top),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(6f)
+                )
+                var x = left + 7f
+                while (x < right - 12f) {
+                    drawRect(
+                        cut.copy(alpha = 0.65f),
+                        androidx.compose.ui.geometry.Offset(x, top + 5f),
+                        androidx.compose.ui.geometry.Size(7f, 7f)
+                    )
+                    drawRect(
+                        cut.copy(alpha = 0.65f),
+                        androidx.compose.ui.geometry.Offset(x, bottom - 12f),
+                        androidx.compose.ui.geometry.Size(7f, 7f)
+                    )
+                    x += 16f
+                }
+                var fx = left + 24f
+                while (fx < right - 24f) {
+                    drawLine(
+                        cut.copy(alpha = 0.30f),
+                        androidx.compose.ui.geometry.Offset(fx, top + 17f),
+                        androidx.compose.ui.geometry.Offset(fx, bottom - 17f),
+                        strokeWidth = 2f
+                    )
+                    fx += 28f
+                }
             }
         }
     }
