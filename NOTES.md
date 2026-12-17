@@ -155,11 +155,9 @@ there documents what ships rather than restricting anything.
   `values/strings.xml` holds Arabic and `values-en/strings.xml` English for every id added.
 - PlayerScreen and the BrowseTabs fragments are converted too (helpers take a Context;
   `TrackDialog` gets its own `LocalContext`).
-- Still to extract: SettingsScreen (37 literals, but the screen is being rebuilt as a tile grid,
-  so write it with `stringResource` from the start), plus a handful of stragglers:
-  LoadingScreen (8), Root (9: the update dialog), one line each in Components, BrowseTabs,
-  ProfileSheet, NotificationsScreen, PlayerScreen, ExpiryDialog. Their ids are NOT in resources
-  yet; add them as you go.
+- Every UI file is converted EXCEPT ui/SettingsScreen.kt (37 literals), which is being rebuilt
+  as the tile grid, so write it with `stringResource` from the start. `rg -o '"[^"]*[\u0600-\u06FF][^"]*"'
+  app/src/main/kotlin/com/ghonem/iptv/ui/` should return only that file plus comments.
 - NOT done yet: the subtitle and audio-language preferences. The patch that adds
   `subtitleOn/size/color/language` and `audioLanguage` to Store, AppState and
   `PlayerView.subtitleView` + `trackSelectionParameters` was lost in this run and has to be
