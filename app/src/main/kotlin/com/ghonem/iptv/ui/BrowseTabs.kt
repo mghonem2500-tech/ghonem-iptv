@@ -867,7 +867,7 @@ fun SeriesDetailScreen(
 @Composable
 fun FavouritesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        SectionTitle(stringResource(R.string.nav_favourites))
+        // The page header already says المفضلة.
         if (state.favList.isEmpty()) {
             EmptyBox(stringResource(R.string.favourites_empty))
         } else {

@@ -62,6 +62,7 @@ import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -86,6 +87,9 @@ import com.ghonem.iptv.ui.theme.Radius
 import com.ghonem.iptv.ui.theme.Space
 import com.ghonem.iptv.ui.theme.Type
 
+/** How much height the feed actually has on this screen, chrome taken off. */
+private val LocalFeedHeight = androidx.compose.runtime.compositionLocalOf { 0.dp }
+
 private fun progressOf(state: AppState, key: String): Float {
     val entry = state.progressList.firstOrNull { it.key == key } ?: return 0f
     if (entry.durMs <= 0L) return 0f
@@ -95,26 +99,31 @@ private fun progressOf(state: AppState, key: String): Float {
 private class NavItem(
     @androidx.annotation.StringRes val titleRes: Int,
     val icon: ImageVector,
-    val accent: Color
+    val accent: Color,
+    val art: Int = 0
 )
 
-/** Each tab keeps its own colour, so the bar reads as five identities, not one tint. */
+/**
+ * Each tab keeps its own colour. Four of the five carry his own artwork; home keeps the vector
+ * mark because the strip he drew has four tiles, not five.
+ */
 private val navItems = listOf(
     NavItem(R.string.nav_home, Icons.Filled.Home, Color(0xFF8B5CF6)),
-    NavItem(R.string.nav_live, Icons.Filled.PlayArrow, Color(0xFFFF6B8A)),
-    NavItem(R.string.nav_movies, Icons.Filled.Star, Color(0xFFF2C14E)),
-    NavItem(R.string.nav_series, Icons.Filled.List, Color(0xFF4FD1C5)),
-    NavItem(R.string.nav_favourites, Icons.Filled.Favorite, Color(0xFFFF8A65))
+    NavItem(R.string.nav_live, Icons.Filled.PlayArrow, Color(0xFFFF6B8A), R.drawable.nav_channels),
+    NavItem(R.string.nav_movies, Icons.Filled.Star, Color(0xFFF2C14E), R.drawable.nav_films),
+    NavItem(R.string.nav_series, Icons.Filled.List, Color(0xFF4FD1C5), R.drawable.nav_series),
+    NavItem(R.string.nav_favourites, Icons.Filled.Favorite, Color(0xFFFF8A65), R.drawable.nav_favourites)
 )
 
 @Composable
 fun HomeScreen(
     state: AppState,
     onPlay: (PlayRequest) -> Unit,
+    initialTab: Int = 0,
     onCheckUpdate: () -> Unit = {},
     updateVersion: String? = null
 ) {
-    var tab by remember { mutableStateOf(0) }
+    var tab by remember { mutableStateOf(initialTab) }
     var screen by remember { mutableStateOf("") }
     // On a TV the first D-pad press has to do something: focus starts on the active tab.
     val startFocus = remember { androidx.compose.ui.focus.FocusRequester() }
@@ -123,6 +132,8 @@ fun HomeScreen(
         runCatching { startFocus.requestFocus() }
     }
     var profileOpen by remember { mutableStateOf(false) }
+    // Back from a tab goes home instead of leaving the app with no explanation.
+    androidx.activity.compose.BackHandler(enabled = tab != 0) { tab = 0 }
     // Tapping a series card on the home rail opens the series itself, the same detail screen
     // the series tab uses. It used to do nothing at all.
     var openSeries by remember { mutableStateOf<com.ghonem.iptv.data.SeriesItem?>(null) }
@@ -175,6 +186,8 @@ fun HomeScreen(
             onOpenProfile = { profileOpen = true }
         )
         Box(Modifier.weight(1f)) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalFeedHeight provides maxHeight) {
             if (searching) {
                 SearchTab(state, scope = tab, onPlay = { searching = false; onPlay(it) })
             } else {
@@ -185,11 +198,21 @@ fun HomeScreen(
                         onOpenTab = { tab = it },
                         onOpenSeries = { openSeries = it }
                     )
-                    1 -> LiveTab(state, onPlay)
-                    2 -> VodTab(state, onPlay)
-                    3 -> SeriesTab(state, onPlay)
-                    else -> FavouritesTab(state, onPlay)
+                    1 -> TabPage(stringResource(R.string.nav_live), onBack = { tab = 0 }) {
+                        LiveTab(state, onPlay)
+                    }
+                    2 -> TabPage(stringResource(R.string.nav_movies), onBack = { tab = 0 }) {
+                        VodTab(state, onPlay)
+                    }
+                    3 -> TabPage(stringResource(R.string.nav_series), onBack = { tab = 0 }) {
+                        SeriesTab(state, onPlay)
+                    }
+                    else -> TabPage(stringResource(R.string.nav_favourites), onBack = { tab = 0 }) {
+                        FavouritesTab(state, onPlay)
+                    }
                 }
+            }
+            }
             }
         }
         BottomBar(
@@ -206,6 +229,18 @@ fun HomeScreen(
             onAddAccount = { profileOpen = false; state.logout() }
         )
     }
+    }
+}
+
+/**
+ * A tab is a place, so it says where you are and offers the way back: the title in the same
+ * header every other screen uses, and system back goes home too.
+ */
+@Composable
+private fun TabPage(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeader(title, onBack = onBack)
+        Box(Modifier.weight(1f)) { content() }
     }
 }
 
@@ -394,18 +429,35 @@ private fun BottomBar(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         if (active) {
+                            // A bright ring and a lit disc: these icons are busy pictures, so
+                            // the selected one has to be obvious without tinting them.
                             Box(
                                 Modifier
-                                    .size(34.dp)
-                                    .background(item.accent.copy(alpha = 0.20f), CircleShape)
+                                    .size(if (item.art != 0) 46.dp else 34.dp)
+                                    .background(item.accent.copy(alpha = 0.22f), CircleShape)
+                                    .border(
+                                        2.dp,
+                                        item.accent.copy(alpha = 0.9f),
+                                        CircleShape
+                                    )
                             )
                         }
-                        Icon(
-                            item.icon,
-                            contentDescription = stringResource(item.titleRes),
-                            tint = if (active) item.accent else item.accent.copy(alpha = 0.85f),
-                            modifier = Modifier.size(if (active) 24.dp else 23.dp)
-                        )
+                        if (item.art != 0) {
+                            Image(
+                                painter = painterResource(item.art),
+                                contentDescription = stringResource(item.titleRes),
+                                modifier = Modifier
+                                    .size(if (active) 40.dp else 34.dp)
+                                    .alpha(if (active) 1f else 0.62f)
+                            )
+                        } else {
+                            Icon(
+                                item.icon,
+                                contentDescription = stringResource(item.titleRes),
+                                tint = if (active) item.accent else item.accent.copy(alpha = 0.85f),
+                                modifier = Modifier.size(if (active) 24.dp else 23.dp)
+                            )
+                        }
                     }
                     if (!compact) {
                         Spacer(Modifier.height(Space.xs))
@@ -1081,35 +1133,45 @@ private fun CategoryTiles(onOpenTab: (Int) -> Unit) {
         Triple(0, R.drawable.cat_channels, 1),
         Triple(0, R.drawable.cat_films, 2),
         Triple(0, R.drawable.cat_series, 3),
-        Triple(-1, 0, 4)
+        Triple(0, R.drawable.cat_favourites, 4)
     )
+    // The artwork is square, so the tile is square too, and its size comes from the screen it
+    // is on: never wider than a quarter of the row, never taller than a third of the screen,
+    // so in landscape on a phone the rails below still show.
+    val feedHeight = LocalFeedHeight.current
+    val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
+    val basis = if (feedHeight > 0.dp) feedHeight else screenHeight
+    // A third of the space the feed really has: in landscape on a phone that is a small tile,
+    // on a TV it is a large one, and the rails below always keep their room.
+    val cap = basis / 3
+    // It may shrink with the height, but not into nothing.
+    val floor = 96.dp
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val perTile = (maxWidth - Space.l * 2 - Space.s * 3) / 4
+        val byWidth = if (perTile < cap) perTile else cap
+        val side = if (byWidth < floor) floor else byWidth
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = Space.l, vertical = Space.s),
-        horizontalArrangement = Arrangement.spacedBy(Space.s)
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
         tiles.forEach { tile ->
             val shape = RoundedCornerShape(Radius.m)
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .aspectRatio(1f)
+                    .size(side)
                     .clip(shape)
                     .background(Palette.SurfaceHigh)
                     .border(1.dp, Palette.Violet.copy(alpha = 0.45f), shape)
                     .tvClickable { onOpenTab(tile.third) }
             ) {
-                if (tile.first == -1) {
-                    FavouritesTile()
-                } else {
-                    Image(
-                        painter = painterResource(tile.second),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
+                Image(
+                    painter = painterResource(tile.second),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
                 // A soft scrim along the bottom keeps the artwork from fighting the label plate.
                 Box(
                     Modifier
@@ -1123,62 +1185,9 @@ private fun CategoryTiles(onOpenTab: (Int) -> Unit) {
             }
         }
     }
-}
-
-@Composable
-private fun FavouritesTile() {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(
-                Brush.linearGradient(listOf(Color(0xFF331B57), Color(0xFF120C22)))
-            )
-    ) {
-        // A soft violet bloom behind the heart, so it carries the same weight as his artwork.
-        Box(
-            Modifier
-                .align(Alignment.Center)
-                .size(132.dp)
-                .blur(46.dp)
-                .background(Color(0x668B5CF6), CircleShape)
-        )
-        Icon(
-            Icons.Filled.Favorite,
-            contentDescription = null,
-            tint = Color(0xFFFF8A65),
-            modifier = Modifier
-                .align(Alignment.Center)
-                .offset(y = (-14).dp)
-                .size(56.dp)
-        )
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp)
-                .clip(RoundedCornerShape(Radius.pill))
-                .background(Color(0x40FFFFFF))
-                .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(Radius.pill))
-                .padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                Icons.Filled.Favorite,
-                contentDescription = null,
-                tint = Color(0xFFFF8A65),
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                stringResource(R.string.nav_favourites),
-                color = Palette.Text,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
     }
 }
+
 
 /**
  * The artwork inside a category tile, drawn in code so it is always there: no network, no
