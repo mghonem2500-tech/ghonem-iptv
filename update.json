@@ -1,7 +1,7 @@
 {
-  "versionCode": 10050,
-  "versionName": "1.0.50",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.50/GhonemIPTV-1.0.50.apk",
-  "sha256": "040a82a46a311e14aec3e48821cacffe37b889e94e5c5e2b4a70decac87df7ed",
-  "notes": "صورة المفضلة بقت تصنيف، أيقوناتك بقت في الشريط السفلي، كل قسم له عنوان وزر رجوع، وحجم التصنيفات بيصغر في العرض الأفقي."
+  "versionCode": 10051,
+  "versionName": "1.0.51",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.51/GhonemIPTV-1.0.51.apk",
+  "sha256": "2809d7f7ccd80b778029e055701656f0bf2e84c648740a88e464f91c1176471c",
+  "notes": "أيقونات الشريط السفلي بقت أكبر وأوضح مع أسمائها، وصفوف الرئيسية بقت ٦ عناصر بس عشان الصفحة تفتح أسرع."
 }

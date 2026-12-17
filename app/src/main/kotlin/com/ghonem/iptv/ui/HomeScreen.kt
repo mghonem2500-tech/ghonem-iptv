@@ -63,6 +63,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -86,6 +87,9 @@ import com.ghonem.iptv.ui.theme.Palette
 import com.ghonem.iptv.ui.theme.Radius
 import com.ghonem.iptv.ui.theme.Space
 import com.ghonem.iptv.ui.theme.Type
+
+/** How many titles a home rail asks for: the page has to come up fast. */
+private const val HOME_RAIL = 6
 
 /** How much height the feed actually has on this screen, chrome taken off. */
 private val LocalFeedHeight = androidx.compose.runtime.compositionLocalOf { 0.dp }
@@ -218,6 +222,7 @@ fun HomeScreen(
         BottomBar(
             selected = if (searching) -1 else tab,
             compact = compact,
+            showLabels = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 700,
             startFocus = startFocus,
             onSelect = { searching = false; tab = it }
         )
@@ -361,6 +366,7 @@ private fun TopBar(
 private fun BottomBar(
     selected: Int,
     compact: Boolean,
+    showLabels: Boolean,
     startFocus: androidx.compose.ui.focus.FocusRequester,
     onSelect: (Int) -> Unit
 ) {
@@ -404,6 +410,10 @@ private fun BottomBar(
         )
         Row(
             modifier = Modifier
+                // On a TV the five items would otherwise sit a hand's width apart: the row
+                // keeps them together in the middle of the bar.
+                .align(Alignment.Center)
+                .widthIn(max = 1150.dp)
                 .fillMaxWidth()
                 .padding(vertical = if (compact) Space.xs else Space.s, horizontal = Space.s),
             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -427,44 +437,68 @@ private fun BottomBar(
                         .padding(vertical = if (compact) Space.xs else Space.s),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    // The icons are the bar: big enough to read from a sofa, on a lit plate so
+                    // the artwork is never a dark square on a dark bar.
+                    val plate = when {
+                        showLabels -> 84.dp
+                        compact -> 52.dp
+                        else -> 66.dp
+                    }
+                    val iconSide = when {
+                        showLabels -> 70.dp
+                        compact -> 42.dp
+                        else -> 54.dp
+                    }
                     Box(contentAlignment = Alignment.Center) {
-                        if (active) {
-                            // A bright ring and a lit disc: these icons are busy pictures, so
-                            // the selected one has to be obvious without tinting them.
-                            Box(
-                                Modifier
-                                    .size(if (item.art != 0) 46.dp else 34.dp)
-                                    .background(item.accent.copy(alpha = 0.22f), CircleShape)
-                                    .border(
-                                        2.dp,
-                                        item.accent.copy(alpha = 0.9f),
-                                        CircleShape
+                        Box(
+                            Modifier
+                                .size(plate)
+                                .clip(RoundedCornerShape(Radius.m))
+                                .background(
+                                    Brush.verticalGradient(
+                                        if (active) {
+                                            listOf(
+                                                item.accent.copy(alpha = 0.42f),
+                                                item.accent.copy(alpha = 0.16f)
+                                            )
+                                        } else {
+                                            listOf(Color(0x33A855F7), Color(0x14FFFFFF))
+                                        }
                                     )
-                            )
-                        }
+                                )
+                                .border(
+                                    if (active) 2.dp else 1.dp,
+                                    if (active) item.accent else Color(0x2EFFFFFF),
+                                    RoundedCornerShape(Radius.m)
+                                )
+                        )
                         if (item.art != 0) {
                             Image(
                                 painter = painterResource(item.art),
                                 contentDescription = stringResource(item.titleRes),
-                                modifier = Modifier
-                                    .size(if (active) 40.dp else 34.dp)
-                                    .alpha(if (active) 1f else 0.62f)
+                                // Plus lightens the picture without recolouring it: the
+                                // artwork still looks like itself, just lifted off the bar.
+                                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                                    Color(0x40FFFFFF),
+                                    androidx.compose.ui.graphics.BlendMode.Plus
+                                ),
+                                modifier = Modifier.size(iconSide)
                             )
                         } else {
                             Icon(
                                 item.icon,
                                 contentDescription = stringResource(item.titleRes),
-                                tint = if (active) item.accent else item.accent.copy(alpha = 0.85f),
-                                modifier = Modifier.size(if (active) 24.dp else 23.dp)
+                                tint = if (active) item.accent else item.accent.copy(alpha = 0.95f),
+                                modifier = Modifier.size(if (showLabels) 38.dp else if (compact) 26.dp else 30.dp)
                             )
                         }
                     }
-                    if (!compact) {
+                    if (showLabels) {
                         Spacer(Modifier.height(Space.xs))
                         Text(
                             stringResource(item.titleRes),
                             color = if (active) item.accent else Palette.TextDim,
-                            fontSize = 12.sp,
+                            fontSize = 13.sp,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
                         )
                         Spacer(Modifier.height(Space.xs))
@@ -776,7 +810,7 @@ private fun HomeFeed(
                     contentPadding = PaddingValues(horizontal = Space.l),
                     horizontalArrangement = Arrangement.spacedBy(gap)
                 ) {
-                    items(state.vod.take(20), key = { "m" + it.id }) { item ->
+                    items(state.vod.take(HOME_RAIL), key = { "m" + it.id }) { item ->
                         Box(Modifier.width(cardWidth)) {
                             PosterCard(
                                 title = item.name,
@@ -823,7 +857,7 @@ private fun HomeFeed(
                     contentPadding = PaddingValues(horizontal = Space.l),
                     horizontalArrangement = Arrangement.spacedBy(gap)
                 ) {
-                    items(state.series.take(20), key = { "s" + it.id }) { item ->
+                    items(state.series.take(HOME_RAIL), key = { "s" + it.id }) { item ->
                         Box(
                             Modifier
                                 .width(cardWidth)
@@ -1008,7 +1042,7 @@ private fun LatestSlider(
     val newest = remember(state.vod, state.series) {
         val films = state.vod.map { Triple("movie", it.id, it.name to it.icon) }
         val shows = state.series.map { Triple("series", it.id, it.name to it.cover) }
-        (films + shows).sortedByDescending { it.second }.take(14)
+        (films + shows).sortedByDescending { it.second }.take(HOME_RAIL)
     }
     if (newest.isEmpty()) return
     val listState = rememberLazyListState()

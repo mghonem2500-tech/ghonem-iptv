@@ -79,18 +79,18 @@ private fun shot(name: String, width: Int, height: Int, block: @androidx.compose
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w1920dp-h1080dp-mdpi")
-class V50TvShotsTest {
+class V51TvShotsTest {
 
     @Test
     fun home() {
         val state = seed()
-        shot("v50-home-tv", 1920, 1080) { HomeScreen(state, onPlay = {}) }
+        shot("v51-home-tv", 1920, 1080) { HomeScreen(state, onPlay = {}) }
     }
 
     @Test
     fun liveTabWithBack() {
         val state = seed()
-        shot("v50-live-tv", 1920, 1080) { HomeScreen(state, onPlay = {}, initialTab = 1) }
+        shot("v51-live-tv", 1920, 1080) { HomeScreen(state, onPlay = {}, initialTab = 1) }
     }
 }
 
@@ -98,11 +98,11 @@ class V50TvShotsTest {
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w891dp-h411dp-xxhdpi")
-class V50LandscapeShotTest {
+class V51LandscapeShotTest {
 
     @Test
     fun homeLandscape() {
         val state = seed()
-        shot("v50-home-landscape", 1782, 822) { HomeScreen(state, onPlay = {}) }
+        shot("v51-home-landscape", 1782, 822) { HomeScreen(state, onPlay = {}) }
     }
 }
