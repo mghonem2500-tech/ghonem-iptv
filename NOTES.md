@@ -528,3 +528,10 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - Category tiles are one tight centred row: fixed 8dp gap, capped at 1150dp (the bar's maximum width), so spare width goes to the margins.
 - Server switch: AppState.switching / switchError drive a centred card (ServerSwitchOverlay) with a spinner and «جاري تبديل السيرفر»; it clears when the new server answers, and on failure the reason appears in the same place with a dismiss button.
 - NOT in this build (next): per-category home rails (last six by added time), and the wifi-quality connection indicator with background checks.
+
+## 1.0.53
+- Server switch card can no longer stick: the connect runs under a hard 20s ceiling (SWITCH_TIMEOUT_MS + withTimeoutOrNull) and a finally block clears busy/switching on success, failure, timeout and cancellation. A timeout gets its own message (server_switch_timeout) instead of "cannot reach".
+- Bar icons sized per screen: TV with labels unchanged (84dp plate / 70dp art), phone portrait 54/42 (was 66/54), phone landscape 44/34 (was 52/42).
+- Home rails show the newest six by the panel's own `added` timestamp (VodItem.added / SeriesItem.added, parsed in XtreamApi), newest id as tie-break. Show all still opens the full section.
+- Still to come in 1.0.54: lazy per-section catalogue loading with a skeleton rail, and the wifi-quality connection indicator with background checks.
+

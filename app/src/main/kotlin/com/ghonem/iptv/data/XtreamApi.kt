@@ -419,7 +419,8 @@ class XtreamApi(private val client: OkHttpClient) {
                     icon = item.text("stream_icon"),
                     rating = item.text("rating"),
                     ext = item.text("container_extension") ?: "mp4",
-                    categoryId = item.text("category_id")
+                    categoryId = item.text("category_id"),
+                    added = item.text("added")?.toLongOrNull() ?: 0L
                 )
             )
         }
@@ -441,7 +442,8 @@ class XtreamApi(private val client: OkHttpClient) {
                     name = item.text("name") ?: "مسلسل " + id,
                     cover = item.text("cover"),
                     rating = item.text("rating"),
-                    categoryId = item.text("category_id")
+                    categoryId = item.text("category_id"),
+                    added = item.text("added")?.toLongOrNull() ?: 0L
                 )
             )
         }

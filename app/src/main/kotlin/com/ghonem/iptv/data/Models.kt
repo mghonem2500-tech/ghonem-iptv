@@ -21,7 +21,10 @@ data class VodItem(
     val rating: String?,
     val ext: String,
     val categoryId: String?,
-    val url: String? = null
+    val url: String? = null,
+    // Unix seconds the panel says the title was added. The home rails show the newest six, so
+    // this is what orders them; 0 means the panel did not say.
+    val added: Long = 0
 )
 
 data class SeriesItem(
@@ -29,7 +32,8 @@ data class SeriesItem(
     val name: String,
     val cover: String?,
     val rating: String?,
-    val categoryId: String?
+    val categoryId: String?,
+    val added: Long = 0
 )
 
 data class Episode(

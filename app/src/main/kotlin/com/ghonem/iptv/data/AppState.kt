@@ -15,12 +15,18 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import java.io.IOException
 import java.lang.ref.WeakReference
 import java.util.concurrent.TimeUnit
 
 private const val LOG_TAG = "GhonemIPTV"
+
+private const val SWITCH_TIMEOUT_MS = 20_000L
+
+/** The panel accepted the connection and then never answered; it is not a credentials problem. */
+private class SwitchTimeout : IOException("switch timeout")
 
 class AppState(context: Context) {
 
@@ -387,7 +393,11 @@ class AppState(context: Context) {
         val target = Servers.byIndex(index)
         scope.launch {
             try {
-                val connected = withContext(Dispatchers.IO) { api.connect(target.baseUrl, username, password) }
+                // A panel that never answers must not leave the progress card up forever, so the
+                // connect gets a hard ceiling; past it the switch fails like any other failure.
+                val connected = withContext(Dispatchers.IO) {
+                    withTimeoutOrNull(SWITCH_TIMEOUT_MS) { api.connect(target.baseUrl, username, password) }
+                } ?: throw SwitchTimeout()
                 serverIndex = index
                 session = connected
                 status = describe(connected, null)
@@ -400,17 +410,18 @@ class AppState(context: Context) {
                 live = emptyList()
                 vod = emptyList()
                 series = emptyList()
-                busy = false
-                switching = false
                 loadCatalogue()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                busy = false
-                switching = false
                 val message = friendly(e, target)
                 error = message
                 switchError = message
+            } finally {
+                // Every way out of a switch lands here: success, failure, timeout, or the job
+                // being cancelled because the screen went away. The card cannot outlive it.
+                busy = false
+                switching = false
             }
         }
     }
@@ -1044,6 +1055,7 @@ class AppState(context: Context) {
     private fun friendly(e: Throwable, server: ServerConfig): String {
         val text = when {
             !Connectivity.hasNetwork(appContext) -> Messages.noNetwork(appContext)
+            e is SwitchTimeout -> appContext.getString(com.ghonem.iptv.R.string.server_switch_timeout)
             e is CredentialException -> Messages.credentials(appContext)
             else -> Messages.cannotReach(appContext)
         }

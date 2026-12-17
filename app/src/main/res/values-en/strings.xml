@@ -220,4 +220,5 @@
     <string name="latest_added">Latest added</string>
     <string name="server_switching">Switching server</string>
     <string name="server_switch_failed">Could not switch server</string>
+    <string name="server_switch_timeout">The server is not answering. Try another server or wait a moment.</string>
 </resources>

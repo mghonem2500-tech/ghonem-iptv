@@ -220,4 +220,5 @@
     <string name="latest_added">آخر المضاف</string>
     <string name="server_switching">جاري تبديل السيرفر</string>
     <string name="server_switch_failed">تعذر تبديل السيرفر</string>
+    <string name="server_switch_timeout">السيرفر مش بيرد. جرّب سيرفر تاني أو استنى شوية.</string>
 </resources>

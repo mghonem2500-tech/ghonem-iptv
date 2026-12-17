@@ -160,3 +160,16 @@ class V52SwitchShotsTest {
         snap("v52-switch-error-tv", 1920, 1080) { HomeScreen(state, onPlay = {}) }
     }
 }
+
+/** 1.0.53: the bar on a phone in portrait, where he said the icons were too big. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+class V53PhoneBarShotsTest {
+
+    @Test
+    fun home() {
+        val state = seedState()
+        snap("v53-home-phone", 1080, 2340) { HomeScreen(state, onPlay = {}) }
+    }
+}

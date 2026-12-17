@@ -93,6 +93,16 @@ import com.ghonem.iptv.ui.theme.Type
 /** How many titles a home rail asks for: the page has to come up fast. */
 private const val HOME_RAIL = 6
 
+/**
+ * The rule he set: each home rail shows the six titles that were added most recently, and no
+ * more. `added` is the panel's own timestamp; when a panel does not send one, the newest id
+ * wins, which is the same order in practice.
+ */
+private fun <T> newestFirst(items: List<T>, added: (T) -> Long, id: (T) -> Int): List<T> =
+    items.sortedWith(
+        compareByDescending<T> { added(it) }.thenByDescending { id(it) }
+    )
+
 /** How much height the feed actually has on this screen, chrome taken off. */
 private val LocalFeedHeight = androidx.compose.runtime.compositionLocalOf { 0.dp }
 
@@ -528,15 +538,17 @@ private fun BottomBar(
                 ) {
                     // The icons are the bar: big enough to read from a sofa, on a lit plate so
                     // the artwork is never a dark square on a dark bar.
+                    // Sized by screen, not one size everywhere: the TV keeps the big lit plates
+                    // he approved, the phone gets noticeably smaller ones.
                     val plate = when {
                         showLabels -> 84.dp
-                        compact -> 52.dp
-                        else -> 66.dp
+                        compact -> 44.dp
+                        else -> 54.dp
                     }
                     val iconSide = when {
                         showLabels -> 70.dp
-                        compact -> 42.dp
-                        else -> 54.dp
+                        compact -> 34.dp
+                        else -> 42.dp
                     }
                     Box(contentAlignment = Alignment.Center) {
                         Box(
@@ -578,7 +590,7 @@ private fun BottomBar(
                                 item.icon,
                                 contentDescription = stringResource(item.titleRes),
                                 tint = if (active) item.accent else item.accent.copy(alpha = 0.95f),
-                                modifier = Modifier.size(if (showLabels) 38.dp else if (compact) 26.dp else 30.dp)
+                                modifier = Modifier.size(if (showLabels) 38.dp else if (compact) 22.dp else 26.dp)
                             )
                         }
                     }
@@ -899,7 +911,7 @@ private fun HomeFeed(
                     contentPadding = PaddingValues(horizontal = Space.l),
                     horizontalArrangement = Arrangement.spacedBy(gap)
                 ) {
-                    items(state.vod.take(HOME_RAIL), key = { "m" + it.id }) { item ->
+                    items(newestFirst(state.vod, { it.added }, { it.id }).take(HOME_RAIL), key = { "m" + it.id }) { item ->
                         Box(Modifier.width(cardWidth)) {
                             PosterCard(
                                 title = item.name,
@@ -946,7 +958,7 @@ private fun HomeFeed(
                     contentPadding = PaddingValues(horizontal = Space.l),
                     horizontalArrangement = Arrangement.spacedBy(gap)
                 ) {
-                    items(state.series.take(HOME_RAIL), key = { "s" + it.id }) { item ->
+                    items(newestFirst(state.series, { it.added }, { it.id }).take(HOME_RAIL), key = { "s" + it.id }) { item ->
                         Box(
                             Modifier
                                 .width(cardWidth)
@@ -1134,10 +1146,20 @@ private fun LatestSlider(
     onPlay: (PlayRequest) -> Unit,
     onOpenSeries: (com.ghonem.iptv.data.SeriesItem) -> Unit
 ) {
+    // The latest-added rail is the same rule across both kinds: whichever six films or series
+    // the panel added last, newest first.
     val newest = remember(state.vod, state.series) {
+        val addedOf = (state.vod.map { "movie" + it.id to it.added } +
+            state.series.map { "series" + it.id to it.added }).toMap()
         val films = state.vod.map { Triple("movie", it.id, it.name to it.icon) }
         val shows = state.series.map { Triple("series", it.id, it.name to it.cover) }
-        (films + shows).sortedByDescending { it.second }.take(HOME_RAIL)
+        (films + shows)
+            .sortedWith(
+                compareByDescending<Triple<String, Int, Pair<String?, String?>>> {
+                    addedOf[it.first + it.second] ?: 0L
+                }.thenByDescending { it.second }
+            )
+            .take(HOME_RAIL)
     }
     if (newest.isEmpty()) return
     val listState = rememberLazyListState()
