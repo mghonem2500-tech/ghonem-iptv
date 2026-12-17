@@ -232,7 +232,7 @@ private fun ConnectionBlock(state: AppState) {
         Column {
             Text(text, color = Palette.Text, fontSize = Type.label.sp)
             Text(
-                "الاتصال: " + (state.connectionType.ifBlank { "—" }),
+                stringResource(R.string.connection_label, state.connectionType.ifBlank { "—" }),
                 color = Palette.TextDim,
                 fontSize = Type.caption.sp
             )

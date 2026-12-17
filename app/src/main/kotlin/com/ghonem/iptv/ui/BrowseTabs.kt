@@ -890,7 +890,7 @@ fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit, scope: Int = 0) {
                 .padding(Space.l)
         )
         Text(
-            "بتبحث في: " + scopeLabel,
+            context.getString(R.string.searching_in_scope, scopeLabel),
             color = Palette.TextDim,
             fontSize = Type.caption.sp,
             modifier = Modifier.padding(horizontal = Space.l)

@@ -159,4 +159,8 @@
     <string name="install_permission">The app needs permission to install itself. Opening the settings for you now.</string>
     <string name="new_version_prefix">New version %1$s</string>
     <string name="ok">OK</string>
+    <string name="searching_in_scope">Searching in: %1$s</string>
+    <string name="episodes_count_n">%1$d episodes</string>
+    <string name="renew_suffix">. Message us on WhatsApp to renew.</string>
+    <string name="connection_label">Connection: %1$s</string>
 </resources>

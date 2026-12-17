@@ -159,4 +159,8 @@
     <string name="install_permission">محتاج تسمح للتطبيق إنه يسطّب من نفسه، هفتحلك الإعدادات دلوقتي</string>
     <string name="new_version_prefix">نسخة جديدة %1$s</string>
     <string name="ok">حسنا</string>
+    <string name="searching_in_scope">بتبحث في: %1$s</string>
+    <string name="episodes_count_n">%1$d حلقة</string>
+    <string name="renew_suffix">. للتجديد كلّمنا على واتساب.</string>
+    <string name="connection_label">الاتصال: %1$s</string>
 </resources>

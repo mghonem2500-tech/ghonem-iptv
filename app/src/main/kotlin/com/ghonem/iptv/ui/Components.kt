@@ -486,7 +486,7 @@ fun SeasonCard(label: String, count: Int, selected: Boolean, onClick: () -> Unit
         )
         Spacer(Modifier.height(2.dp))
         Text(
-            count.toString() + " حلقة",
+            stringResource(R.string.episodes_count_n, count),
             color = if (selected) Color(0x991A1400) else Palette.TextDim,
             fontSize = Type.caption.sp
         )

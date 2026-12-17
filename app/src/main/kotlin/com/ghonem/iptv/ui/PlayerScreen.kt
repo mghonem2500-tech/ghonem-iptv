@@ -153,7 +153,7 @@ private fun describeFailure(context: android.content.Context, url: String, error
     val detail = when {
         http != null -> "HTTP " + http.responseCode
         error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED && error.cause != null ->
-            "خطأ شبكة · " + (error.cause?.javaClass?.simpleName ?: "")
+            context.getString(R.string.network_error_prefix) + (error.cause?.javaClass?.simpleName ?: "")
         else -> error.errorCodeName
     }
     // The reason goes to logcat; the screen gets one plain sentence.

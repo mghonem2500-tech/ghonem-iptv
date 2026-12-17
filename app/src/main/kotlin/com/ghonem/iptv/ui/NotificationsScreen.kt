@@ -71,7 +71,7 @@ fun NotificationsScreen(
                     id = "expiry",
                     title = if (days < 0) Messages.expiredTitle(context) else Messages.renewTitle(context),
                     body = if (days < 0) stringResource(R.string.expired_body)
-                    else Messages.daysLine(context, days) + ". للتجديد كلّمنا على واتساب."
+                    else Messages.daysLine(context, days) + context.getString(R.string.renew_suffix)
                 )
             )
         }
