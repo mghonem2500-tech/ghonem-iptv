@@ -1,7 +1,7 @@
 {
-  "versionCode": 10045,
-  "versionName": "1.0.45",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.45/GhonemIPTV-1.0.45.apk",
-  "sha256": "44f4ec6f7038c8a77cab23e766a06ee80d8952f4226d35b104fc689468e36a1e",
-  "notes": "إصلاح الشريط العلوي في كل الشاشات، ومفاتيح تشغيل/إيقاف حقيقية، والشاشة لا تنام أثناء استخدام التطبيق، والإعدادات داخل بطاقات مرتبة."
+  "versionCode": 10046,
+  "versionName": "1.0.46",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.46/GhonemIPTV-1.0.46.apk",
+  "sha256": "e6375b9957a8dbf3e17419d840e7399fbaf869af95c3dc76b8ff0af165d9383b",
+  "notes": "كارت تجديد الاشتراك بقى يظهر بعد ما شاشة البيت تظهر وتستقر، مش على شاشة التحميل."
 }

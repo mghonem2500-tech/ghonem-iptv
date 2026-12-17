@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -40,6 +41,9 @@ fun Root(state: AppState) {
     var update by remember { mutableStateOf<UpdateInfo?>(null) }
     var progress by remember { mutableStateOf(-1) }
     var failure by remember { mutableStateOf<String?>(null) }
+    // The renewal card belongs on the home screen, never over the loading screen: it waits
+    // until the home screen has been drawn once and has settled.
+    var homeSettled by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -68,6 +72,19 @@ fun Root(state: AppState) {
             delay(120)
         }
         state.booting = false
+    }
+
+    // The home screen has to be up and settled before the renewal card may appear: one frame
+    // is drawn first, then a short pause, so it never lands on the loading screen and never
+    // pops in over a screen that is still moving.
+    LaunchedEffect(state.booting, state.loggedIn) {
+        if (state.booting || !state.loggedIn) {
+            homeSettled = false
+            return@LaunchedEffect
+        }
+        withFrameNanos { }
+        delay(600)
+        homeSettled = true
     }
 
     // Quiet update check. It is a coroutine, so it never holds up the login screen
@@ -153,9 +170,9 @@ fun Root(state: AppState) {
     // means no dialog: it can never hold the app up. Once closed it stays closed until the
     // next launch, and the countdown decides whether it comes back at all.
     val daysLeft = if (state.loggedIn) state.daysLeft() else null
-    if (daysLeft != null && daysLeft <= 7 && !AppState.renewalDismissed) {
+    if (shouldShowRenewalCard(homeSettled, daysLeft, AppState.renewalDismissed)) {
         ExpiryDialog(
-            daysLeft = daysLeft,
+            daysLeft = daysLeft ?: 0,
             expiryDate = state.expiryDateText(),
             onDismiss = { AppState.renewalDismissed = true }
         )
@@ -216,3 +233,10 @@ fun Root(state: AppState) {
         )
     }
 }
+
+/**
+ * The renewal card shows once per launch, and only on a home screen that is already up and
+ * settled. While the loading screen is still up it stays away, so it can never cover the boot.
+ */
+internal fun shouldShowRenewalCard(homeSettled: Boolean, daysLeft: Int?, dismissed: Boolean): Boolean =
+    homeSettled && daysLeft != null && daysLeft <= 7 && !dismissed
