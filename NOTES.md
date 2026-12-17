@@ -547,3 +547,8 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - Verification run on the built file and on the served file: unzip -t, aapt2 badging, apkanalyzer manifest, apksigner verify (v1+v2+v3), zipalign -c 4.
 - No emulator or system image exists in this environment, so no actual install was performed here.
 
+## 1.0.56
+- Built against stable Android 16 (compileSdk 36, targetSdk 36) instead of the preview platform 37. SDK platform 36 and build-tools 36.0.0 were installed for this. Note: 37 was already in use at 1.0.51, which installed on his phone, so this is insurance against a preview-SDK install rule, not a proven cause.
+- Package analysis of 1.0.53 (installed) vs 1.0.55 (rejected): identical 391 entries and 9 dex files, no new res files, manifest differs only in versionCode/versionName, same AGP 8.13.2, same signing cert 11d7a5fc... across 1.0.38-1.0.55. Only the Kotlin code and three string resources changed. No installer-visible difference found.
+- Verified on the built file: unzip -t, aapt2 badging (36/36), apksigner v1+v2+v3, zipalign -c 4, cert digest.
+
