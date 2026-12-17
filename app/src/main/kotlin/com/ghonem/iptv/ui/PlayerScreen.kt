@@ -209,6 +209,19 @@ fun PlayerScreen(
             .setReadTimeoutMs(20000)
         val buffer = state.bufferDurations()
         ExoPlayer.Builder(context)
+            .setRenderersFactory(
+                androidx.media3.exoplayer.DefaultRenderersFactory(context)
+                    .setEnableDecoderFallback(true)
+                    .setMediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
+                        val all = androidx.media3.exoplayer.mediacodec.MediaCodecSelector.DEFAULT
+                            .getDecoderInfos(mimeType, requiresSecureDecoder, requiresTunnelingDecoder)
+                        if (state.softwareDecoder()) {
+                            all.filter { !it.hardwareAccelerated }.ifEmpty { all }
+                        } else {
+                            all
+                        }
+                    }
+            )
             .setLoadControl(
                 androidx.media3.exoplayer.DefaultLoadControl.Builder()
                     .setBufferDurationsMs(buffer[0], buffer[1], buffer[2], buffer[3])
@@ -363,7 +376,7 @@ fun PlayerScreen(
                 if (playbackState != Player.STATE_ENDED) return
                 val following = latestNext.value
                 if (following != null) {
-                    if (nextCountdown < 0) nextCountdown = NEXT_EPISODE_SECONDS
+                    if (nextCountdown < 0 && state.autoplayNext()) nextCountdown = NEXT_EPISODE_SECONDS
                 } else if (request.kind == "episode") {
                     endNote = context.getString(R.string.last_episode_season)
                 }
@@ -419,7 +432,12 @@ fun PlayerScreen(
         }.build()
         player.setMediaItem(item)
         player.prepare()
-        val resumeAt = state.resumeFor(request.key)
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_TEXT, !state.subtitleOn())
+            .setPreferredTextLanguage(state.subtitleLanguage().ifBlank { null })
+            .setPreferredAudioLanguage(state.audioLanguage().ifBlank { null })
+            .build()
+        val resumeAt = if (state.resumeEnabled()) state.resumeFor(request.key) else 0L
         if (resumeAt > 5000L) player.seekTo(resumeAt)
         player.playWhenReady = true
     }
@@ -456,6 +474,28 @@ fun PlayerScreen(
         AndroidView(
             factory = { ctx ->
                 PlayerView(ctx).apply {
+                    subtitleView?.let { captions ->
+                        val ink = if (state.subtitleColor() == 1) android.graphics.Color.YELLOW
+                        else android.graphics.Color.WHITE
+                        captions.setStyle(
+                            androidx.media3.ui.CaptionStyleCompat(
+                                ink,
+                                android.graphics.Color.TRANSPARENT,
+                                android.graphics.Color.TRANSPARENT,
+                                androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE,
+                                android.graphics.Color.BLACK,
+                                null
+                            )
+                        )
+                        captions.setFixedTextSize(
+                            android.util.TypedValue.COMPLEX_UNIT_SP,
+                            when (state.subtitleSize()) {
+                                0 -> 14f
+                                2 -> 24f
+                                else -> 18f
+                            }
+                        )
+                    }
                     keepScreenOn = true
                     useController = false
                     setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)

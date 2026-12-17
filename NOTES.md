@@ -136,6 +136,25 @@ because he hands this app to other people. Three places enforce that:
 The security config also sets `base-config cleartextTrafficPermitted="true"`, so the domain list
 there documents what ships rather than restricting anything.
 
+## What is in 1.0.44
+
+- Settings as a grid of square tiles (`GridCells.Adaptive(140.dp)`), one section per screen,
+  Back returns to the grid: المشغل / الترجمة والصوت / الحساب / اللغات / عام / الرقابة الأبوية.
+- Player: aspect, buffer, TS/M3U8, hardware/software decoder (a `MediaCodecSelector` that
+  filters hardware codecs when software is chosen, with fallback), autoplay next episode,
+  resume where you stopped, external player (lists the players actually installed and launches
+  the stream there; if the app is gone it falls back to the built-in player).
+- Subtitles and audio: on/off, language, size and colour (applied to `PlayerView.subtitleView`
+  and `trackSelectionParameters`), preferred audio language.
+- Languages: Arabic/English, applied to the whole app through `AppLanguage.wrap` in
+  MainActivity.attachBaseContext; every user-facing string is a resource in both languages.
+- Account: user, status, expiry, server switching, renew on WhatsApp, logout.
+- General: clear cache, About with the version.
+- Parental control: a 4-digit PIN and a per-category lock; a locked category asks for the PIN
+  when it is opened (CategoryGrid), and unlocking lasts for the session.
+- Not shipped: the 12/24 clock, because nothing in the app shows a time of day yet, and a row
+  that changes nothing would be worse than no row.
+
 ## Work in progress for 1.0.44 (NOT published)
 
 1.0.44 is held on purpose: it ships as one complete settings release. The tree is at

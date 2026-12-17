@@ -128,6 +128,15 @@ fun LiveTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
             error = state.catalogueError,
             empty = stringResource(R.string.empty_categories),
             onRetry = { state.loadCatalogue() },
+            isLocked = { state.isCategoryLocked(it.id) },
+            unlockWith = { entered ->
+                if (entered.isNotBlank() && entered == state.parentalPin()) {
+                    state.parentalUnlocked = true
+                    true
+                } else {
+                    false
+                }
+            },
             onOpen = { selected = it }
         )
         return
@@ -200,6 +209,15 @@ fun VodTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
                     error = state.catalogueError,
                     empty = stringResource(R.string.empty_movie_categories),
                     onRetry = { state.loadCatalogue() },
+            isLocked = { state.isCategoryLocked(it.id) },
+            unlockWith = { entered ->
+                if (entered.isNotBlank() && entered == state.parentalPin()) {
+                    state.parentalUnlocked = true
+                    true
+                } else {
+                    false
+                }
+            },
                     onOpen = { selected = it }
                 )
             }
@@ -539,6 +557,15 @@ fun SeriesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
             error = state.catalogueError,
             empty = stringResource(R.string.empty_series_categories),
             onRetry = { state.loadCatalogue() },
+            isLocked = { state.isCategoryLocked(it.id) },
+            unlockWith = { entered ->
+                if (entered.isNotBlank() && entered == state.parentalPin()) {
+                    state.parentalUnlocked = true
+                    true
+                } else {
+                    false
+                }
+            },
             onOpen = { selectedCategory = it }
         )
         return

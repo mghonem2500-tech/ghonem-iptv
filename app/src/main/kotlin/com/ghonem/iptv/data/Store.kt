@@ -87,6 +87,35 @@ class Store(context: Context) {
         prefs.edit().putString("user", user).putString("pass", pass).putInt("server", serverIndex).apply()
     }
 
+    // ---- player, subtitles, audio, parental ----
+    fun subtitleOn(): Boolean = prefs.getBoolean("subtitle_on", true)
+    fun setSubtitleOn(v: Boolean) { prefs.edit().putBoolean("subtitle_on", v).apply() }
+    fun subtitleSize(): Int = prefs.getInt("subtitle_size", 1)
+    fun setSubtitleSize(v: Int) { prefs.edit().putInt("subtitle_size", v).apply() }
+    fun subtitleColor(): Int = prefs.getInt("subtitle_color", 0)
+    fun setSubtitleColor(v: Int) { prefs.edit().putInt("subtitle_color", v).apply() }
+    fun subtitleLanguage(): String = prefs.getString("subtitle_lang", "") ?: ""
+    fun setSubtitleLanguage(v: String) { prefs.edit().putString("subtitle_lang", v).apply() }
+    fun audioLanguage(): String = prefs.getString("audio_lang", "") ?: ""
+    fun setAudioLanguage(v: String) { prefs.edit().putString("audio_lang", v).apply() }
+    fun autoplayNext(): Boolean = prefs.getBoolean("autoplay_next", true)
+    fun setAutoplayNext(v: Boolean) { prefs.edit().putBoolean("autoplay_next", v).apply() }
+    fun resumeEnabled(): Boolean = prefs.getBoolean("resume_enabled", true)
+    fun setResumeEnabled(v: Boolean) { prefs.edit().putBoolean("resume_enabled", v).apply() }
+    fun clock24(): Boolean = prefs.getBoolean("clock_24", false)
+    fun setClock24(v: Boolean) { prefs.edit().putBoolean("clock_24", v).apply() }
+    fun softwareDecoder(): Boolean = prefs.getBoolean("software_decoder", false)
+    fun setSoftwareDecoder(v: Boolean) { prefs.edit().putBoolean("software_decoder", v).apply() }
+    fun externalPlayer(): String = prefs.getString("external_player", "") ?: ""
+    fun setExternalPlayer(v: String) { prefs.edit().putString("external_player", v).apply() }
+    fun useExternalPlayer(): Boolean = prefs.getBoolean("use_external", false)
+    fun setUseExternalPlayer(v: Boolean) { prefs.edit().putBoolean("use_external", v).apply() }
+    fun parentalPin(): String = prefs.getString("parental_pin", "") ?: ""
+    fun setParentalPin(v: String) { prefs.edit().putString("parental_pin", v).apply() }
+    fun lockedCategories(): Set<String> =
+        (prefs.getString("locked_categories", "") ?: "").split(",").filter { it.isNotBlank() }.toSet()
+    fun setLockedCategories(v: Set<String>) { prefs.edit().putString("locked_categories", v.joinToString(",")).apply() }
+
     /** 0 = fit, 1 = fill, 2 = zoom. Read by the player and by the settings row. */
     /** "ar" or "en". Applied to the whole app by MainActivity. */
     fun language(): String = prefs.getString("language", "ar") ?: "ar"

@@ -40,6 +40,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -758,8 +760,13 @@ fun CategoryGrid(
     error: String?,
     empty: String,
     onRetry: () -> Unit,
+    isLocked: (Category) -> Boolean = { false },
+    unlockWith: (String) -> Boolean = { false },
     onOpen: (Category) -> Unit
 ) {
+    var lockedCategory by remember { mutableStateOf<Category?>(null) }
+    var pin by remember { mutableStateOf("") }
+    var wrong by remember { mutableStateOf(false) }
     when {
         categories.isNotEmpty() -> BoxWithConstraints(Modifier.fillMaxSize()) {
             val gap = Grid.gap(maxWidth)
@@ -771,13 +778,64 @@ fun CategoryGrid(
                 verticalArrangement = Arrangement.spacedBy(gap)
             ) {
                 items(categories, key = { it.id }) { category ->
-                    CategoryCard(category.name, onClick = { onOpen(category) })
+                    CategoryCard(category.name, onClick = {
+                        if (isLocked(category)) {
+                            pin = ""
+                            wrong = false
+                            lockedCategory = category
+                        } else {
+                            onOpen(category)
+                        }
+                    })
                 }
             }
         }
         busy -> SkeletonGrid()
         error != null -> ErrorBox(error, onRetry)
         else -> EmptyBox(empty)
+    }
+    val pending = lockedCategory
+    if (pending != null) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { lockedCategory = null },
+            title = { Text(stringResource(R.string.set_pin)) },
+            text = {
+                Column {
+                    Text(pending.name, color = Palette.TextDim, fontSize = 13.sp)
+                    OutlinedTextField(
+                        value = pin,
+                        onValueChange = { if (it.length <= 4 && it.all { c -> c.isDigit() }) { pin = it; wrong = false } },
+                        label = { Text(stringResource(R.string.pin_four_digits)) },
+                        singleLine = true
+                    )
+                    if (wrong) Text(stringResource(R.string.pin_wrong), color = Palette.Danger, fontSize = 12.sp)
+                }
+            },
+            confirmButton = {
+                Text(
+                    stringResource(R.string.open),
+                    color = Palette.Violet,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .tvClickable {
+                            if (unlockWith(pin)) {
+                                lockedCategory = null
+                                onOpen(pending)
+                            } else {
+                                wrong = true
+                            }
+                        }
+                        .padding(12.dp)
+                )
+            },
+            dismissButton = {
+                Text(
+                    stringResource(R.string.cancel),
+                    color = Palette.TextDim,
+                    modifier = Modifier.tvClickable { lockedCategory = null }.padding(12.dp)
+                )
+            }
+        )
     }
 }
 

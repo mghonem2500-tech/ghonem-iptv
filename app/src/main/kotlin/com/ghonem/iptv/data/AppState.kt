@@ -929,6 +929,42 @@ class AppState(context: Context) {
         return out
     }
 
+    fun subtitleOn(): Boolean = store.subtitleOn()
+    fun setSubtitleOn(v: Boolean) = store.setSubtitleOn(v)
+    fun subtitleSize(): Int = store.subtitleSize()
+    fun setSubtitleSize(v: Int) = store.setSubtitleSize(v)
+    fun subtitleColor(): Int = store.subtitleColor()
+    fun setSubtitleColor(v: Int) = store.setSubtitleColor(v)
+    fun subtitleLanguage(): String = store.subtitleLanguage()
+    fun setSubtitleLanguage(v: String) = store.setSubtitleLanguage(v)
+    fun audioLanguage(): String = store.audioLanguage()
+    fun setAudioLanguage(v: String) = store.setAudioLanguage(v)
+    fun autoplayNext(): Boolean = store.autoplayNext()
+    fun setAutoplayNext(v: Boolean) = store.setAutoplayNext(v)
+    fun resumeEnabled(): Boolean = store.resumeEnabled()
+    fun setResumeEnabled(v: Boolean) = store.setResumeEnabled(v)
+    fun clock24(): Boolean = store.clock24()
+    fun setClock24(v: Boolean) = store.setClock24(v)
+    fun softwareDecoder(): Boolean = store.softwareDecoder()
+    fun setSoftwareDecoder(v: Boolean) = store.setSoftwareDecoder(v)
+    fun externalPlayer(): String = store.externalPlayer()
+    fun setExternalPlayer(v: String) = store.setExternalPlayer(v)
+    fun useExternalPlayer(): Boolean = store.useExternalPlayer()
+    fun setUseExternalPlayer(v: Boolean) = store.setUseExternalPlayer(v)
+    fun parentalPin(): String = store.parentalPin()
+    fun setParentalPin(v: String) = store.setParentalPin(v)
+    fun lockedCategories(): Set<String> = store.lockedCategories()
+    fun setLockedCategories(v: Set<String>) = store.setLockedCategories(v)
+    fun lockCategory(id: String, locked: Boolean) {
+        val set = store.lockedCategories().toMutableSet()
+        if (locked) set.add(id) else set.remove(id)
+        store.setLockedCategories(set)
+    }
+    fun isCategoryLocked(id: String?): Boolean =
+        id != null && store.lockedCategories().contains(id) && !parentalUnlocked
+    var parentalUnlocked by mutableStateOf(false)
+        internal set
+
     fun language(): String = store.language()
     fun setLanguage(value: String) = store.setLanguage(value)
 

@@ -72,6 +72,29 @@ fun Root(state: AppState) {
 
     // Quiet update check. It is a coroutine, so it never holds up the login screen
     // or anything else while it runs, and a failure or no network simply shows nothing.
+    /**
+     * Playback entry point. With an external player chosen in settings, the stream opens
+     * there instead; if that app has gone away, the built-in player takes over.
+     */
+    fun play(requested: PlayRequest) {
+        val packageName = state.externalPlayer()
+        if (state.useExternalPlayer() && packageName.isNotBlank()) {
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                setPackage(packageName)
+                setDataAndType(android.net.Uri.parse(requested.url), "video/*")
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            try {
+                context.startActivity(intent)
+                return
+            } catch (e: Throwable) {
+                // the chosen app is gone: fall through to our own player
+            }
+        }
+        request = requested
+    }
+
     fun runUpdateCheck(announceIfCurrent: Boolean = false) {
         scope.launch {
             val info = Updater.check(BuildConfig.VERSION_CODE)
@@ -106,7 +129,7 @@ fun Root(state: AppState) {
         } else if (state.loggedIn) {
             HomeScreen(
                 state,
-                onPlay = { request = it },
+                onPlay = { play(it) },
                 onCheckUpdate = { runUpdateCheck(announceIfCurrent = true) },
                 updateVersion = update?.versionName
             )
