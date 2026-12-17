@@ -1,5 +1,6 @@
 package com.ghonem.iptv.ui
 
+import com.ghonem.iptv.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -82,7 +84,7 @@ fun ScreenHeader(title: String, onBack: (() -> Unit)? = null, trailing: @Composa
                     .tvClickable(onClick = onBack),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Filled.ArrowBack, contentDescription = "رجوع", tint = Palette.Text, modifier = Modifier.size(20.dp))
+                Icon(Icons.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = Palette.Text, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(Space.m))
         }
@@ -567,7 +569,7 @@ fun SkeletonCard() {
 }
 
 @Composable
-fun LoadingBox(text: String = "بنجهز البيانات...") {
+fun LoadingBox(text: String = stringResource(R.string.preparing)) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator(color = Palette.Violet, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
@@ -599,7 +601,7 @@ fun ErrorBox(text: String, onRetry: () -> Unit) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.m)) {
             Text(text, color = Palette.Danger, fontSize = Type.body.sp)
-            Pill(text = "إعادة المحاولة", selected = true, onClick = onRetry)
+            Pill(text = stringResource(R.string.retry), selected = true, onClick = onRetry)
         }
     }
 }

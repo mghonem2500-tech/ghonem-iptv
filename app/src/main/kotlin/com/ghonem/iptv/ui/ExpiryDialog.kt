@@ -97,7 +97,7 @@ fun ExpiryCard(daysLeft: Int, expiryDate: String?, onDismiss: () -> Unit) {
         }
         Spacer(Modifier.height(Space.l))
         Text(
-            text = if (expired) Messages.EXPIRED_TITLE else Messages.RENEW_TITLE,
+            text = if (expired) Messages.expiredTitle(context) else Messages.renewTitle(context),
             color = Ink,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
@@ -106,7 +106,7 @@ fun ExpiryCard(daysLeft: Int, expiryDate: String?, onDismiss: () -> Unit) {
         if (!expired) {
             Spacer(Modifier.height(Space.s))
             Text(
-                text = Messages.daysLine(daysLeft),
+                text = Messages.daysLine(context, daysLeft),
                 color = InkSoft,
                 fontSize = 15.sp,
                 lineHeight = 23.sp,
@@ -125,7 +125,7 @@ fun ExpiryCard(daysLeft: Int, expiryDate: String?, onDismiss: () -> Unit) {
         }
         Spacer(Modifier.height(Space.s))
         Text(
-            text = Messages.RENEW_HINT,
+            text = Messages.renewHint(context),
             color = InkSoft,
             fontSize = 14.sp,
             textAlign = TextAlign.Center
@@ -148,7 +148,7 @@ fun ExpiryCard(daysLeft: Int, expiryDate: String?, onDismiss: () -> Unit) {
                 .tvClickable(onClick = onDismiss),
             contentAlignment = Alignment.Center
         ) {
-            Text(Messages.RENEW_OK, color = Color(0xFF12081F), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(Messages.renewOk(context), color = Color(0xFF12081F), fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(Space.s))
         Box(
@@ -164,7 +164,7 @@ fun ExpiryCard(daysLeft: Int, expiryDate: String?, onDismiss: () -> Unit) {
                 },
             contentAlignment = Alignment.Center
         ) {
-            Text(Messages.RENEW_WHATSAPP, color = WhatsGreen, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(Messages.renewWhatsApp(context), color = WhatsGreen, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
     }
     LaunchedEffect(Unit) {
@@ -178,7 +178,7 @@ fun ExpiryCard(daysLeft: Int, expiryDate: String?, onDismiss: () -> Unit) {
  * sentence if the phone can do neither. A missing app must never take the app down.
  */
 fun openRenewalWhatsApp(context: Context) {
-    val text = Uri.encode(Messages.RENEW_WHATSAPP_TEXT)
+    val text = Uri.encode(Messages.renewalText(context))
     val targets = listOf(
         "whatsapp://send?phone=" + Messages.RENEW_PHONE + "&text=" + text,
         "https://wa.me/" + Messages.RENEW_PHONE + "?text=" + text
@@ -194,7 +194,7 @@ fun openRenewalWhatsApp(context: Context) {
         }
     }
     try {
-        android.widget.Toast.makeText(context, Messages.WHATSAPP_MISSING, android.widget.Toast.LENGTH_SHORT).show()
+        android.widget.Toast.makeText(context, Messages.whatsappMissing(context), android.widget.Toast.LENGTH_SHORT).show()
     } catch (e: Throwable) {
         // a toast needs a looper; nothing else is worth doing here
     }

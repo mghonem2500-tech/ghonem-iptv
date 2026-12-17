@@ -139,7 +139,7 @@ private fun mimeFor(url: String): String? = when {
 }
 
 /** Builds the technical reason for logcat. Nothing here is shown to the user. */
-private fun describeFailure(url: String, error: PlaybackException): String {
+private fun describeFailure(context: android.content.Context, url: String, error: PlaybackException): String {
     var cause: Throwable? = error.cause
     var http: HttpDataSource.InvalidResponseCodeException? = null
     while (cause != null) {
@@ -157,7 +157,7 @@ private fun describeFailure(url: String, error: PlaybackException): String {
     }
     // The reason goes to logcat; the screen gets one plain sentence.
     android.util.Log.w("GhonemIPTV", "playback failed: " + detail + " | " + error.errorCodeName)
-    return com.ghonem.iptv.data.Messages.PLAY_FAILED
+    return com.ghonem.iptv.data.Messages.playFailed(context)
 }
 
 private fun timeText(ms: Long): String {
@@ -374,9 +374,9 @@ fun PlayerScreen(
                     attempt += 1
                 } else {
                     errorText = if (!com.ghonem.iptv.data.Connectivity.hasNetwork(context)) {
-                        com.ghonem.iptv.data.Messages.NO_NETWORK
+                        com.ghonem.iptv.data.Messages.noNetwork(context)
                     } else {
-                        describeFailure(tried, error)
+                        describeFailure(context, tried, error)
                     }
                 }
             }
@@ -409,7 +409,7 @@ fun PlayerScreen(
     LaunchedEffect(candidates, attempt) {
         val url = candidates.getOrNull(attempt)
         if (url.isNullOrBlank()) {
-            errorText = com.ghonem.iptv.data.Messages.PLAY_FAILED
+            errorText = com.ghonem.iptv.data.Messages.playFailed(context)
             return@LaunchedEffect
         }
         errorText = null

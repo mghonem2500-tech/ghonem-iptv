@@ -27,8 +27,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ghonem.iptv.R
 import com.ghonem.iptv.data.AppState
 import com.ghonem.iptv.data.Messages
 import com.ghonem.iptv.data.Notice
@@ -51,14 +53,14 @@ fun NotificationsScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { state.markNoticesRead() }
     Column(Modifier.fillMaxSize().background(Palette.Bg)) {
-        ScreenHeader("الإشعارات", onBack = onBack)
+        ScreenHeader(stringResource(R.string.notifications), onBack = onBack)
         val notices = ArrayList<Notice>()
         if (updateVersion != null) {
             notices.add(
                 Notice(
                     id = "update",
-                    title = "نسخة جديدة " + updateVersion,
-                    body = "فيه تحديث متاح للتطبيق. نزّله وسطّبه عشان تاخد آخر التحسينات."
+                    title = stringResource(R.string.new_version, updateVersion),
+                    body = stringResource(R.string.update_body)
                 )
             )
         }
@@ -67,16 +69,16 @@ fun NotificationsScreen(
             notices.add(
                 Notice(
                     id = "expiry",
-                    title = if (days < 0) Messages.EXPIRED_TITLE else Messages.RENEW_TITLE,
-                    body = if (days < 0) "الاشتراك انتهى. للتجديد كلّمنا على واتساب."
-                    else Messages.daysLine(days) + ". للتجديد كلّمنا على واتساب."
+                    title = if (days < 0) Messages.expiredTitle(context) else Messages.renewTitle(context),
+                    body = if (days < 0) stringResource(R.string.expired_body)
+                    else Messages.daysLine(context, days) + ". للتجديد كلّمنا على واتساب."
                 )
             )
         }
         notices.addAll(state.feedNotices)
         if (notices.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("مفيش إشعارات دلوقتي", color = Palette.TextDim, fontSize = Type.body.sp)
+                Text(stringResource(R.string.no_notifications), color = Palette.TextDim, fontSize = Type.body.sp)
             }
             return@Column
         }
@@ -88,9 +90,9 @@ fun NotificationsScreen(
                 NoticeCard(
                     notice = notice,
                     action = when (notice.id) {
-                        "update" -> "حمّل التحديث" to onDownloadUpdate
-                        "expiry" -> "كلّمنا على واتساب" to { openRenewalWhatsApp(context) }
-                        else -> if (notice.url != null) "افتح" to { state.openNotice(notice.url) } else null to {}
+                        "update" -> stringResource(R.string.download_update) to onDownloadUpdate
+                        "expiry" -> stringResource(R.string.renew_whatsapp) to { openRenewalWhatsApp(context) }
+                        else -> if (notice.url != null) stringResource(R.string.open) to { state.openNotice(notice.url) } else null to {}
                     }
                 )
                 Spacer(Modifier.height(Space.m))

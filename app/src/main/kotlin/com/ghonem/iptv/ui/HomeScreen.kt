@@ -57,6 +57,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ghonem.iptv.R
@@ -77,14 +78,14 @@ private fun progressOf(state: AppState, key: String): Float {
     return (entry.posMs.toFloat() / entry.durMs).coerceIn(0f, 1f)
 }
 
-private class NavItem(val title: String, val icon: ImageVector)
+private class NavItem(@androidx.annotation.StringRes val titleRes: Int, val icon: ImageVector)
 
 private val navItems = listOf(
-    NavItem("الرئيسية", Icons.Filled.Home),
-    NavItem("مباشر", Icons.Filled.PlayArrow),
-    NavItem("أفلام", Icons.Filled.Star),
-    NavItem("مسلسلات", Icons.Filled.List),
-    NavItem("المفضلة", Icons.Filled.Favorite)
+    NavItem(R.string.nav_home, Icons.Filled.Home),
+    NavItem(R.string.nav_live, Icons.Filled.PlayArrow),
+    NavItem(R.string.nav_movies, Icons.Filled.Star),
+    NavItem(R.string.nav_series, Icons.Filled.List),
+    NavItem(R.string.nav_favourites, Icons.Filled.Favorite)
 )
 
 @Composable
@@ -236,21 +237,21 @@ private fun TopBar(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    (state.user ?: "؟").take(1).uppercase(),
+                    (state.user ?: stringResource(R.string.unknown_mark)).take(1).uppercase(),
                     color = Color(0xFF12081F),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
             Spacer(Modifier.width(Space.xs))
-            RoundButton(Icons.Filled.Search, "بحث", onClick = onSearch)
+            RoundButton(Icons.Filled.Search, stringResource(R.string.search), onClick = onSearch)
             Spacer(Modifier.width(Space.xs))
-            RoundButton(Icons.Filled.Notifications, "الإشعارات", dot = unread, onClick = onOpenNotifications)
+            RoundButton(Icons.Filled.Notifications, stringResource(R.string.notifications), dot = unread, onClick = onOpenNotifications)
             Spacer(Modifier.width(Space.xs))
-            RoundButton(Icons.Filled.Settings, "الإعدادات", onClick = onOpenSettings)
+            RoundButton(Icons.Filled.Settings, stringResource(R.string.settings), onClick = onOpenSettings)
         }
         Text(
-            "أفلام · مسلسلات · قنوات وأكثر",
+            stringResource(R.string.app_tagline),
             color = Palette.TextFaint,
             fontSize = Type.caption.sp,
             maxLines = 1,
@@ -313,14 +314,14 @@ private fun BottomBar(
             ) {
                 Icon(
                     item.icon,
-                    contentDescription = item.title,
+                    contentDescription = stringResource(item.titleRes),
                     tint = if (active) Palette.Violet else Palette.TextFaint,
                     modifier = Modifier.size(22.dp)
                 )
                 if (!compact) {
                     Spacer(Modifier.height(Space.xs))
                     Text(
-                        item.title,
+                        stringResource(item.titleRes),
                         color = if (active) Palette.Violet else Palette.TextDim,
                         fontSize = 12.sp,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
@@ -447,7 +448,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                     }
                     Spacer(Modifier.width(Space.m))
                     Column(Modifier.weight(1f)) {
-                        Text("فيلم مختار", color = Palette.Violet, fontSize = Type.caption.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.featured_movie), color = Palette.Violet, fontSize = Type.caption.sp, fontWeight = FontWeight.Bold)
                         Text(
                             heroTitle,
                             color = Palette.Text,
@@ -469,7 +470,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                             .background(Palette.Violet),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("▶ مشاهدة الآن", color = Color(0xFF12081F), fontSize = Type.caption.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.watch_now), color = Color(0xFF12081F), fontSize = Type.caption.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -522,7 +523,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                             .padding(Space.l)
                     ) {
                         Text(
-                            if (heroMovie != null) "فيلم مختار" else "مسلسل مختار",
+                            if (heroMovie != null) stringResource(R.string.featured_movie) else stringResource(R.string.featured_series),
                             color = Palette.Violet,
                             fontSize = Type.caption.sp,
                             fontWeight = FontWeight.Bold
@@ -564,7 +565,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                                 .padding(horizontal = Space.m, vertical = 4.dp)
                         ) {
                             Text(
-                                "حصرياً على GhonemTv",
+                                stringResource(R.string.exclusive_badge),
                                 color = Color(0xFF12081F),
                                 fontSize = Type.caption.sp,
                                 fontWeight = FontWeight.Bold
@@ -597,7 +598,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("▶ شغّل", color = Color(0xFF12081F), fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.play_now), color = Color(0xFF12081F), fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -606,9 +607,9 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
         if (state.vod.isNotEmpty()) {
             item(key = "films-title") {
                 Spacer(Modifier.height(sectionGap))
-                SectionTitle("أفلام", trailing = {
+                SectionTitle(stringResource(R.string.nav_movies), trailing = {
                     Text(
-                        "عرض الكل ‹",
+                        stringResource(R.string.show_all),
                         color = Palette.Violet,
                         fontSize = Type.caption.sp,
                         modifier = Modifier
@@ -653,9 +654,9 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
         if (state.series.isNotEmpty()) {
             item(key = "series-title") {
                 Spacer(Modifier.height(sectionGap))
-                SectionTitle("مسلسلات", trailing = {
+                SectionTitle(stringResource(R.string.nav_series), trailing = {
                     Text(
-                        "عرض الكل ‹",
+                        stringResource(R.string.show_all),
                         color = Palette.Violet,
                         fontSize = Type.caption.sp,
                         modifier = Modifier
@@ -685,9 +686,9 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
         }
         item(key = "cats-title") {
             Spacer(Modifier.height(sectionGap))
-            SectionTitle("تصنيفات", trailing = {
+            SectionTitle(stringResource(R.string.categories), trailing = {
                 Text(
-                    "عرض الكل ‹",
+                    stringResource(R.string.show_all),
                     color = Palette.Violet,
                     fontSize = Type.caption.sp,
                     modifier = Modifier
@@ -713,7 +714,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
         if (recent.isNotEmpty()) {
             item(key = "continue-title") {
                 Spacer(Modifier.height(sectionGap))
-                SectionTitle("متابعة المشاهدة")
+                SectionTitle(stringResource(R.string.continue_watching))
             }
             item(key = "continue") {
                 LazyRow(
@@ -784,10 +785,10 @@ fun CategoryGrid(
 @Composable
 private fun CategoryTiles(onOpenTab: (Int) -> Unit) {
     val tiles = listOf(
-        Triple("المفضلة", "★", 4),
-        Triple("قنوات", "▤", 1),
-        Triple("مسلسلات", "❐", 3),
-        Triple("أفلام", "▶", 2)
+        Triple(stringResource(R.string.nav_favourites), "★", 4),
+        Triple(stringResource(R.string.tile_channels), "▤", 1),
+        Triple(stringResource(R.string.nav_series), "❐", 3),
+        Triple(stringResource(R.string.nav_movies), "▶", 2)
     )
     Row(
         modifier = Modifier

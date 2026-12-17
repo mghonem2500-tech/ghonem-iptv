@@ -44,9 +44,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.ghonem.iptv.R
 import com.ghonem.iptv.data.AppState
 import com.ghonem.iptv.data.Category
 import com.ghonem.iptv.data.Episode
@@ -85,8 +87,12 @@ private fun playFromFav(state: AppState, entry: FavEntry): PlayRequest =
         ext = entry.ext
     )
 
-private fun progressLabel(entry: ProgressEntry): String {
-    if (entry.durMs <= 0L) return "لسه بادئ"
+/** "S2 E5" for an episode, from resources. */
+private fun episodeLabel(context: android.content.Context, episode: Episode): String =
+    context.getString(R.string.episode_short, episode.season, episode.number)
+
+private fun progressLabel(context: android.content.Context, entry: ProgressEntry): String {
+    if (entry.durMs <= 0L) return context.getString(R.string.just_started)
     val percent = ((entry.posMs * 100) / entry.durMs).toInt().coerceIn(0, 100)
     return "وصلت " + percent + "%"
 }
@@ -120,7 +126,7 @@ fun LiveTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
             categories = state.liveCats,
             busy = state.catalogueBusy,
             error = state.catalogueError,
-            empty = "مفيش تصنيفات على السيرفر ده",
+            empty = stringResource(R.string.empty_categories),
             onRetry = { state.loadCatalogue() },
             onOpen = { selected = it }
         )
@@ -131,7 +137,7 @@ fun LiveTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(category.name, onBack = { selected = null })
         if (channels.isEmpty()) {
-            EmptyBox("مفيش قنوات في التصنيف ده")
+            EmptyBox(stringResource(R.string.empty_channels_category))
         } else {
             LazyColumn(contentPadding = PaddingValues(bottom = Space.xl)) {
                 items(channels, key = { it.id }) { channel ->
@@ -192,7 +198,7 @@ fun VodTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
                     categories = state.vodCats,
                     busy = state.catalogueBusy,
                     error = state.catalogueError,
-                    empty = "مفيش تصنيفات أفلام على السيرفر ده",
+                    empty = stringResource(R.string.empty_movie_categories),
                     onRetry = { state.loadCatalogue() },
                     onOpen = { selected = it }
                 )
@@ -207,7 +213,7 @@ fun VodTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(category.name, onBack = { selected = null })
         if (movies.isEmpty()) {
-            EmptyBox("مفيش أفلام في التصنيف ده")
+            EmptyBox(stringResource(R.string.empty_movies_category))
         } else {
             SortBar(selected = sort, onSelect = { sort = it })
             MoviePosterGrid(state = state, movies = ordered, category = category, onOpen = { detail = it })
@@ -216,7 +222,12 @@ fun VodTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
 }
 
 /** The three orders he can pick for a grid: as the panel sent it, by name, by rating. */
-private val sortLabels = listOf("الافتراضي", "أبجدي", "الأعلى تقييمًا")
+@Composable
+private fun sortLabels(): List<String> = listOf(
+    stringResource(R.string.sort_default),
+    stringResource(R.string.sort_alpha),
+    stringResource(R.string.sort_rating)
+)
 
 @Composable
 private fun SortBar(selected: Int, onSelect: (Int) -> Unit) {
@@ -226,7 +237,7 @@ private fun SortBar(selected: Int, onSelect: (Int) -> Unit) {
             .padding(horizontal = Space.l, vertical = Space.xs),
         horizontalArrangement = Arrangement.spacedBy(Space.s)
     ) {
-        sortLabels.forEachIndexed { index, label ->
+        sortLabels().forEachIndexed { index, label ->
             Pill(text = label, selected = index == selected, onClick = { onSelect(index) })
         }
     }
@@ -292,6 +303,7 @@ fun MovieDetailScreen(
     onPlay: (PlayRequest) -> Unit,
     detailsOverride: TitleDetails? = null
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var details by remember(movie.id) { mutableStateOf<TitleDetails?>(detailsOverride) }
     LaunchedEffect(movie.id) {
         if (detailsOverride != null) {
@@ -415,7 +427,7 @@ fun MovieDetailScreen(
             ) {
                 Box(Modifier.weight(1f)) {
                     GoldButton(
-                        text = if (resume != null) "كمّل من " + progressLabel(resume) else "شغّل الفيلم",
+                        text = if (resume != null) "كمّل من " + progressLabel(context, resume) else stringResource(R.string.play_movie),
                         onClick = {
                             onPlay(
                                 PlayRequest(
@@ -453,7 +465,7 @@ fun MovieDetailScreen(
         if (!plot.isNullOrBlank()) {
             item(key = "plot") {
                 Column(Modifier.padding(horizontal = Space.l)) {
-                    SectionTitle("القصة")
+                    SectionTitle(stringResource(R.string.story))
                     Text(
                         plot,
                         color = Palette.TextDim,
@@ -467,7 +479,7 @@ fun MovieDetailScreen(
         if (!cast.isNullOrBlank()) {
             item(key = "cast") {
                 Column(Modifier.padding(horizontal = Space.l, vertical = Space.s)) {
-                    SectionTitle("طاقم العمل")
+                    SectionTitle(stringResource(R.string.cast))
                     Text(
                         cast,
                         color = Palette.TextDim,
@@ -480,7 +492,7 @@ fun MovieDetailScreen(
             }
         }
         if (similar.isNotEmpty()) {
-            item(key = "similar-title") { SectionTitle("أفلام مشابهة") }
+            item(key = "similar-title") { SectionTitle(stringResource(R.string.similar_movies)) }
             item(key = "similar") {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = Space.l),
@@ -521,7 +533,7 @@ fun SeriesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
             categories = state.seriesCats,
             busy = state.catalogueBusy,
             error = state.catalogueError,
-            empty = "مفيش تصنيفات مسلسلات على السيرفر ده",
+            empty = stringResource(R.string.empty_series_categories),
             onRetry = { state.loadCatalogue() },
             onOpen = { selectedCategory = it }
         )
@@ -536,7 +548,7 @@ fun SeriesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
         if (shows.isEmpty() && state.catalogueBusy) {
             SkeletonGrid()
         } else if (shows.isEmpty()) {
-            EmptyBox("مفيش مسلسلات في التصنيف ده")
+            EmptyBox(stringResource(R.string.empty_series_category))
         } else {
             SortBar(selected = sort, onSelect = { sort = it })
             BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -578,6 +590,7 @@ fun SeriesDetailScreen(
     episodesOverride: List<Episode>? = null,
     detailsOverride: TitleDetails? = null
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var episodes by remember(series.id) { mutableStateOf<List<Episode>?>(null) }
     var error by remember(series.id) { mutableStateOf<String?>(null) }
     var reload by remember(series.id) { mutableStateOf(0) }
@@ -629,8 +642,8 @@ fun SeriesDetailScreen(
         }
         when {
             failure != null -> ErrorBox(failure, onRetry = { reload = reload + 1 })
-            list == null -> LoadingBox("بنجيب الحلقات...")
-            list.isEmpty() -> EmptyBox("مفيش حلقات متاحة للمسلسل ده")
+            list == null -> LoadingBox(stringResource(R.string.loading_episodes))
+            list.isEmpty() -> EmptyBox(stringResource(R.string.empty_episodes))
             current == null -> {
                 LazyColumn(contentPadding = PaddingValues(bottom = Space.xxl)) {
                     item(key = "cover") {
@@ -692,7 +705,7 @@ fun SeriesDetailScreen(
                     if (!plot.isNullOrBlank()) {
                         item(key = "plot") {
                             Column(Modifier.padding(horizontal = Space.l)) {
-                                SectionTitle("القصة")
+                                SectionTitle(stringResource(R.string.story))
                                 Text(
                                     plot,
                                     color = Palette.TextDim,
@@ -708,7 +721,7 @@ fun SeriesDetailScreen(
                     if (!cast.isNullOrBlank()) {
                         item(key = "cast") {
                             Column(Modifier.padding(horizontal = Space.l, vertical = Space.s)) {
-                                SectionTitle("طاقم العمل")
+                                SectionTitle(stringResource(R.string.cast))
                                 Text(
                                     cast,
                                     color = Palette.TextDim,
@@ -722,7 +735,7 @@ fun SeriesDetailScreen(
                     }
                     item(key = "seasons-title") {
                         Spacer(Modifier.height(Space.m))
-                        SectionTitle("المواسم")
+                        SectionTitle(stringResource(R.string.seasons))
                     }
                     item(key = "seasons") {
                         FlowRow(
@@ -776,7 +789,7 @@ fun SeriesDetailScreen(
                                 "حلقات الموسم " + current + " (" + seasonEpisodes.size + ")",
                                 trailing = {
                                     Text(
-                                        "كل المواسم",
+                                        stringResource(R.string.all_seasons),
                                         color = Palette.Violet,
                                         fontSize = Type.caption.sp,
                                         modifier = Modifier
@@ -792,14 +805,14 @@ fun SeriesDetailScreen(
                             EpisodeCard(
                                 number = episode.number,
                                 title = episode.title,
-                                subtitle = "م" + episode.season + " · ح" + episode.number,
+                                subtitle = stringResource(R.string.unit_min) + episode.season + " · ح" + episode.number,
                                 progress = progressFraction(state, episodeKey),
                                 onClick = {
                                     onPlay(
                                         PlayRequest(
                                             url = state.streamUrl("episode", episode.id, episode.ext),
                                             title = series.name,
-                                            subtitle = "م" + episode.season + " ح" + episode.number,
+                                            subtitle = episodeLabel(context, episode),
                                             kind = "episode",
                                             key = episodeKey,
                                             icon = episode.icon ?: series.cover,
@@ -823,9 +836,9 @@ fun SeriesDetailScreen(
 @Composable
 fun FavouritesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        SectionTitle("المفضلة")
+        SectionTitle(stringResource(R.string.nav_favourites))
         if (state.favList.isEmpty()) {
-            EmptyBox("لسه مفيش حاجة في المفضلة. اضغط ☆ جنب أي قناة أو فيلم.")
+            EmptyBox(stringResource(R.string.favourites_empty))
         } else {
             LazyColumn(contentPadding = PaddingValues(bottom = Space.xxl)) {
                 items(state.favList, key = { it.key }) { entry ->
@@ -843,12 +856,13 @@ fun FavouritesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
 
 @Composable
 fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit, scope: Int = 0) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scopeLabel = when (scope) {
-        1 -> "قنوات"
-        2 -> "أفلام"
-        3 -> "مسلسلات"
-        4 -> "المفضلة"
-        else -> "كل حاجة"
+        1 -> stringResource(R.string.tile_channels)
+        2 -> stringResource(R.string.nav_movies)
+        3 -> stringResource(R.string.nav_series)
+        4 -> stringResource(R.string.nav_favourites)
+        else -> stringResource(R.string.all_things)
     }
     var query by remember { mutableStateOf("") }
     var openSeries by remember { mutableStateOf<SeriesItem?>(null) }
@@ -864,7 +878,7 @@ fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit, scope: Int = 0) {
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            placeholder = { Text("ابحث عن قناة أو فيلم أو مسلسل") },
+            placeholder = { Text(stringResource(R.string.search_hint)) },
             singleLine = true,
             shape = RoundedCornerShape(Radius.m),
             modifier = Modifier
@@ -884,14 +898,14 @@ fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit, scope: Int = 0) {
         if (term.length < 2) {
             val recent = remember(scope, term) { state.recentSearches(scope) }
             if (recent.isEmpty()) {
-                EmptyBox("اكتب حرفين على الأقل")
+                EmptyBox(stringResource(R.string.search_min_chars))
             } else {
                 Column(Modifier.padding(horizontal = Space.l)) {
                     SectionTitle(
-                        "بحث سابق",
+                        stringResource(R.string.recent_searches),
                         trailing = {
                             Text(
-                                "مسح",
+                                stringResource(R.string.clear),
                                 color = Palette.TextDim,
                                 fontSize = Type.caption.sp,
                                 modifier = Modifier
@@ -926,12 +940,12 @@ fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit, scope: Int = 0) {
             if (scope == 0 || scope == 3) state.series.filter { it.name.contains(term, true) }.take(60) else emptyList()
         }
         if (channels.isEmpty() && movies.isEmpty() && shows.isEmpty()) {
-            EmptyBox("مفيش نتايج للبحث ده")
+            EmptyBox(stringResource(R.string.empty_search))
             return@Column
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Space.xxl)) {
             if (channels.isNotEmpty()) {
-                item(key = "head-live") { SectionTitle("قنوات") }
+                item(key = "head-live") { SectionTitle(stringResource(R.string.tile_channels)) }
                 items(channels, key = { "live-" + it.id }) { channel ->
                     ChannelRow(
                         name = channel.name,
@@ -941,7 +955,7 @@ fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit, scope: Int = 0) {
                                 PlayRequest(
                                     url = state.streamUrl("live", channel.id.toString(), ""),
                                     title = channel.name,
-                                    subtitle = "مباشر",
+                                    subtitle = context.getString(R.string.nav_live),
                                     kind = "live",
                                     key = "live:" + channel.id,
                                     icon = channel.icon,
@@ -954,7 +968,7 @@ fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit, scope: Int = 0) {
                 }
             }
             if (movies.isNotEmpty()) {
-                item(key = "head-movies") { SectionTitle("أفلام") }
+                item(key = "head-movies") { SectionTitle(stringResource(R.string.nav_movies)) }
                 items(movies, key = { "movie-" + it.id }) { item ->
                     ChannelRow(
                         name = item.name,
@@ -966,7 +980,7 @@ fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit, scope: Int = 0) {
                                 PlayRequest(
                                     url = state.streamUrl("movie", item.id.toString(), item.ext),
                                     title = item.name,
-                                    subtitle = "فيلم",
+                                    subtitle = context.getString(R.string.kind_movie),
                                     kind = "movie",
                                     key = "movie:" + item.id,
                                     icon = item.icon,
@@ -979,7 +993,7 @@ fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit, scope: Int = 0) {
                 }
             }
             if (shows.isNotEmpty()) {
-                item(key = "head-series") { SectionTitle("مسلسلات") }
+                item(key = "head-series") { SectionTitle(stringResource(R.string.nav_series)) }
                 items(shows, key = { "series-" + it.id }) { show ->
                     ChannelRow(
                         name = show.name,

@@ -45,7 +45,7 @@ class AppState(context: Context) {
         android.os.Handler(android.os.Looper.getMainLooper()).post {
             busy = false
             catalogueBusy = false
-            if (loggedIn) catalogueError = Messages.LOAD_FAILED else error = Messages.CANNOT_REACH
+            if (loggedIn) catalogueError = Messages.loadFailed(appContext) else error = Messages.cannotReach(appContext)
         }
     }
 
@@ -294,7 +294,7 @@ class AppState(context: Context) {
     ) {
         if (busy) return
         if (!Connectivity.hasNetwork(appContext)) {
-            error = Messages.NO_NETWORK
+            error = Messages.noNetwork(appContext)
             return
         }
         val pasted = link?.trim().orEmpty()
@@ -431,7 +431,7 @@ class AppState(context: Context) {
             if (Connectivity.hasNetwork(appContext)) {
                 login(savedUser.orEmpty(), savedPass.orEmpty(), savedLink, showBoot = false)
             } else {
-                catalogueError = Messages.NO_NETWORK
+                catalogueError = Messages.noNetwork(appContext)
             }
             return
         }
@@ -631,7 +631,7 @@ class AppState(context: Context) {
         busy = false
         error = null
         connectionType = "مفيش نت"
-        catalogueError = Messages.NO_NETWORK
+        catalogueError = Messages.noNetwork(appContext)
         liveSection = SectionState.FAILED
         vodSection = SectionState.FAILED
         seriesSection = SectionState.FAILED
@@ -993,9 +993,9 @@ class AppState(context: Context) {
      */
     private fun friendly(e: Throwable, server: ServerConfig): String {
         val text = when {
-            !Connectivity.hasNetwork(appContext) -> Messages.NO_NETWORK
-            e is CredentialException -> Messages.CREDENTIALS
-            else -> Messages.CANNOT_REACH
+            !Connectivity.hasNetwork(appContext) -> Messages.noNetwork(appContext)
+            e is CredentialException -> Messages.credentials(appContext)
+            else -> Messages.cannotReach(appContext)
         }
         Log.w(LOG_TAG, "login/switch failed on " + server.id + " -> " + text + " | " +
             e.javaClass.simpleName + ": " + e.message)
@@ -1006,7 +1006,7 @@ class AppState(context: Context) {
     private fun loadFailure(e: Throwable, server: ServerConfig): String {
         Log.w(LOG_TAG, "load failed on " + server.id + " | " +
             e.javaClass.simpleName + ": " + e.message)
-        return if (!Connectivity.hasNetwork(appContext)) Messages.NO_NETWORK else Messages.LOAD_FAILED
+        return if (!Connectivity.hasNetwork(appContext)) Messages.noNetwork(appContext) else Messages.loadFailed(appContext)
     }
 
     companion object {

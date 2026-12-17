@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ghonem.iptv.R
@@ -86,7 +87,7 @@ fun LoginScreen(state: AppState) {
             Text("GhonemTv", color = Palette.Text, fontSize = Type.display.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(Space.xs))
             Text(
-                "ادخل ببيانات الاشتراك",
+                stringResource(R.string.login_hint),
                 color = Palette.TextDim,
                 fontSize = Type.label.sp,
                 textAlign = TextAlign.Center
@@ -95,7 +96,7 @@ fun LoginScreen(state: AppState) {
             OutlinedTextField(
                 value = username,
                 onValueChange = { username = it },
-                label = { Text("اسم المستخدم") },
+                label = { Text(stringResource(R.string.username)) },
                 singleLine = true,
                 shape = RoundedCornerShape(Radius.m),
                 modifier = Modifier.fillMaxWidth()
@@ -104,7 +105,7 @@ fun LoginScreen(state: AppState) {
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text("كلمة المرور") },
+                label = { Text(stringResource(R.string.password)) },
                 singleLine = true,
                 shape = RoundedCornerShape(Radius.m),
                 visualTransformation = PasswordVisualTransformation(),
@@ -129,7 +130,7 @@ fun LoginScreen(state: AppState) {
                 }
             } else {
                 GoldButton(
-                    text = "دخول",
+                    text = stringResource(R.string.login_button),
                     enabled = username.isNotBlank() && password.isNotBlank(),
                     onClick = { state.login(username.trim(), password, "") }
                 )
@@ -153,12 +154,12 @@ fun LoginScreen(state: AppState) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "السيرفر: " + Servers.byIndex(state.serverIndex).label,
+                    stringResource(R.string.server_prefix, Servers.byIndex(state.serverIndex).label),
                     color = Palette.TextDim,
                     fontSize = Type.label.sp
                 )
                 Spacer(Modifier.size(Space.s))
-                Text("تغيير", color = Palette.Violet, fontSize = Type.label.sp)
+                Text(stringResource(R.string.change), color = Palette.Violet, fontSize = Type.label.sp)
             }
         }
     }
@@ -171,10 +172,10 @@ fun LoginScreen(state: AppState) {
             shape = RoundedCornerShape(Radius.l),
             confirmButton = {
                 TextButton(onClick = { choosing = false }) {
-                    Text("قفل", color = Palette.Violet)
+                    Text(stringResource(R.string.lock), color = Palette.Violet)
                 }
             },
-            title = { Text("اختار السيرفر", fontSize = Type.section.sp) },
+            title = { Text(stringResource(R.string.choose_server), fontSize = Type.section.sp) },
             text = {
                 Column {
                     Servers.list.forEachIndexed { index, server ->

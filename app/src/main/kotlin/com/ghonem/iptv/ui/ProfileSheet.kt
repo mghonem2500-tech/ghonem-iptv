@@ -32,10 +32,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.ghonem.iptv.BuildConfig
+import com.ghonem.iptv.R
 import com.ghonem.iptv.data.AppState
 import com.ghonem.iptv.data.SavedAccount
 import com.ghonem.iptv.data.Servers
@@ -70,10 +72,10 @@ fun ProfileSheet(state: AppState, onClose: () -> Unit, onAddAccount: () -> Unit)
                     .padding(Space.l)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("الحساب", color = Palette.Text, fontSize = Type.section.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.profile_account), color = Palette.Text, fontSize = Type.section.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.weight(1f))
                     Text(
-                        "قفل",
+                        stringResource(R.string.lock),
                         color = Palette.Violet,
                         fontSize = Type.label.sp,
                         modifier = Modifier
@@ -84,20 +86,20 @@ fun ProfileSheet(state: AppState, onClose: () -> Unit, onAddAccount: () -> Unit)
                 }
                 Spacer(Modifier.height(Space.m))
 
-                InfoRow("اسم المستخدم", state.user ?: "—")
-                InfoRow("الحالة", state.accountStatus() ?: state.status ?: "—")
-                InfoRow("ينتهي", state.expiryText() ?: "مش معروف")
-                InfoRow("السيرفر", Servers.byIndex(state.serverIndex).label)
-                InfoRow("النسخة", BuildConfig.VERSION_NAME)
+                InfoRow(stringResource(R.string.username), state.user ?: "—")
+                InfoRow(stringResource(R.string.profile_status), state.accountStatus() ?: state.status ?: "—")
+                InfoRow(stringResource(R.string.profile_expires), state.expiryText() ?: stringResource(R.string.profile_unknown))
+                InfoRow(stringResource(R.string.profile_server), Servers.byIndex(state.serverIndex).label)
+                InfoRow(stringResource(R.string.profile_version), BuildConfig.VERSION_NAME)
 
                 Spacer(Modifier.height(Space.l))
                 ConnectionBlock(state)
                 Spacer(Modifier.height(Space.l))
 
-                Text("الحسابات المحفوظة", color = Palette.TextDim, fontSize = Type.label.sp)
+                Text(stringResource(R.string.profile_saved_accounts), color = Palette.TextDim, fontSize = Type.label.sp)
                 Spacer(Modifier.height(Space.s))
                 if (state.accounts.isEmpty()) {
-                    Text("مفيش حسابات محفوظة", color = Palette.TextFaint, fontSize = Type.caption.sp)
+                    Text(stringResource(R.string.profile_no_accounts), color = Palette.TextFaint, fontSize = Type.caption.sp)
                 } else {
                     state.accounts.forEach { account ->
                         AccountRow(
@@ -114,7 +116,7 @@ fun ProfileSheet(state: AppState, onClose: () -> Unit, onAddAccount: () -> Unit)
                     }
                 }
                 Text(
-                    "إضافة حساب",
+                    stringResource(R.string.profile_add_account),
                     color = Palette.Violet,
                     fontSize = Type.label.sp,
                     modifier = Modifier
@@ -134,7 +136,7 @@ fun ProfileSheet(state: AppState, onClose: () -> Unit, onAddAccount: () -> Unit)
                         .padding(vertical = Space.m),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("خروج من الحساب", color = Palette.Danger, fontSize = Type.label.sp)
+                    Text(stringResource(R.string.profile_logout), color = Palette.Danger, fontSize = Type.label.sp)
                 }
             }
         }
@@ -146,17 +148,17 @@ fun ProfileSheet(state: AppState, onClose: () -> Unit, onAddAccount: () -> Unit)
             containerColor = Palette.Surface,
             titleContentColor = Palette.Text,
             textContentColor = Palette.Text,
-            title = { Text("خروج من الحساب؟") },
-            text = { Text("هترجع لشاشة الدخول، والحساب هيفضل محفوظ عشان ترجعله بسرعة.") },
+            title = { Text(stringResource(R.string.profile_logout_title)) },
+            text = { Text(stringResource(R.string.profile_logout_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmLogout = false
                     onClose()
                     state.logout()
-                }) { Text("خروج", color = Palette.Danger) }
+                }) { Text(stringResource(R.string.profile_logout_action), color = Palette.Danger) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmLogout = false }) { Text("إلغاء", color = Palette.Violet) }
+                TextButton(onClick = { confirmLogout = false }) { Text(stringResource(R.string.cancel), color = Palette.Violet) }
             }
         )
     }
@@ -168,17 +170,17 @@ fun ProfileSheet(state: AppState, onClose: () -> Unit, onAddAccount: () -> Unit)
             containerColor = Palette.Surface,
             titleContentColor = Palette.Text,
             textContentColor = Palette.Text,
-            title = { Text("تحذف الحساب؟") },
-            text = { Text(deleting.user + " هيتشال من الحسابات المحفوظة.") },
+            title = { Text(stringResource(R.string.profile_delete_title)) },
+            text = { Text(deleting.user + stringResource(R.string.profile_account_removed)) },
             confirmButton = {
                 TextButton(onClick = {
                     state.deleteAccount(deleting.user)
                     pendingDelete = null
                     if (state.accounts.isEmpty()) onClose()
-                }) { Text("احذف", color = Palette.Danger) }
+                }) { Text(stringResource(R.string.delete), color = Palette.Danger) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text("إلغاء", color = Palette.Violet) }
+                TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.cancel), color = Palette.Violet) }
             }
         )
     }
@@ -208,9 +210,9 @@ private fun ConnectionBlock(state: AppState) {
         else -> Palette.Danger
     }
     val text = when {
-        state.latencyBusy -> "بجس الاتصال..."
-        ms == null -> "مفيش رد من السيرفر"
-        else -> ms.toString() + " مللي ثانية"
+        state.latencyBusy -> stringResource(R.string.profile_pinging)
+        ms == null -> stringResource(R.string.profile_no_reply)
+        else -> ms.toString() + stringResource(R.string.profile_ms)
     }
     Row(
         modifier = Modifier
@@ -237,7 +239,7 @@ private fun ConnectionBlock(state: AppState) {
         }
         Spacer(Modifier.weight(1f))
         Text(
-            "قياس تاني",
+            stringResource(R.string.profile_measure_again),
             color = Palette.Violet,
             fontSize = Type.caption.sp,
             modifier = Modifier
@@ -273,13 +275,13 @@ private fun AccountRow(
                 fontSize = Type.label.sp
             )
             Text(
-                Servers.byIndex(account.serverIndex).label + if (active) " · شغال دلوقتي" else "",
+                Servers.byIndex(account.serverIndex).label + if (active) stringResource(R.string.profile_online) else "",
                 color = Palette.TextDim,
                 fontSize = Type.caption.sp
             )
         }
         Text(
-            "احذف",
+            stringResource(R.string.delete),
             color = Palette.TextFaint,
             fontSize = Type.caption.sp,
             modifier = Modifier
