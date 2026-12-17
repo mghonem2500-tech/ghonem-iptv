@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ghonem.iptv.R
@@ -79,15 +80,15 @@ fun LoadingScreen(state: AppState) {
             )
             Spacer(Modifier.height(Space.xs))
             Text(
-                "بنحضّر المحتوى",
+                stringResource(R.string.loading_preparing_content),
                 color = Palette.TextFaint,
                 fontSize = Type.caption.sp
             )
             Spacer(Modifier.height(Space.xxl))
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                SectionTile("أفلام", state.vodSection)
-                SectionTile("مسلسلات", state.seriesSection)
-                SectionTile("بث مباشر", state.liveSection)
+                SectionTile(stringResource(R.string.loading_movies), state.vodSection)
+                SectionTile(stringResource(R.string.loading_series), state.seriesSection)
+                SectionTile(stringResource(R.string.loading_live), state.liveSection)
             }
             Spacer(Modifier.height(Space.xxl))
             PulsingDots()
@@ -114,8 +115,8 @@ private fun SectionTile(title: String, section: SectionState) {
         )
         Spacer(Modifier.height(Space.s))
         when (section) {
-            SectionState.DONE -> Text("تم", color = Palette.Success, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            SectionState.FAILED -> Text("تعذّر", color = Palette.Danger, fontSize = 12.sp)
+            SectionState.DONE -> Text(stringResource(R.string.state_done), color = Palette.Success, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            SectionState.FAILED -> Text(stringResource(R.string.state_failed), color = Palette.Danger, fontSize = 12.sp)
             SectionState.LOADING -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 CircularProgressIndicator(
                     color = Palette.Violet,
@@ -123,9 +124,9 @@ private fun SectionTile(title: String, section: SectionState) {
                     modifier = Modifier.size(14.dp)
                 )
                 Spacer(Modifier.height(Space.xs))
-                Text("جاري التنزيل", color = Palette.TextDim, fontSize = 11.sp)
+                Text(stringResource(R.string.state_loading), color = Palette.TextDim, fontSize = 11.sp)
             }
-            SectionState.IDLE -> Text("في الانتظار", color = Palette.TextFaint, fontSize = 11.sp)
+            SectionState.IDLE -> Text(stringResource(R.string.state_waiting), color = Palette.TextFaint, fontSize = 11.sp)
         }
     }
 }

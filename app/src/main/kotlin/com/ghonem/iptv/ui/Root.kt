@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.ghonem.iptv.BuildConfig
+import com.ghonem.iptv.R
 import com.ghonem.iptv.data.AppState
 import com.ghonem.iptv.data.PlayRequest
 import com.ghonem.iptv.data.SectionState
@@ -79,7 +80,7 @@ fun Root(state: AppState) {
                 progress = -1
                 failure = null
             } else if (announceIfCurrent) {
-                android.widget.Toast.makeText(context, "التطبيق محدّث", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(context, context.getString(R.string.app_uptodate), android.widget.Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -141,10 +142,10 @@ fun Root(state: AppState) {
     if (available != null) {
         AlertDialog(
             onDismissRequest = { if (progress < 0) update = null },
-            title = { Text("نسخة جديدة " + available.versionName) },
+            title = { Text(context.getString(R.string.new_version_prefix, available.versionName)) },
             text = {
                 Column {
-                    Text(available.notes ?: "فيه نسخة جديدة متاحة.")
+                    Text(available.notes ?: context.getString(R.string.update_available_body))
                     if (progress in 0..100) {
                         Spacer(Modifier.height(12.dp))
                         LinearProgressIndicator(
@@ -152,7 +153,7 @@ fun Root(state: AppState) {
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(Modifier.height(6.dp))
-                        Text("بيتنزل... " + progress + "%")
+                        Text(context.getString(R.string.downloading_pct, progress))
                     }
                     val message = failure
                     if (message != null) {
@@ -166,7 +167,7 @@ fun Root(state: AppState) {
                     enabled = progress < 0,
                     onClick = {
                         if (!Updater.canInstall(context)) {
-                            failure = "محتاج تسمح للتطبيق إنه يسطّب من نفسه، هفتحلك الإعدادات دلوقتي"
+                            failure = context.getString(R.string.install_permission)
                             Updater.openInstallPermission(context)
                         } else {
                             scope.launch {
@@ -175,7 +176,7 @@ fun Root(state: AppState) {
                                 val file = Updater.download(context, available) { progress = it }
                                 progress = -1
                                 if (file == null) {
-                                    failure = "التنزيل فشل، جرب تاني"
+                                    failure = context.getString(R.string.download_failed)
                                 } else {
                                     Updater.install(context, file)
                                 }
@@ -183,11 +184,11 @@ fun Root(state: AppState) {
                         }
                     }
                 ) {
-                    Text(if (progress >= 0) "بيتنزل..." else "حمّل وسطّب")
+                    Text(if (progress >= 0) context.getString(R.string.downloading) else context.getString(R.string.download_install))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { update = null }) { Text("بعدين") }
+                TextButton(onClick = { update = null }) { Text(context.getString(R.string.later)) }
             }
         )
     }

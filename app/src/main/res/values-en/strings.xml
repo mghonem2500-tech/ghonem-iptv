@@ -141,4 +141,22 @@
     <string name="next_episode_label">Next episode: %1$s</string>
     <string name="starts_in_seconds">Starts in %1$d s</string>
     <string name="option_n">Option %1$d</string>
+    <string name="loading_movies">Films</string>
+    <string name="loading_live">Live TV</string>
+    <string name="loading_preparing_content">Preparing your content</string>
+    <string name="state_failed">Failed</string>
+    <string name="state_done">Done</string>
+    <string name="state_loading">Downloading</string>
+    <string name="state_waiting">Waiting</string>
+    <string name="loading_series">Series</string>
+    <string name="app_uptodate">The app is up to date</string>
+    <string name="download_failed">The download failed, try again</string>
+    <string name="later">Later</string>
+    <string name="downloading_pct">Downloading... %1$d%%</string>
+    <string name="downloading">Downloading...</string>
+    <string name="download_install">Download and install</string>
+    <string name="update_available_body">A new version is available.</string>
+    <string name="install_permission">The app needs permission to install itself. Opening the settings for you now.</string>
+    <string name="new_version_prefix">New version %1$s</string>
+    <string name="ok">OK</string>
 </resources>
