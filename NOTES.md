@@ -152,6 +152,8 @@ there documents what ships rather than restricting anything.
 - General: clear cache, About with the version.
 - Parental control: a 4-digit PIN and a per-category lock; a locked category asks for the PIN
   when it is opened (CategoryGrid), and unlocking lasts for the session.
+- The manifest declares `<queries>` for `ACTION_VIEW` with `video/*`. Without it, Android 11+
+  hides other apps and the external-player list comes back empty: the switch would look broken.
 - Not shipped: the 12/24 clock, because nothing in the app shows a time of day yet, and a row
   that changes nothing would be worse than no row.
 
