@@ -87,6 +87,18 @@ class Store(context: Context) {
         prefs.edit().putString("user", user).putString("pass", pass).putInt("server", serverIndex).apply()
     }
 
+    /** 0 = fit, 1 = fill, 2 = zoom. Read by the player and by the settings row. */
+    fun aspect(): Int = prefs.getInt("aspect", 0)
+    fun setAspect(value: Int) { prefs.edit().putInt("aspect", value).apply() }
+
+    /** "ts" or "m3u8": which form of a live stream is tried first. */
+    fun streamFormat(): String = prefs.getString("stream_format", "ts") ?: "ts"
+    fun setStreamFormat(value: String) { prefs.edit().putString("stream_format", value).apply() }
+
+    /** 0 = small, 1 = normal, 2 = large. Turned into LoadControl durations by the player. */
+    fun bufferLevel(): Int = prefs.getInt("buffer_level", 1)
+    fun setBufferLevel(value: Int) { prefs.edit().putInt("buffer_level", value).apply() }
+
     /** How the last working session was shaped, so an offline launch can reopen it. */
     fun saveSessionShape(m3u: Boolean, apiPath: String?) {
         prefs.edit()

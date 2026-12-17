@@ -101,6 +101,19 @@ private fun Context.findActivity(): Activity? {
     return null
 }
 
+/** The saved preference (0 fit, 1 fill, 2 zoom) as the player's resize mode. */
+private fun aspectToResizeMode(value: Int): Int = when (value) {
+    1 -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+    2 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+    else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+}
+
+private fun resizeModeToAspect(mode: Int): Int = when (mode) {
+    AspectRatioFrameLayout.RESIZE_MODE_FILL -> 1
+    AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> 2
+    else -> 0
+}
+
 private fun nextResizeMode(mode: Int): Int = when (mode) {
     AspectRatioFrameLayout.RESIZE_MODE_FIT -> AspectRatioFrameLayout.RESIZE_MODE_FILL
     AspectRatioFrameLayout.RESIZE_MODE_FILL -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
@@ -193,11 +206,17 @@ fun PlayerScreen(
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15000)
             .setReadTimeoutMs(20000)
+        val buffer = state.bufferDurations()
         ExoPlayer.Builder(context)
+            .setLoadControl(
+                androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(buffer[0], buffer[1], buffer[2], buffer[3])
+                    .build()
+            )
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, http)))
             .build()
     }
-    var resizeMode by remember { mutableStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
+    var resizeMode by remember { mutableStateOf(aspectToResizeMode(state.aspect())) }
     var trackDialog by remember { mutableStateOf(0) }
     var errorText by remember { mutableStateOf<String?>(null) }
     var attempt by remember(request.url) { mutableStateOf(0) }
@@ -582,6 +601,7 @@ fun PlayerScreen(
                     BarAction(resizeLabel(resizeMode), Gold) {
                         touch()
                         resizeMode = nextResizeMode(resizeMode)
+                        state.setAspect(resizeModeToAspect(resizeMode))
                     }
                     BarAction(if (speed == 1f) "السرعة" else speed.toString().trimEnd('0').trimEnd('.') + "×", Palette.Violet) {
                         touch()

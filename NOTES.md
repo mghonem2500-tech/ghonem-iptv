@@ -136,6 +136,33 @@ because he hands this app to other people. Three places enforce that:
 The security config also sets `base-config cleartextTrafficPermitted="true"`, so the domain list
 there documents what ships rather than restricting anything.
 
+## Work in progress for 1.0.44 (NOT published)
+
+1.0.44 is held on purpose: it ships as one complete settings release. The tree is at
+`versionCode 10044` and contains, uncommitted-to-release:
+
+- The two 1.0.43 follow-ups, both done and seen in a render: the header subtitle is on its own
+  line and reads «أفلام · مسلسلات · قنوات وأكثر» in full, and the hero no longer depends on
+  poster art (`heroPicks` takes the first items whether or not they have art, and the card
+  falls back to a violet gradient when the title has no image).
+- Store + AppState preferences: `aspect` (0 fit / 1 fill / 2 zoom), `streamFormat` (ts/m3u8,
+  honoured by `streamAlternatives`), `bufferLevel` (three windows, applied through
+  `DefaultLoadControl` in PlayerScreen), `subtitleOn`, `subtitleSize`, `subtitleColor`,
+  `subtitleLanguage`, `audioLanguage` (applied to `PlayerView.subtitleView` style and to
+  `trackSelectionParameters`).
+- Settings rows for the player group are already in `ui/SettingsScreen.kt`.
+
+Still to do for the one 1.0.44, in this order:
+1. Extract every user-facing Arabic literal into `strings.xml` with ar and en, and switch the
+   UI to `stringResource`. This is the long pole; do it first.
+2. Rebuild `SettingsScreen` as a grid of square tiles (المشغل / الترجمة والصوت / الحساب /
+   اللغات / عام / الرقابة الأبوية), each opening its own screen, Back returns to the grid,
+   every tile `tvClickable`.
+3. Fill the remaining sections: language switch, internal/external player listing installed
+   players, hardware/software decoder, next episode, resume, parental PIN with locked
+   categories, 12/24 clock.
+4. Nothing greyed out, nothing "coming soon": anything unfinished is left out and reported.
+
 ## What is in 1.0.43
 
 Purple design, notifications, and a settings screen with only working rows.

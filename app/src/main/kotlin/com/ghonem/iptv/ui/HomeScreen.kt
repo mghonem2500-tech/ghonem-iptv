@@ -226,13 +226,6 @@ private fun TopBar(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    "أفلام - مسلسلات - قنوات وأكثر",
-                    color = Palette.TextFaint,
-                    fontSize = Type.caption.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
             Box(
                 modifier = Modifier
@@ -256,6 +249,13 @@ private fun TopBar(
             Spacer(Modifier.width(Space.xs))
             RoundButton(Icons.Filled.Settings, "الإعدادات", onClick = onOpenSettings)
         }
+        Text(
+            "أفلام · مسلسلات · قنوات وأكثر",
+            color = Palette.TextFaint,
+            fontSize = Type.caption.sp,
+            maxLines = 1,
+            modifier = Modifier.padding(top = 2.dp)
+        )
         if (!compact) Spacer(Modifier.height(Space.m))
         Row {
             Servers.list.forEachIndexed { index, server ->
@@ -359,9 +359,11 @@ private const val HERO_ROTATE_MS = 7000L
 private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: (Int) -> Unit) {
     // A rotating hero: several films, then a couple of series, one every few seconds.
     val heroPicks = remember(state.vod, state.series) {
-        val films = state.vod.filter { !it.icon.isNullOrBlank() }.take(5)
+        // Art is a bonus, not a condition: a catalogue with no poster URLs still gets a
+        // hero, drawn on the gradient with the title over it.
+        val films = state.vod.take(5)
             .map { HeroPick(false, it.id, it.ext, it.name, it.icon, it.rating) }
-        val shows = state.series.filter { !it.cover.isNullOrBlank() }.take(3)
+        val shows = state.series.take(3)
             .map { HeroPick(true, it.id, "", it.name, it.cover, it.rating) }
         films + shows
     }
@@ -489,6 +491,17 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        // No poster on the panel: a violet wash instead of an empty box.
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(Color(0xFF2A1B4D), Color(0xFF120C22), Color(0xFF07060C))
+                                    )
+                                )
                         )
                     }
                     Box(

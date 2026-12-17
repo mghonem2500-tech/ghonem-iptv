@@ -44,6 +44,8 @@ import com.ghonem.iptv.ui.theme.Type
 fun SettingsScreen(state: AppState, onBack: () -> Unit) {
     val context = LocalContext.current
     var confirmLogout by remember { mutableStateOf(false) }
+    // Bumped after each change so the rows show the new value at once.
+    var settingsVersion by remember { mutableStateOf(0) }
     Column(Modifier.fillMaxSize().background(Palette.Bg)) {
         ScreenHeader("الإعدادات", onBack = onBack)
         Column(
@@ -68,6 +70,37 @@ fun SettingsScreen(state: AppState, onBack: () -> Unit) {
             SettingsRow("تجديد الاشتراك", "على واتساب", action = "كلّمنا", onAction = {
                 openRenewalWhatsApp(context)
             })
+
+            SettingsSection("التشغيل")
+            SettingsRow(
+                "أبعاد الصورة",
+                when (state.aspect()) {
+                    1 -> "ملء الشاشة"
+                    2 -> "تكبير"
+                    else -> "ملائمة الشاشة"
+                },
+                action = "تغيير",
+                onAction = { state.setAspect((state.aspect() + 1) % 3); settingsVersion++ }
+            )
+            SettingsRow(
+                "صيغة البث",
+                if (state.streamFormat() == "m3u8") "M3U8" else "TS",
+                action = "تغيير",
+                onAction = {
+                    state.setStreamFormat(if (state.streamFormat() == "m3u8") "ts" else "m3u8")
+                    settingsVersion++
+                }
+            )
+            SettingsRow(
+                "حجم البافر",
+                when (state.bufferLevel()) {
+                    0 -> "صغير"
+                    2 -> "كبير"
+                    else -> "عادي"
+                },
+                action = "تغيير",
+                onAction = { state.setBufferLevel((state.bufferLevel() + 1) % 3); settingsVersion++ }
+            )
 
             SettingsSection("عام")
             SettingsRow("مسح الكاش", "البوسترات والبيانات المحمّلة", action = "مسح", onAction = {

@@ -915,12 +915,32 @@ class AppState(context: Context) {
             val p = pass
             if (u != null && p != null && id.isNotBlank()) {
                 val head = base() + "/live/" + u + "/" + p + "/" + id
-                out.add(head + ".ts")
-                out.add(head + ".m3u8")
+                // The panel serves both forms; which one goes first is the user's setting.
+                if (store.streamFormat() == "m3u8") {
+                    out.add(head + ".m3u8")
+                    out.add(head + ".ts")
+                } else {
+                    out.add(head + ".ts")
+                    out.add(head + ".m3u8")
+                }
             }
         }
         if (primary.isNotBlank() && !out.contains(primary)) out.add(primary)
         return out
+    }
+
+    fun aspect(): Int = store.aspect()
+    fun setAspect(value: Int) = store.setAspect(value)
+    fun streamFormat(): String = store.streamFormat()
+    fun setStreamFormat(value: String) = store.setStreamFormat(value)
+    fun bufferLevel(): Int = store.bufferLevel()
+    fun setBufferLevel(value: Int) = store.setBufferLevel(value)
+
+    /** Buffer windows in milliseconds for the three settings. */
+    fun bufferDurations(): IntArray = when (store.bufferLevel()) {
+        0 -> intArrayOf(10_000, 20_000, 2_000, 4_000)
+        2 -> intArrayOf(60_000, 120_000, 5_000, 10_000)
+        else -> intArrayOf(25_000, 50_000, 3_000, 6_000)
     }
 
     fun recentSearches(scope: Int = 0): List<String> = store.recentSearches(scope)
