@@ -133,4 +133,12 @@
     <string name="unit_min_short"> م</string>
     <string name="unit_sec_short"> ثانية</string>
     <string name="unit_ep_short"> ح</string>
+    <string name="reached_percent">وصلت %1$d%%</string>
+    <string name="resume_from">كمّل من %1$s</string>
+    <string name="seasons_and_episodes">%1$s مواسم · %2$s حلقة</string>
+    <string name="season_n">الموسم %1$d</string>
+    <string name="season_episodes">حلقات الموسم %1$d (%2$d)</string>
+    <string name="next_episode_label">الحلقة الجاية: %1$s</string>
+    <string name="starts_in_seconds">هيبدأ بعد %1$d ثانية</string>
+    <string name="option_n">خيار %1$d</string>
 </resources>

@@ -133,4 +133,12 @@
     <string name="unit_min_short"> m</string>
     <string name="unit_sec_short"> s</string>
     <string name="unit_ep_short"> e</string>
+    <string name="reached_percent">Reached %1$d%%</string>
+    <string name="resume_from">Resume from %1$s</string>
+    <string name="seasons_and_episodes">%1$s seasons · %2$s episodes</string>
+    <string name="season_n">Season %1$d</string>
+    <string name="season_episodes">Season %1$d episodes (%2$d)</string>
+    <string name="next_episode_label">Next episode: %1$s</string>
+    <string name="starts_in_seconds">Starts in %1$d s</string>
+    <string name="option_n">Option %1$d</string>
 </resources>

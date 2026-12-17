@@ -77,6 +77,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.ui.PlayerView
+import com.ghonem.iptv.R
 import com.ghonem.iptv.data.AppState
 import com.ghonem.iptv.data.PlayRequest
 import com.ghonem.iptv.data.ProgressEntry
@@ -120,10 +121,10 @@ private fun nextResizeMode(mode: Int): Int = when (mode) {
     else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
 }
 
-private fun resizeLabel(mode: Int): String = when (mode) {
-    AspectRatioFrameLayout.RESIZE_MODE_FILL -> "ملء الشاشة"
-    AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> "تكبير"
-    else -> "ملائم"
+private fun resizeLabel(context: android.content.Context, mode: Int): String = when (mode) {
+    AspectRatioFrameLayout.RESIZE_MODE_FILL -> context.getString(R.string.aspect_fill)
+    AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> context.getString(R.string.aspect_zoom)
+    else -> context.getString(R.string.aspect_fit)
 }
 
 /** The same identity the panel accepted at login, used for every media request. */
@@ -261,7 +262,7 @@ fun PlayerScreen(
             PlayRequest(
                 url = state.streamUrl("episode", episode.id, episode.ext),
                 title = request.title,
-                subtitle = "م" + episode.season + " ح" + episode.number,
+                subtitle = context.getString(R.string.episode_short, episode.season, episode.number),
                 kind = "episode",
                 key = "episode:" + episode.id,
                 icon = episode.icon ?: request.icon,
@@ -364,7 +365,7 @@ fun PlayerScreen(
                 if (following != null) {
                     if (nextCountdown < 0) nextCountdown = NEXT_EPISODE_SECONDS
                 } else if (request.kind == "episode") {
-                    endNote = "خلصت آخر حلقة في الموسم ده"
+                    endNote = context.getString(R.string.last_episode_season)
                 }
             }
 
@@ -482,10 +483,10 @@ fun PlayerScreen(
                             controlsVisible = true
                             if (offset.x < size.width / 2f) {
                                 player.seekTo((player.currentPosition - 10_000L).coerceAtLeast(0L))
-                                gestureLabel = "‒10 ثواني"
+                                gestureLabel = context.getString(R.string.skip_back)
                             } else {
                                 player.seekTo(player.currentPosition + 10_000L)
-                                gestureLabel = "+10 ثواني"
+                                gestureLabel = context.getString(R.string.skip_forward)
                             }
                             gestureValue = -1f
                         }
@@ -507,7 +508,7 @@ fun PlayerScreen(
                                 val next = (volume + step).coerceIn(0f, 1f)
                                 volume = next
                                 audio?.setStreamVolume(AudioManager.STREAM_MUSIC, (next * max).roundToInt(), 0)
-                                gestureLabel = "الصوت"
+                                gestureLabel = context.getString(R.string.volume)
                                 gestureValue = next
                             } else {
                                 val next = (brightness + step).coerceIn(0.02f, 1f)
@@ -522,7 +523,7 @@ fun PlayerScreen(
                                 } catch (e: Exception) {
                                     // ignore, the indicator still shows the intent
                                 }
-                                gestureLabel = "الإضاءة"
+                                gestureLabel = context.getString(R.string.brightness)
                                 gestureValue = next
                             }
                         },
@@ -598,31 +599,31 @@ fun PlayerScreen(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
-                    BarAction(resizeLabel(resizeMode), Gold) {
+                    BarAction(resizeLabel(context, resizeMode), Gold) {
                         touch()
                         resizeMode = nextResizeMode(resizeMode)
                         state.setAspect(resizeModeToAspect(resizeMode))
                     }
-                    BarAction(if (speed == 1f) "السرعة" else speed.toString().trimEnd('0').trimEnd('.') + "×", Palette.Violet) {
+                    BarAction(if (speed == 1f) context.getString(R.string.speed) else speed.toString().trimEnd('0').trimEnd('.') + "×", Palette.Violet) {
                         touch()
                         speedDialog = true
                     }
-                    BarAction("الصوت") {
+                    BarAction(context.getString(R.string.volume)) {
                         touch()
                         trackDialog = 1
                     }
-                    BarAction("الترجمة") {
+                    BarAction(context.getString(R.string.subtitles)) {
                         touch()
                         trackDialog = 2
                     }
                     nextEpisode?.let { following ->
-                        BarAction("الحلقة الجاية", Palette.Violet) {
+                        BarAction(context.getString(R.string.next_episode), Palette.Violet) {
                             touch()
                             playEpisode(following)
                         }
                     }
                     if (request.kind == "live") {
-                        BarAction("قنوات", Palette.Violet) {
+                        BarAction(context.getString(R.string.tile_channels), Palette.Violet) {
                             touch()
                             channelListOpen = !channelListOpen
                         }
@@ -632,7 +633,7 @@ fun PlayerScreen(
                             android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE
                         )
                     ) {
-                        BarAction("صورة في صورة", Palette.Violet) {
+                        BarAction(context.getString(R.string.pip), Palette.Violet) {
                             touch()
                             controlsVisible = false
                             try {
@@ -659,13 +660,13 @@ fun PlayerScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "بيكمل من " + timeText(resumeAt),
+                            context.getString(R.string.resume_from, timeText(resumeAt)),
                             color = Palette.Text,
                             fontSize = 12.sp
                         )
                         Spacer(Modifier.width(Space.m))
                         Text(
-                            "من الأول",
+                            context.getString(R.string.from_start),
                             color = Palette.Violet,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
@@ -753,7 +754,7 @@ fun PlayerScreen(
                     Text(failure, color = Color(0xFFFF7B72), fontSize = 13.sp)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "جرّب تاني",
+                            context.getString(R.string.try_again),
                             color = Gold,
                             fontSize = 13.sp,
                             modifier = Modifier
@@ -766,7 +767,7 @@ fun PlayerScreen(
                                 .padding(end = 16.dp, top = 14.dp, bottom = 14.dp)
                         )
                         Text(
-                            "أو ارجع واختار سيرفر تاني",
+                            context.getString(R.string.or_go_back_server),
                             color = Color.White,
                             fontSize = 11.sp
                         )
@@ -786,18 +787,21 @@ fun PlayerScreen(
                     .padding(horizontal = Space.l, vertical = Space.m)
             ) {
                 Text(
-                    "الحلقة الجاية: م" + following.season + " ح" + following.number,
+                    context.getString(
+                        R.string.next_episode_label,
+                        context.getString(R.string.episode_short, following.season, following.number)
+                    ),
                     color = Palette.Text,
                     fontSize = 13.sp
                 )
                 Text(
-                    "هيبدأ بعد " + nextCountdown + " ثانية",
+                    context.getString(R.string.starts_in_seconds, nextCountdown),
                     color = Palette.TextDim,
                     fontSize = 11.sp
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "شغّلها دلوقتي",
+                        context.getString(R.string.play_it_now),
                         color = Gold,
                         fontSize = 13.sp,
                         modifier = Modifier
@@ -808,7 +812,7 @@ fun PlayerScreen(
                             .padding(end = Space.l, top = Space.s, bottom = Space.xs)
                     )
                     Text(
-                        "إلغاء",
+                        context.getString(R.string.cancel),
                         color = Palette.TextDim,
                         fontSize = 13.sp,
                         modifier = Modifier
@@ -859,14 +863,14 @@ fun PlayerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "قنوات",
+                        context.getString(R.string.tile_channels),
                         color = Palette.Text,
                         fontSize = Type.label.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.weight(1f))
                     Text(
-                        "قفل",
+                        context.getString(R.string.lock),
                         color = Palette.Violet,
                         fontSize = Type.caption.sp,
                         modifier = Modifier
@@ -883,7 +887,7 @@ fun PlayerScreen(
                         ChannelRow(
                             name = channel.name,
                             icon = channel.icon,
-                            trailing = if (here) "شغال" else null,
+                            trailing = if (here) context.getString(R.string.online_short) else null,
                             onClick = {
                                 touch()
                                 channelListOpen = false
@@ -892,7 +896,7 @@ fun PlayerScreen(
                                         PlayRequest(
                                             url = state.streamUrl("live", channel.id.toString(), ""),
                                             title = channel.name,
-                                            subtitle = "مباشر",
+                                            subtitle = context.getString(R.string.nav_live),
                                             kind = "live",
                                             key = "live:" + channel.id,
                                             icon = channel.icon,
@@ -911,12 +915,12 @@ fun PlayerScreen(
         if (speedDialog) {
             AlertDialog(
                 onDismissRequest = { speedDialog = false },
-                confirmButton = { TextButton(onClick = { speedDialog = false }) { Text("قفل") } },
-                title = { Text("سرعة التشغيل") },
+                confirmButton = { TextButton(onClick = { speedDialog = false }) { Text(context.getString(R.string.lock)) } },
+                title = { Text(context.getString(R.string.playback_speed)) },
                 text = {
                     Column {
                         listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).forEach { value ->
-                            val label = if (value == 1f) "عادي" else value.toString().trimEnd('0').trimEnd('.') + "×"
+                            val label = if (value == 1f) context.getString(R.string.normal) else value.toString().trimEnd('0').trimEnd('.') + "×"
                             Text(
                                 label,
                                 color = if (value == speed) Palette.Violet else Palette.Text,
@@ -946,17 +950,19 @@ fun PlayerScreen(
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 private fun TrackDialog(player: ExoPlayer, trackType: Int, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var options by remember(trackType) { mutableStateOf<List<Pair<String, TrackSelectionOverride?>>>(emptyList()) }
 
     LaunchedEffect(trackType) {
         val result = ArrayList<Pair<String, TrackSelectionOverride?>>()
-        result.add("تلقائي" to null)
+        result.add(context.getString(R.string.auto) to null)
         try {
             for (group in player.currentTracks.groups) {
                 if (group.type != trackType) continue
                 for (index in 0 until group.length) {
                     val format = group.getTrackFormat(index)
-                    val label = format.label ?: format.language ?: ("خيار " + (result.size))
+                    val label = format.label ?: format.language
+                        ?: context.getString(R.string.option_n, result.size)
                     result.add(label to TrackSelectionOverride(group.mediaTrackGroup, index))
                 }
             }
@@ -969,9 +975,9 @@ private fun TrackDialog(player: ExoPlayer, trackType: Int, onDismiss: () -> Unit
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("قفل") }
+            TextButton(onClick = onDismiss) { Text(context.getString(R.string.lock)) }
         },
-        title = { Text(if (trackType == C.TRACK_TYPE_AUDIO) "اختيار الصوت" else "اختيار الترجمة") },
+        title = { Text(if (trackType == C.TRACK_TYPE_AUDIO) context.getString(R.string.choose_audio) else context.getString(R.string.choose_subtitle)) },
         text = {
             Column(
                 modifier = Modifier

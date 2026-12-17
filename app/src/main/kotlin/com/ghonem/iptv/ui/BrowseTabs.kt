@@ -94,7 +94,7 @@ private fun episodeLabel(context: android.content.Context, episode: Episode): St
 private fun progressLabel(context: android.content.Context, entry: ProgressEntry): String {
     if (entry.durMs <= 0L) return context.getString(R.string.just_started)
     val percent = ((entry.posMs * 100) / entry.durMs).toInt().coerceIn(0, 100)
-    return "وصلت " + percent + "%"
+    return context.getString(R.string.reached_percent, percent)
 }
 
 private fun progressFraction(state: AppState, key: String): Float {
@@ -427,7 +427,11 @@ fun MovieDetailScreen(
             ) {
                 Box(Modifier.weight(1f)) {
                     GoldButton(
-                        text = if (resume != null) "كمّل من " + progressLabel(context, resume) else stringResource(R.string.play_movie),
+                        text = if (resume != null) {
+                            context.getString(R.string.resume_from, progressLabel(context, resume))
+                        } else {
+                            stringResource(R.string.play_movie)
+                        },
                         onClick = {
                             onPlay(
                                 PlayRequest(
@@ -692,7 +696,7 @@ fun SeriesDetailScreen(
                                             Spacer(Modifier.width(Space.m))
                                         }
                                         Text(
-                                            seasons.size.toString() + " مواسم · " + list.size + " حلقة",
+                                            context.getString(R.string.seasons_and_episodes, seasons.size.toString(), list.size.toString()),
                                             color = Palette.TextDim,
                                             fontSize = Type.caption.sp
                                         )
@@ -747,7 +751,7 @@ fun SeriesDetailScreen(
                         ) {
                             seasons.keys.forEach { season ->
                                 SeasonCard(
-                                    label = "الموسم " + season,
+                                    label = context.getString(R.string.season_n, season),
                                     count = seasons[season]?.size ?: 0,
                                     selected = false,
                                     onClick = { openSeason = season },
@@ -774,7 +778,7 @@ fun SeriesDetailScreen(
                             ) {
                                 seasons.keys.forEach { season ->
                                     SeasonCard(
-                                        label = "الموسم " + season,
+                                        label = context.getString(R.string.season_n, season),
                                         count = seasons[season]?.size ?: 0,
                                         selected = season == current,
                                         onClick = { openSeason = season },
@@ -786,7 +790,7 @@ fun SeriesDetailScreen(
                         item(key = "episodes-title") {
                             Spacer(Modifier.height(Space.s))
                             SectionTitle(
-                                "حلقات الموسم " + current + " (" + seasonEpisodes.size + ")",
+                                context.getString(R.string.season_episodes, current, seasonEpisodes.size),
                                 trailing = {
                                     Text(
                                         stringResource(R.string.all_seasons),
@@ -805,7 +809,7 @@ fun SeriesDetailScreen(
                             EpisodeCard(
                                 number = episode.number,
                                 title = episode.title,
-                                subtitle = stringResource(R.string.unit_min) + episode.season + " · ح" + episode.number,
+                                subtitle = context.getString(R.string.episode_short, episode.season, episode.number),
                                 progress = progressFraction(state, episodeKey),
                                 onClick = {
                                     onPlay(
