@@ -136,6 +136,24 @@ because he hands this app to other people. Three places enforce that:
 The security config also sets `base-config cleartextTrafficPermitted="true"`, so the domain list
 there documents what ships rather than restricting anything.
 
+## What is in 1.0.42
+
+**Speed.** The catalogue is written to `filesDir/catalogue/<server>_<user>.json` after every
+successful load (`AppState.saveCatalogueCache`) and read back at launch
+(`hydrateFromCache`). `restore()` draws it immediately, opens the home screen with no waiting,
+and refreshes behind it through `login(..., showBoot = false)`. `loadCatalogue` now runs the
+three sections as three independent jobs that publish as each one finishes, and `Root` leaves
+the loading screen as soon as any section can fill the home screen.
+
+**Android TV.** Manifest: `LEANBACK_LAUNCHER` category, `android.software.leanback`
+required=false, `android.hardware.touchscreen` required=false, and `android:banner` pointing at
+`drawable-nodpi/tv_banner.png` (320x180). Every tap target in the app is now
+`Modifier.tvClickable` (`ui/Tv.kt`): focusable, scrolls itself into view with
+`BringIntoViewRequester`, and draws `tvFocusVisual` while focused — a 3dp gold border, a gold
+glow and a 1.05 lift. `LocalTv` comes from `MainActivity` and adds 24dp of overscan padding on a
+television. Home requests focus on the active tab 250 ms after composition, and the renewal
+card's «حسنا» still takes focus first.
+
 ## What is in 1.0.41
 
 - The renewal reminder closed by tap but stayed on screen: `renewalDismissed` was a plain

@@ -78,7 +78,7 @@ fun ProfileSheet(state: AppState, onClose: () -> Unit, onAddAccount: () -> Unit)
                         fontSize = Type.label.sp,
                         modifier = Modifier
                             .clip(RoundedCornerShape(Radius.s))
-                            .clickable(onClick = onClose)
+                            .tvClickable(onClick = onClose)
                             .padding(horizontal = Space.m, vertical = Space.xs)
                     )
                 }
@@ -120,7 +120,7 @@ fun ProfileSheet(state: AppState, onClose: () -> Unit, onAddAccount: () -> Unit)
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(Radius.s))
-                        .clickable(onClick = onAddAccount)
+                        .tvClickable(onClick = onAddAccount)
                         .padding(vertical = Space.m)
                 )
 
@@ -130,7 +130,7 @@ fun ProfileSheet(state: AppState, onClose: () -> Unit, onAddAccount: () -> Unit)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(Radius.m))
                         .background(Palette.SurfaceHigh)
-                        .clickable { confirmLogout = true }
+                        .tvClickable { confirmLogout = true }
                         .padding(vertical = Space.m),
                     contentAlignment = Alignment.Center
                 ) {
@@ -242,7 +242,7 @@ private fun ConnectionBlock(state: AppState) {
             fontSize = Type.caption.sp,
             modifier = Modifier
                 .clip(RoundedCornerShape(Radius.s))
-                .clickable(enabled = !state.latencyBusy) { state.measureConnection() }
+                .tvClickable(enabled = !state.latencyBusy) { state.measureConnection() }
                 .padding(horizontal = Space.s, vertical = Space.xs)
         )
     }
@@ -261,7 +261,7 @@ private fun AccountRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(Radius.s))
             .background(if (active) Palette.SurfaceHigh else Color.Transparent)
-            .clickable(enabled = !busy && !active, onClick = onPick)
+            .tvClickable(enabled = !busy && !active, onClick = onPick)
             .padding(horizontal = Space.m, vertical = Space.m),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Start
@@ -284,7 +284,7 @@ private fun AccountRow(
             fontSize = Type.caption.sp,
             modifier = Modifier
                 .clip(RoundedCornerShape(Radius.s))
-                .clickable { onDelete() }
+                .tvClickable { onDelete() }
                 .padding(horizontal = Space.s, vertical = Space.xs)
         )
     }

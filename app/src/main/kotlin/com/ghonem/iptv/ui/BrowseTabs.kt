@@ -438,7 +438,7 @@ fun MovieDetailScreen(
                         .size(52.dp)
                         .clip(RoundedCornerShape(Radius.m))
                         .background(Palette.Surface)
-                        .clickable {
+                        .tvClickable {
                             state.toggleFavourite(
                                 FavEntry(key, "movie", movie.name, category, movie.icon, movie.id.toString(), movie.ext)
                             )
@@ -781,7 +781,7 @@ fun SeriesDetailScreen(
                                         fontSize = Type.caption.sp,
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(Radius.s))
-                                            .clickable { openSeason = null }
+                                            .tvClickable { openSeason = null }
                                             .padding(Space.s)
                                     )
                                 }
@@ -896,7 +896,7 @@ fun SearchTab(state: AppState, onPlay: (PlayRequest) -> Unit, scope: Int = 0) {
                                 fontSize = Type.caption.sp,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(Radius.s))
-                                    .clickable {
+                                    .tvClickable {
                                         state.clearRecentSearches(scope)
                                         query = ""
                                     }

@@ -52,7 +52,7 @@ fun Pill(text: String, selected: Boolean, enabled: Boolean = true, onClick: () -
         modifier = Modifier
             .clip(RoundedCornerShape(Radius.pill))
             .background(if (enabled) background else background.copy(alpha = 0.4f))
-            .clickable(enabled = enabled, onClick = onClick)
+            .tvClickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = Space.l, vertical = Space.s)
     ) {
         Text(
@@ -79,7 +79,7 @@ fun ScreenHeader(title: String, onBack: (() -> Unit)? = null, trailing: @Composa
                     .size(40.dp)
                     .clip(CircleShape)
                     .background(Palette.SurfaceHigh)
-                    .clickable(onClick = onBack),
+                    .tvClickable(onClick = onBack),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Filled.ArrowBack, contentDescription = "رجوع", tint = Palette.Text, modifier = Modifier.size(20.dp))
@@ -144,7 +144,7 @@ fun CategoryCard(name: String, onClick: () -> Unit) {
             .shadow(8.dp, RoundedCornerShape(Radius.m))
             .clip(RoundedCornerShape(Radius.m))
             .background(Brush.linearGradient(colours))
-            .clickable(onClick = onClick)
+            .tvClickable(onClick = onClick)
     ) {
         Text(
             name.take(1),
@@ -278,7 +278,7 @@ fun GoldButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
                     Brush.horizontalGradient(listOf(Palette.SurfaceHigh, Palette.Surface))
                 }
             )
-            .clickable(enabled = enabled, onClick = onClick),
+            .tvClickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -302,7 +302,7 @@ fun ChannelRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .tvClickable(onClick = onClick)
             .padding(horizontal = Space.l, vertical = Space.s),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -347,7 +347,7 @@ fun ChannelRow(
                 fontSize = 18.sp,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .clickable(onClick = onFav)
+                    .tvClickable(onClick = onFav)
                     .padding(Space.s)
             )
         }
@@ -374,7 +374,7 @@ fun PosterCard(
             .shadow(10.dp, RoundedCornerShape(Radius.m))
             .clip(RoundedCornerShape(Radius.m))
             .background(Palette.Surface)
-            .clickable(onClick = onClick)
+            .tvClickable(onClick = onClick)
     ) {
         Box(
             modifier = Modifier
@@ -452,7 +452,7 @@ fun PosterCard(
                         .size(28.dp)
                         .clip(CircleShape)
                         .background(Color(0xCC0A0C10))
-                        .clickable(onClick = onFav),
+                        .tvClickable(onClick = onFav),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(if (fav) "★" else "☆", color = if (fav) Palette.Gold else Palette.TextDim, fontSize = 14.sp)
@@ -471,7 +471,7 @@ fun SeasonCard(label: String, count: Int, selected: Boolean, onClick: () -> Unit
             .height(84.dp)
             .clip(RoundedCornerShape(Radius.m))
             .background(if (selected) Palette.Gold else Palette.Surface)
-            .clickable(onClick = onClick)
+            .tvClickable(onClick = onClick)
             .padding(vertical = Space.m, horizontal = Space.s),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -506,7 +506,7 @@ fun EpisodeCard(
             .padding(horizontal = Space.l, vertical = Space.xs)
             .clip(RoundedCornerShape(Radius.m))
             .background(Palette.Surface)
-            .clickable(onClick = onClick)
+            .tvClickable(onClick = onClick)
             .padding(Space.m),
         verticalAlignment = Alignment.CenterVertically
     ) {

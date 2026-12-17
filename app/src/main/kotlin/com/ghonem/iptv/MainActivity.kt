@@ -37,12 +37,16 @@ class MainActivity : ComponentActivity() {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
         }
+        val tv = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) ==
+            android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
         setContent {
             GhonemTheme {
+                androidx.compose.runtime.CompositionLocalProvider(com.ghonem.iptv.ui.LocalTv provides tv) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     Surface(modifier = Modifier.fillMaxSize()) {
                         Root(state)
                     }
+                }
                 }
             }
         }

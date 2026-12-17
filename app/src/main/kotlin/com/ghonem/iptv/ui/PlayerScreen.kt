@@ -164,7 +164,7 @@ private fun BarAction(label: String, color: Color = Palette.TextDim, onClick: ()
     Box(
         modifier = Modifier
             .heightIn(min = 48.dp)
-            .clickable(onClick = onClick)
+            .tvClickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -651,7 +651,7 @@ fun PlayerScreen(
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(Radius.s))
-                                .clickable {
+                                .tvClickable {
                                     touch()
                                     player.seekTo(0)
                                     showResume = false
@@ -738,7 +738,7 @@ fun PlayerScreen(
                             fontSize = 13.sp,
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
-                                .clickable {
+                                .tvClickable {
                                     touch()
                                     errorText = null
                                     attempt = 0
@@ -781,7 +781,7 @@ fun PlayerScreen(
                         color = Gold,
                         fontSize = 13.sp,
                         modifier = Modifier
-                            .clickable {
+                            .tvClickable {
                                 touch()
                                 playEpisode(following)
                             }
@@ -792,7 +792,7 @@ fun PlayerScreen(
                         color = Palette.TextDim,
                         fontSize = 13.sp,
                         modifier = Modifier
-                            .clickable {
+                            .tvClickable {
                                 touch()
                                 nextCountdown = -1
                             }
@@ -850,7 +850,7 @@ fun PlayerScreen(
                         color = Palette.Gold,
                         fontSize = Type.caption.sp,
                         modifier = Modifier
-                            .clickable {
+                            .tvClickable {
                                 touch()
                                 channelListOpen = false
                             }
@@ -903,7 +903,7 @@ fun PlayerScreen(
                                 fontSize = 15.sp,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable {
+                                    .tvClickable {
                                         speed = value
                                         player.setPlaybackSpeed(value)
                                         speedDialog = false
@@ -966,7 +966,7 @@ private fun TrackDialog(player: ExoPlayer, trackType: Int, onDismiss: () -> Unit
                         fontSize = 14.sp,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
+                            .tvClickable {
                                 val current = player.trackSelectionParameters
                                 val builder = current.buildUpon()
                                 val override = pair.second

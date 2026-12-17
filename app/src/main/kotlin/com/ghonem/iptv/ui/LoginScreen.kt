@@ -148,7 +148,7 @@ fun LoginScreen(state: AppState) {
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(Radius.s))
-                    .clickable(enabled = !state.busy) { choosing = true }
+                    .tvClickable(enabled = !state.busy) { choosing = true }
                     .padding(horizontal = Space.m, vertical = Space.s),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -183,7 +183,7 @@ fun LoginScreen(state: AppState) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(Radius.s))
-                                .clickable {
+                                .tvClickable {
                                     state.chooseServer(index)
                                     choosing = false
                                 }

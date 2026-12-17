@@ -3,8 +3,8 @@ package com.ghonem.iptv.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -15,9 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -140,37 +138,37 @@ fun ExpiryCard(daysLeft: Int, expiryDate: String?, onDismiss: () -> Unit) {
                 .background(Hairline)
         )
         Spacer(Modifier.height(Space.l))
-        Button(
-            onClick = onDismiss,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp)
-                .focusRequester(okFocus),
-            shape = RoundedCornerShape(Radius.m),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Palette.Gold,
-                contentColor = Color(0xFF1A1408)
-            )
+                .clip(RoundedCornerShape(Radius.m))
+                .background(Palette.Gold)
+                .focusRequester(okFocus)
+                .tvClickable(onClick = onDismiss),
+            contentAlignment = Alignment.Center
         ) {
-            Text(Messages.RENEW_OK, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(Messages.RENEW_OK, color = Color(0xFF1A1408), fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(Space.s))
-        OutlinedButton(
-            onClick = {
-                openWhatsApp(context)
-                onDismiss()
-            },
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp),
-            shape = RoundedCornerShape(Radius.m),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = WhatsGreen),
-            border = BorderStroke(1.dp, WhatsGreen)
+                .height(50.dp)
+                .clip(RoundedCornerShape(Radius.m))
+                .background(Paper)
+                .border(1.dp, WhatsGreen, RoundedCornerShape(Radius.m))
+                .tvClickable {
+                    openWhatsApp(context)
+                    onDismiss()
+                },
+            contentAlignment = Alignment.Center
         ) {
-            Text(Messages.RENEW_WHATSAPP, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(Messages.RENEW_WHATSAPP, color = WhatsGreen, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
     }
     LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(150)
         runCatching { okFocus.requestFocus() }
     }
 }

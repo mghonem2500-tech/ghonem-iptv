@@ -240,7 +240,12 @@ class AppState(context: Context) {
         error = null
     }
 
-    fun login(username: String, password: String, link: String? = null) {
+    fun login(
+        username: String,
+        password: String,
+        link: String? = null,
+        showBoot: Boolean = true
+    ) {
         if (busy) return
         if (!Connectivity.hasNetwork(appContext)) {
             error = Messages.NO_NETWORK
@@ -272,7 +277,7 @@ class AppState(context: Context) {
                 loggedIn = true
                 busy = false
                 error = null
-                booting = true
+                booting = showBoot
                 loadCatalogue()
             } catch (e: CancellationException) {
                 throw e
@@ -359,6 +364,31 @@ class AppState(context: Context) {
         val savedPass = store.pass()
         if (savedLink == null && (savedUser == null || savedPass == null)) return
         if (loggedIn || busy) return
+        // Anything on disk is drawn at once: the home screen is there before a request is
+        // even made, and the refresh happens behind it.
+        if (hydrateFromCache()) {
+            user = savedUser
+            pass = savedPass
+            customActive = savedLink != null
+            customLink = savedLink
+            session = PanelSession(
+                baseUrl = savedLink ?: Servers.byIndex(serverIndex).baseUrl,
+                apiPath = store.sessionApiPath(),
+                m3u = store.sessionM3u(),
+                auth = null,
+                attempts = emptyList(),
+                playlistUrl = null
+            )
+            loggedIn = true
+            booting = false
+            catalogueError = null
+            if (Connectivity.hasNetwork(appContext)) {
+                login(savedUser.orEmpty(), savedPass.orEmpty(), savedLink, showBoot = false)
+            } else {
+                catalogueError = Messages.NO_NETWORK
+            }
+            return
+        }
         booting = true
         if (!Connectivity.hasNetwork(appContext)) {
             // Airplane mode: open the app on the saved login and say so in one sentence.
@@ -386,6 +416,147 @@ class AppState(context: Context) {
         live = emptyList()
         vod = emptyList()
         series = emptyList()
+    }
+
+
+    // ---------------------------------------------------------------- catalogue cache
+
+    private val cacheDir = java.io.File(appContext.filesDir, "catalogue")
+
+    private fun cacheFile(): java.io.File {
+        val server = if (customActive) "custom" else Servers.byIndex(serverIndex).id
+        val who = (user ?: "").replace(Regex("[^A-Za-z0-9_.-]"), "_")
+        return java.io.File(cacheDir, server + "_" + who + ".json")
+    }
+
+    /**
+     * Writes what we just loaded, so the next launch draws the home screen from disk
+     * instead of waiting for the network. Best effort: a failure here is not worth a word
+     * to the user.
+     */
+    private fun saveCatalogueCache() {
+        try {
+            if (!cacheDir.exists()) cacheDir.mkdirs()
+            val root = org.json.JSONObject()
+            root.put("savedAt", System.currentTimeMillis())
+            root.put("liveCats", catsJson(liveCats))
+            root.put("vodCats", catsJson(vodCats))
+            root.put("seriesCats", catsJson(seriesCats))
+            root.put("live", org.json.JSONArray().also { array ->
+                live.forEach { item ->
+                    array.put(org.json.JSONObject().apply {
+                        put("id", item.id)
+                        put("name", item.name)
+                        put("icon", item.icon)
+                        put("categoryId", item.categoryId)
+                        put("epgId", item.epgId)
+                        put("url", item.url)
+                    })
+                }
+            })
+            root.put("vod", org.json.JSONArray().also { array ->
+                vod.forEach { item ->
+                    array.put(org.json.JSONObject().apply {
+                        put("id", item.id)
+                        put("name", item.name)
+                        put("icon", item.icon)
+                        put("rating", item.rating)
+                        put("ext", item.ext)
+                        put("categoryId", item.categoryId)
+                        put("url", item.url)
+                    })
+                }
+            })
+            root.put("series", org.json.JSONArray().also { array ->
+                series.forEach { item ->
+                    array.put(org.json.JSONObject().apply {
+                        put("id", item.id)
+                        put("name", item.name)
+                        put("cover", item.cover)
+                        put("rating", item.rating)
+                        put("categoryId", item.categoryId)
+                    })
+                }
+            })
+            cacheFile().writeText(root.toString())
+        } catch (e: Throwable) {
+            Log.w(LOG_TAG, "catalogue cache write failed: " + e.javaClass.simpleName)
+        }
+    }
+
+    private fun catsJson(list: List<Category>): org.json.JSONArray =
+        org.json.JSONArray().also { array ->
+            list.forEach { array.put(org.json.JSONObject().apply { put("id", it.id); put("name", it.name) }) }
+        }
+
+    /**
+     * Fills the screen from the last successful load. Returns true when there was
+     * something to show, which is what lets the home screen appear before any request.
+     */
+    private fun hydrateFromCache(): Boolean {
+        val file = try { cacheFile() } catch (e: Throwable) { return false }
+        if (!file.exists() || file.length() == 0L) return false
+        return try {
+            val root = org.json.JSONObject(file.readText())
+            fun cats(key: String): List<Category> {
+                val array = root.optJSONArray(key) ?: return emptyList()
+                return (0 until array.length()).mapNotNull { index ->
+                    val item = array.optJSONObject(index) ?: return@mapNotNull null
+                    Category(item.optString("id"), item.optString("name"))
+                }
+            }
+            fun text(item: org.json.JSONObject, key: String): String? =
+                item.optString(key, "").ifBlank { null }
+            val liveList = root.optJSONArray("live") ?: org.json.JSONArray()
+            val vodList = root.optJSONArray("vod") ?: org.json.JSONArray()
+            val showsList = root.optJSONArray("series") ?: org.json.JSONArray()
+            liveCats = cats("liveCats")
+            vodCats = cats("vodCats")
+            seriesCats = cats("seriesCats")
+            live = (0 until liveList.length()).mapNotNull { index ->
+                val item = liveList.optJSONObject(index) ?: return@mapNotNull null
+                LiveChannel(
+                    id = item.optInt("id"),
+                    name = item.optString("name"),
+                    icon = text(item, "icon"),
+                    categoryId = text(item, "categoryId"),
+                    epgId = text(item, "epgId"),
+                    url = text(item, "url")
+                )
+            }
+            vod = (0 until vodList.length()).mapNotNull { index ->
+                val item = vodList.optJSONObject(index) ?: return@mapNotNull null
+                VodItem(
+                    id = item.optInt("id"),
+                    name = item.optString("name"),
+                    icon = text(item, "icon"),
+                    rating = text(item, "rating"),
+                    ext = item.optString("ext", "mp4"),
+                    categoryId = text(item, "categoryId"),
+                    url = text(item, "url")
+                )
+            }
+            series = (0 until showsList.length()).mapNotNull { index ->
+                val item = showsList.optJSONObject(index) ?: return@mapNotNull null
+                SeriesItem(
+                    id = item.optInt("id"),
+                    name = item.optString("name"),
+                    cover = text(item, "cover"),
+                    rating = text(item, "rating"),
+                    categoryId = text(item, "categoryId")
+                )
+            }
+            val anything = live.isNotEmpty() || vod.isNotEmpty() || series.isNotEmpty()
+            if (anything) {
+                liveSection = SectionState.DONE
+                vodSection = SectionState.DONE
+                seriesSection = SectionState.DONE
+            }
+            anything
+        } catch (e: Throwable) {
+            Log.w(LOG_TAG, "catalogue cache read failed: " + e.javaClass.simpleName)
+            false
+        }
     }
 
     // ---------------------------------------------------------------- offline
@@ -474,9 +645,10 @@ class AppState(context: Context) {
     }
 
     /**
-     * Loads the whole catalogue. Every call is isolated: whatever one of them throws
-     * becomes a message, and whatever the others returned still reaches the screen. Each
-     * of the three sections reports its own state, which is what the loading screen draws.
+     * Loads the catalogue. The three sections run as three independent jobs, and each one
+     * publishes to the screen the moment it is done, so the home screen fills in section by
+     * section instead of waiting for the slowest call. Whatever arrives is also written to
+     * the cache, so the next launch does not wait for any of this.
      */
     fun loadCatalogue() {
         val current = session ?: return
@@ -525,54 +697,42 @@ class AppState(context: Context) {
                     seriesSection = if (worked) SectionState.DONE else SectionState.FAILED
                 } else {
                     api.apiPath = current.apiPath ?: "player_api.php"
-                    // Six calls in parallel. Each one hands back its failure as a value:
-                    // one dead network fails all six at once, and before this the five
-                    // nobody awaited took the process down instead of showing a message.
-                    val liveCategoriesCall = async(Dispatchers.IO) {
-                        guarded { api.liveCategories(current.baseUrl, username, password) }
+                    // Each section owns its own two calls and its own state. A dead network
+                    // fails all of them at once, and each failure stays a value: nothing here
+                    // can reach a thread handler and close the app.
+                    val liveJob = launch {
+                        val cats = guarded { withContext(Dispatchers.IO) { api.liveCategories(current.baseUrl, username, password) } }
+                        val streams = guarded { withContext(Dispatchers.IO) { api.liveStreams(current.baseUrl, username, password) } }
+                        keep(cats)
+                        keep(streams)
+                        cats.getOrNull()?.let { liveCats = it }
+                        streams.getOrNull()?.let { live = it }
+                        liveSection = if (cats.isSuccess && streams.isSuccess) SectionState.DONE else SectionState.FAILED
+                        saveCatalogueCache()
                     }
-                    val liveStreamsCall = async(Dispatchers.IO) {
-                        guarded { api.liveStreams(current.baseUrl, username, password) }
+                    val vodJob = launch {
+                        val cats = guarded { withContext(Dispatchers.IO) { api.vodCategories(current.baseUrl, username, password) } }
+                        val streams = guarded { withContext(Dispatchers.IO) { api.vodStreams(current.baseUrl, username, password) } }
+                        keep(cats)
+                        keep(streams)
+                        cats.getOrNull()?.let { vodCats = it }
+                        streams.getOrNull()?.let { vod = it }
+                        vodSection = if (cats.isSuccess && streams.isSuccess) SectionState.DONE else SectionState.FAILED
+                        saveCatalogueCache()
                     }
-                    val vodCategoriesCall = async(Dispatchers.IO) {
-                        guarded { api.vodCategories(current.baseUrl, username, password) }
+                    val seriesJob = launch {
+                        val cats = guarded { withContext(Dispatchers.IO) { api.seriesCategories(current.baseUrl, username, password) } }
+                        val items = guarded { withContext(Dispatchers.IO) { api.seriesList(current.baseUrl, username, password) } }
+                        keep(cats)
+                        keep(items)
+                        cats.getOrNull()?.let { seriesCats = it }
+                        items.getOrNull()?.let { series = it }
+                        seriesSection = if (cats.isSuccess && items.isSuccess) SectionState.DONE else SectionState.FAILED
+                        saveCatalogueCache()
                     }
-                    val vodStreamsCall = async(Dispatchers.IO) {
-                        guarded { api.vodStreams(current.baseUrl, username, password) }
-                    }
-                    val seriesCategoriesCall = async(Dispatchers.IO) {
-                        guarded { api.seriesCategories(current.baseUrl, username, password) }
-                    }
-                    val seriesCall = async(Dispatchers.IO) {
-                        guarded { api.seriesList(current.baseUrl, username, password) }
-                    }
-                    var liveFailed = false
-                    var vodFailed = false
-                    var seriesFailed = false
-
-                    val liveCategoriesResult = liveCategoriesCall.await()
-                    keep(liveCategoriesResult)
-                    liveCategoriesResult.getOrNull()?.let { liveCats = it } ?: run { liveFailed = true }
-                    val liveStreamsResult = liveStreamsCall.await()
-                    keep(liveStreamsResult)
-                    liveStreamsResult.getOrNull()?.let { live = it } ?: run { liveFailed = true }
-                    liveSection = if (liveFailed) SectionState.FAILED else SectionState.DONE
-
-                    val vodCategoriesResult = vodCategoriesCall.await()
-                    keep(vodCategoriesResult)
-                    vodCategoriesResult.getOrNull()?.let { vodCats = it } ?: run { vodFailed = true }
-                    val vodStreamsResult = vodStreamsCall.await()
-                    keep(vodStreamsResult)
-                    vodStreamsResult.getOrNull()?.let { vod = it } ?: run { vodFailed = true }
-                    vodSection = if (vodFailed) SectionState.FAILED else SectionState.DONE
-
-                    val seriesCategoriesResult = seriesCategoriesCall.await()
-                    keep(seriesCategoriesResult)
-                    seriesCategoriesResult.getOrNull()?.let { seriesCats = it } ?: run { seriesFailed = true }
-                    val seriesResult = seriesCall.await()
-                    keep(seriesResult)
-                    seriesResult.getOrNull()?.let { series = it } ?: run { seriesFailed = true }
-                    seriesSection = if (seriesFailed) SectionState.FAILED else SectionState.DONE
+                    liveJob.join()
+                    vodJob.join()
+                    seriesJob.join()
                 }
             } catch (e: CancellationException) {
                 throw e

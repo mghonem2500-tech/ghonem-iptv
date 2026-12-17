@@ -56,7 +56,12 @@ fun Root(state: AppState) {
             val states = listOf(state.liveSection, state.vodSection, state.seriesSection)
             val started = states.any { it != SectionState.IDLE }
             val settled = states.none { it == SectionState.LOADING }
-            if (started && settled) break
+            // One section with content is enough to fill the home screen: the other two
+            // keep loading behind it instead of holding him on this screen.
+            val enough = (state.vodSection == SectionState.DONE && state.vod.isNotEmpty()) ||
+                (state.liveSection == SectionState.DONE && state.live.isNotEmpty()) ||
+                (state.seriesSection == SectionState.DONE && state.series.isNotEmpty())
+            if (started && (settled || enough)) break
             if (!state.loggedIn && !state.busy) break
             if (System.currentTimeMillis() > deadline) break
             delay(120)

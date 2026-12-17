@@ -49,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -86,6 +87,12 @@ private val navItems = listOf(
 @Composable
 fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit, onCheckUpdate: () -> Unit = {}) {
     var tab by remember { mutableStateOf(0) }
+    // On a TV the first D-pad press has to do something: focus starts on the active tab.
+    val startFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(250)
+        runCatching { startFocus.requestFocus() }
+    }
     var profileOpen by remember { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val compact = maxWidth > maxHeight
@@ -94,6 +101,7 @@ fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit, onCheckUpdate: ()
             .fillMaxSize()
             .background(Palette.Bg)
             .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(horizontal = if (LocalTv.current) 24.dp else 0.dp)
     ) {
         var searching by remember { mutableStateOf(false) }
         TopBar(
@@ -116,7 +124,12 @@ fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit, onCheckUpdate: ()
                 }
             }
         }
-        BottomBar(selected = if (searching) -1 else tab, compact = compact, onSelect = { searching = false; tab = it })
+        BottomBar(
+            selected = if (searching) -1 else tab,
+            compact = compact,
+            startFocus = startFocus,
+            onSelect = { searching = false; tab = it }
+        )
     }
     if (profileOpen) {
         ProfileSheet(
@@ -164,7 +177,7 @@ private fun TopBar(
                     .size(40.dp)
                     .clip(CircleShape)
                     .background(Palette.Surface)
-                    .clickable(onClick = onSearch),
+                    .tvClickable(onClick = onSearch),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Filled.Search, contentDescription = "بحث", tint = Palette.TextDim, modifier = Modifier.size(20.dp))
@@ -175,7 +188,7 @@ private fun TopBar(
                     .size(40.dp)
                     .clip(CircleShape)
                     .background(Palette.Surface)
-                    .clickable(onClick = onCheckUpdate),
+                    .tvClickable(onClick = onCheckUpdate),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Filled.Refresh, contentDescription = "تحديث", tint = Palette.TextDim, modifier = Modifier.size(20.dp))
@@ -186,7 +199,7 @@ private fun TopBar(
                     .size(40.dp)
                     .clip(CircleShape)
                     .background(Palette.Gold)
-                    .clickable(onClick = onOpenProfile),
+                    .tvClickable(onClick = onOpenProfile),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -232,7 +245,12 @@ private fun TopBar(
 }
 
 @Composable
-private fun BottomBar(selected: Int, compact: Boolean, onSelect: (Int) -> Unit) {
+private fun BottomBar(
+    selected: Int,
+    compact: Boolean,
+    startFocus: androidx.compose.ui.focus.FocusRequester,
+    onSelect: (Int) -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -247,7 +265,14 @@ private fun BottomBar(selected: Int, compact: Boolean, onSelect: (Int) -> Unit) 
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(Radius.m))
-                    .clickable { onSelect(index) }
+                    .then(
+                        if (index == (if (selected >= 0) selected else 0)) {
+                            Modifier.focusRequester(startFocus)
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .tvClickable { onSelect(index) }
                     .padding(vertical = if (compact) Space.xs else Space.s),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -344,7 +369,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                         .padding(horizontal = Space.l)
                         .clip(RoundedCornerShape(Radius.m))
                         .background(Palette.Surface)
-                        .clickable {
+                        .tvClickable {
                             if (heroMovie != null) {
                                 onPlay(
                                     PlayRequest(
@@ -488,7 +513,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                                 .width(if (landscape) 108.dp else 120.dp)
                                 .clip(RoundedCornerShape(Radius.pill))
                                 .background(Palette.Gold)
-                                .clickable {
+                                .tvClickable {
                                     if (heroMovie == null && heroSeries != null) {
                                         onOpenTab(3)
                                     } else if (heroMovie != null) {
@@ -524,7 +549,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                         fontSize = Type.caption.sp,
                         modifier = Modifier
                             .clip(RoundedCornerShape(Radius.s))
-                            .clickable { onOpenTab(2) }
+                            .tvClickable { onOpenTab(2) }
                             .padding(Space.s)
                     )
                 })
@@ -571,7 +596,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                         fontSize = Type.caption.sp,
                         modifier = Modifier
                             .clip(RoundedCornerShape(Radius.s))
-                            .clickable { onOpenTab(3) }
+                            .tvClickable { onOpenTab(3) }
                             .padding(Space.s)
                     )
                 })
@@ -603,7 +628,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                     fontSize = Type.caption.sp,
                     modifier = Modifier
                         .clip(RoundedCornerShape(Radius.s))
-                        .clickable { onOpenTab(1) }
+                        .tvClickable { onOpenTab(1) }
                         .padding(Space.s)
                 )
             })
