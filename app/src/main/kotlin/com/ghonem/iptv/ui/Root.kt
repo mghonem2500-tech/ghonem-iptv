@@ -26,8 +26,10 @@ import androidx.compose.ui.unit.dp
 import com.ghonem.iptv.BuildConfig
 import com.ghonem.iptv.data.AppState
 import com.ghonem.iptv.data.PlayRequest
+import com.ghonem.iptv.data.SectionState
 import com.ghonem.iptv.update.UpdateInfo
 import com.ghonem.iptv.update.Updater
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
@@ -42,6 +44,24 @@ fun Root(state: AppState) {
 
     LaunchedEffect(Unit) {
         state.restore()
+    }
+
+    // The launch gate. The loading screen stays up until the three sections have each
+    // settled, or until the wait runs out, so a slow or dead section cannot hold the app
+    // on a spinner for ever: it is marked and the app goes on with what arrived.
+    LaunchedEffect(state.booting) {
+        if (!state.booting) return@LaunchedEffect
+        val deadline = System.currentTimeMillis() + 15_000L
+        while (state.booting) {
+            val states = listOf(state.liveSection, state.vodSection, state.seriesSection)
+            val started = states.any { it != SectionState.IDLE }
+            val settled = states.none { it == SectionState.LOADING }
+            if (started && settled) break
+            if (!state.loggedIn && !state.busy) break
+            if (System.currentTimeMillis() > deadline) break
+            delay(120)
+        }
+        state.booting = false
     }
 
     // Quiet update check. It is a coroutine, so it never holds up the login screen
@@ -75,7 +95,9 @@ fun Root(state: AppState) {
     }
 
     Box(Modifier.fillMaxSize()) {
-        if (state.loggedIn) {
+        if (state.booting) {
+            LoadingScreen(state)
+        } else if (state.loggedIn) {
             HomeScreen(
                 state,
                 onPlay = { request = it },
@@ -102,7 +124,11 @@ fun Root(state: AppState) {
     // next launch, and the countdown decides whether it comes back at all.
     val daysLeft = if (state.loggedIn) state.daysLeft() else null
     if (daysLeft != null && daysLeft <= 7 && !AppState.renewalDismissed) {
-        ExpiryDialog(daysLeft = daysLeft, onDismiss = { AppState.renewalDismissed = true })
+        ExpiryDialog(
+            daysLeft = daysLeft,
+            expiryDate = state.expiryDateText(),
+            onDismiss = { AppState.renewalDismissed = true }
+        )
     }
 
     val available = update

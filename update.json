@@ -1,7 +1,7 @@
 {
-  "versionCode": 10040,
-  "versionName": "1.0.40",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.40/GhonemIPTV-1.0.40.apk",
-  "sha256": "80eb4fa5b9ed4ebb2e9ed26c588530291d5cfc501d2e1ebcf824a792b445fb8d",
-  "notes": "إصلاح القفل لما النت يبقى مقفول، والتطبيق يرجع يحمّل لوحده لما النت يرجع، وتنبيه تجديد الاشتراك قبل ما يخلص."
+  "versionCode": 10041,
+  "versionName": "1.0.41",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.41/GhonemIPTV-1.0.41.apk",
+  "sha256": "4723bb22982afe29a09ee4a3b58074399138e1270d60e10320652a1766c38e53",
+  "notes": "شاشة تحميل جديدة بشعار GhonemTv، ودخول على طول من غير شاشة تسجيل، وتنبيه التجديد بقى بيقفل صح ومعاه تاريخ الانتهاء، وأيقونة جديدة."
 }

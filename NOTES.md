@@ -136,6 +136,24 @@ because he hands this app to other people. Three places enforce that:
 The security config also sets `base-config cleartextTrafficPermitted="true"`, so the domain list
 there documents what ships rather than restricting anything.
 
+## What is in 1.0.41
+
+- The renewal reminder closed by tap but stayed on screen: `renewalDismissed` was a plain
+  `@Volatile` flag, so nothing recomposed when it flipped. It is `mutableStateOf` now, and both
+  buttons call it, so «حسنا» and «كلّمنا على واتساب» each close the card.
+- Reminder wording: «اشتراكك قرب ينتهي» with «باقي كذا يوم على الانتهاء» and the expiry as a
+  plain Arabic date (`AppState.expiryDateText`), or «الاشتراك انتهى» plus the date once it has.
+- No login screen on launch: `AppState.booting` is set by `restore()` and `login()`, and
+  `ui/LoadingScreen.kt` shows instead of the login screen while the first catalogue arrives.
+- The loading screen draws three sections (أفلام / مسلسلات / بث مباشر) from
+  `SectionState` (IDLE / LOADING / DONE / FAILED), each set by `loadCatalogue` as its calls
+  return. `Root` holds it until all three settle, with a 15 s ceiling so a dead section cannot
+  hold the app, then enters the home screen already populated.
+- App name is GhonemTv everywhere it is shown; `applicationId` is unchanged, so this installs
+  over the previous build.
+- Launcher icon is the owner's logo: every mipmap density, the round icon, and the adaptive
+  foreground (108dp canvas, art inside the 66dp safe zone) over `ic_launcher_background`.
+
 ## What is in 1.0.40
 
 Two things, both in the same build.

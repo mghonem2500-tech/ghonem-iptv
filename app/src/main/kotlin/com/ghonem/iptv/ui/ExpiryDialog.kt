@@ -3,6 +3,7 @@ package com.ghonem.iptv.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,16 +50,17 @@ private val WhatsGreen = Color(0xFF1E9E52)
 /**
  * The renewal reminder. Centered, light, and the only thing on screen that is not dark.
  *
- * "حسنا" asks for focus as soon as it appears, so the centre key on a TV remote or a phone
- * closes it without hunting for the button.
+ * Both buttons close it: the caller sets a state flag, so the dismissal is what the
+ * composition reads next. "حسنا" takes focus as it appears, so the centre key on a TV
+ * remote or a phone closes it without hunting for the button.
  */
 @Composable
-fun ExpiryDialog(daysLeft: Int, onDismiss: () -> Unit) {
+fun ExpiryDialog(daysLeft: Int, expiryDate: String?, onDismiss: () -> Unit) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        ExpiryCard(daysLeft = daysLeft, onDismiss = onDismiss)
+        ExpiryCard(daysLeft = daysLeft, expiryDate = expiryDate, onDismiss = onDismiss)
     }
 }
 
@@ -67,83 +69,106 @@ fun ExpiryDialog(daysLeft: Int, onDismiss: () -> Unit) {
  * will actually see.
  */
 @Composable
-fun ExpiryCard(daysLeft: Int, onDismiss: () -> Unit) {
+fun ExpiryCard(daysLeft: Int, expiryDate: String?, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val okFocus = remember { FocusRequester() }
+    val expired = daysLeft < 0
     Column(
+        modifier = Modifier
+            .widthIn(max = 400.dp)
+            .fillMaxWidth(0.88f)
+            .background(Paper, RoundedCornerShape(Radius.xl))
+            .padding(horizontal = Space.xl, vertical = Space.xl),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
             modifier = Modifier
-                .widthIn(max = 400.dp)
-                .fillMaxWidth(0.88f)
-                .background(Paper, RoundedCornerShape(Radius.xl))
-                .padding(horizontal = Space.xl, vertical = Space.xl),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .size(54.dp)
+                .background(
+                    Brush.linearGradient(listOf(Palette.Gold, Palette.GoldDeep)),
+                    CircleShape
+                ),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(54.dp)
-                    .background(
-                        Brush.linearGradient(listOf(Palette.Gold, Palette.GoldDeep)),
-                        CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = if (daysLeft < 0) "!" else "⏳",
-                    color = Color.White,
-                    fontSize = if (daysLeft < 0) 26.sp else 22.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            Spacer(Modifier.height(Space.l))
             Text(
-                text = if (daysLeft < 0) Messages.EXPIRED_TITLE else Messages.RENEW_TITLE,
-                color = Ink,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
+                text = if (expired) "!" else "⏳",
+                color = Color.White,
+                fontSize = if (expired) 26.sp else 22.sp,
+                fontWeight = FontWeight.Bold
             )
+        }
+        Spacer(Modifier.height(Space.l))
+        Text(
+            text = if (expired) Messages.EXPIRED_TITLE else Messages.RENEW_TITLE,
+            color = Ink,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        if (!expired) {
             Spacer(Modifier.height(Space.s))
             Text(
-                text = Messages.renewalLine(daysLeft),
+                text = Messages.daysLine(daysLeft),
                 color = InkSoft,
                 fontSize = 15.sp,
                 lineHeight = 23.sp,
                 textAlign = TextAlign.Center
             )
-            Spacer(Modifier.height(Space.l))
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(Hairline)
-            )
-            Spacer(Modifier.height(Space.l))
-            Button(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-                    .focusRequester(okFocus),
-                shape = RoundedCornerShape(Radius.m),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Palette.Gold,
-                    contentColor = Color(0xFF1A1408)
-                )
-            ) {
-                Text(Messages.RENEW_OK, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            }
+        }
+        if (!expiryDate.isNullOrBlank()) {
             Spacer(Modifier.height(Space.s))
-            OutlinedButton(
-                onClick = { openWhatsApp(context) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(Radius.m),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = WhatsGreen),
-                border = androidx.compose.foundation.BorderStroke(1.dp, WhatsGreen)
-            ) {
-                Text(Messages.RENEW_WHATSAPP, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            }
+            Text(
+                text = expiryDate,
+                color = Ink,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center
+            )
+        }
+        Spacer(Modifier.height(Space.s))
+        Text(
+            text = Messages.RENEW_HINT,
+            color = InkSoft,
+            fontSize = 14.sp,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(Space.l))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(Hairline)
+        )
+        Spacer(Modifier.height(Space.l))
+        Button(
+            onClick = onDismiss,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+                .focusRequester(okFocus),
+            shape = RoundedCornerShape(Radius.m),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Palette.Gold,
+                contentColor = Color(0xFF1A1408)
+            )
+        ) {
+            Text(Messages.RENEW_OK, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(Space.s))
+        OutlinedButton(
+            onClick = {
+                openWhatsApp(context)
+                onDismiss()
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp),
+            shape = RoundedCornerShape(Radius.m),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = WhatsGreen),
+            border = BorderStroke(1.dp, WhatsGreen)
+        ) {
+            Text(Messages.RENEW_WHATSAPP, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        }
     }
     LaunchedEffect(Unit) {
         runCatching { okFocus.requestFocus() }

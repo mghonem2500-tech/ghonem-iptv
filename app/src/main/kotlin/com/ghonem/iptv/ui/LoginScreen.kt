@@ -83,7 +83,7 @@ fun LoginScreen(state: AppState) {
                 )
             }
             Spacer(Modifier.height(Space.xl))
-            Text("Ghonem IPTV", color = Palette.Text, fontSize = Type.display.sp, fontWeight = FontWeight.Bold)
+            Text("GhonemTv", color = Palette.Text, fontSize = Type.display.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(Space.xs))
             Text(
                 "ادخل ببيانات الاشتراك",

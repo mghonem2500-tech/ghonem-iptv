@@ -75,6 +75,17 @@ class AppState(context: Context) {
         internal set
     var catalogueError by mutableStateOf<String?>(null)
 
+    /** True while the launch flow runs: connect, then the first catalogue. */
+    var booting by mutableStateOf(false)
+
+    /** What the loading screen shows, one per section. */
+    var liveSection by mutableStateOf(SectionState.IDLE)
+        internal set
+    var vodSection by mutableStateOf(SectionState.IDLE)
+        internal set
+    var seriesSection by mutableStateOf(SectionState.IDLE)
+        internal set
+
     var liveCats by mutableStateOf<List<Category>>(emptyList())
         internal set
     var vodCats by mutableStateOf<List<Category>>(emptyList())
@@ -162,6 +173,15 @@ class AppState(context: Context) {
         return Math.round(
             (startOfExpiry.timeInMillis - startOfToday.timeInMillis).toDouble() / 86_400_000.0
         ).toInt()
+    }
+
+    /** The expiry as a plain readable Arabic date, or null when the panel gave none. */
+    fun expiryDateText(): String? {
+        val raw = session?.auth?.expires ?: return null
+        if (raw.isBlank() || raw == "null") return null
+        val epoch = raw.toLongOrNull() ?: return null
+        val format = java.text.SimpleDateFormat("d MMMM yyyy", java.util.Locale("ar", "EG"))
+        return format.format(java.util.Date(epoch * 1000L))
     }
 
     private fun midnight(calendar: java.util.Calendar): java.util.Calendar {
@@ -252,12 +272,14 @@ class AppState(context: Context) {
                 loggedIn = true
                 busy = false
                 error = null
+                booting = true
                 loadCatalogue()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
                 busy = false
                 loggedIn = false
+                booting = false
                 error = friendly(e, server)
             }
         }
@@ -287,6 +309,7 @@ class AppState(context: Context) {
             } catch (e: Throwable) {
                 busy = false
                 loggedIn = false
+                booting = false
                 error = friendly(e, Servers.byIndex(serverIndex))
             }
         }
@@ -336,6 +359,7 @@ class AppState(context: Context) {
         val savedPass = store.pass()
         if (savedLink == null && (savedUser == null || savedPass == null)) return
         if (loggedIn || busy) return
+        booting = true
         if (!Connectivity.hasNetwork(appContext)) {
             // Airplane mode: open the app on the saved login and say so in one sentence.
             openOffline(savedUser, savedPass, savedLink)
@@ -345,6 +369,7 @@ class AppState(context: Context) {
     }
 
     fun logout() {
+        booting = false
         store.clearLogin()
         store.saveCustomLink(null)
         customActive = false
@@ -390,6 +415,10 @@ class AppState(context: Context) {
         error = null
         connectionType = "مفيش نت"
         catalogueError = Messages.NO_NETWORK
+        liveSection = SectionState.FAILED
+        vodSection = SectionState.FAILED
+        seriesSection = SectionState.FAILED
+        booting = false
         Log.i(LOG_TAG, "opened offline on " + server.id)
     }
 
@@ -446,7 +475,8 @@ class AppState(context: Context) {
 
     /**
      * Loads the whole catalogue. Every call is isolated: whatever one of them throws
-     * becomes a message, and whatever the others returned still reaches the screen.
+     * becomes a message, and whatever the others returned still reaches the screen. Each
+     * of the three sections reports its own state, which is what the loading screen draws.
      */
     fun loadCatalogue() {
         val current = session ?: return
@@ -455,6 +485,9 @@ class AppState(context: Context) {
         val server = currentServer()
         catalogueBusy = true
         catalogueError = null
+        liveSection = SectionState.LOADING
+        vodSection = SectionState.LOADING
+        seriesSection = SectionState.LOADING
         scope.launch {
             var firstFailure: Throwable? = null
             fun keep(result: Result<*>) {
@@ -486,6 +519,10 @@ class AppState(context: Context) {
                             status = describe(current, null) + "  •  " + live.size + " قناة و" + vod.size + " فيلم"
                         }
                     }
+                    val worked = firstFailure == null
+                    liveSection = if (worked) SectionState.DONE else SectionState.FAILED
+                    vodSection = if (worked) SectionState.DONE else SectionState.FAILED
+                    seriesSection = if (worked) SectionState.DONE else SectionState.FAILED
                 } else {
                     api.apiPath = current.apiPath ?: "player_api.php"
                     // Six calls in parallel. Each one hands back its failure as a value:
@@ -509,29 +546,41 @@ class AppState(context: Context) {
                     val seriesCall = async(Dispatchers.IO) {
                         guarded { api.seriesList(current.baseUrl, username, password) }
                     }
+                    var liveFailed = false
+                    var vodFailed = false
+                    var seriesFailed = false
+
                     val liveCategoriesResult = liveCategoriesCall.await()
                     keep(liveCategoriesResult)
-                    liveCategoriesResult.getOrNull()?.let { liveCats = it }
+                    liveCategoriesResult.getOrNull()?.let { liveCats = it } ?: run { liveFailed = true }
                     val liveStreamsResult = liveStreamsCall.await()
                     keep(liveStreamsResult)
-                    liveStreamsResult.getOrNull()?.let { live = it }
+                    liveStreamsResult.getOrNull()?.let { live = it } ?: run { liveFailed = true }
+                    liveSection = if (liveFailed) SectionState.FAILED else SectionState.DONE
+
                     val vodCategoriesResult = vodCategoriesCall.await()
                     keep(vodCategoriesResult)
-                    vodCategoriesResult.getOrNull()?.let { vodCats = it }
+                    vodCategoriesResult.getOrNull()?.let { vodCats = it } ?: run { vodFailed = true }
                     val vodStreamsResult = vodStreamsCall.await()
                     keep(vodStreamsResult)
-                    vodStreamsResult.getOrNull()?.let { vod = it }
+                    vodStreamsResult.getOrNull()?.let { vod = it } ?: run { vodFailed = true }
+                    vodSection = if (vodFailed) SectionState.FAILED else SectionState.DONE
+
                     val seriesCategoriesResult = seriesCategoriesCall.await()
                     keep(seriesCategoriesResult)
-                    seriesCategoriesResult.getOrNull()?.let { seriesCats = it }
+                    seriesCategoriesResult.getOrNull()?.let { seriesCats = it } ?: run { seriesFailed = true }
                     val seriesResult = seriesCall.await()
                     keep(seriesResult)
-                    seriesResult.getOrNull()?.let { series = it }
+                    seriesResult.getOrNull()?.let { series = it } ?: run { seriesFailed = true }
+                    seriesSection = if (seriesFailed) SectionState.FAILED else SectionState.DONE
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
                 if (firstFailure == null) firstFailure = e
+                if (liveSection == SectionState.LOADING) liveSection = SectionState.FAILED
+                if (vodSection == SectionState.LOADING) vodSection = SectionState.FAILED
+                if (seriesSection == SectionState.LOADING) seriesSection = SectionState.FAILED
             } finally {
                 firstFailure?.let { catalogueError = loadFailure(it, server) }
                 catalogueBusy = false
@@ -740,10 +789,10 @@ class AppState(context: Context) {
         private var current = WeakReference<AppState>(null)
 
         /**
-         * Set when the renewal reminder is closed. It lives for the process, so closing it
-         * hides it until the next launch and never for good.
+         * Set when the renewal reminder is closed. Snapshot state on purpose: a plain flag
+         * left the dialog on screen because nothing recomposed. It lives for the process,
+         * so closing it hides it until the next launch and never for good.
          */
-        @Volatile
-        var renewalDismissed = false
+        var renewalDismissed by mutableStateOf(false)
     }
 }

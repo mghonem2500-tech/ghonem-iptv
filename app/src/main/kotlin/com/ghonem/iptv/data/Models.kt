@@ -1,5 +1,8 @@
 package com.ghonem.iptv.data
 
+/** What the loading screen shows for one section of the catalogue. */
+enum class SectionState { IDLE, LOADING, DONE, FAILED }
+
 data class Category(val id: String, val name: String)
 
 data class LiveChannel(

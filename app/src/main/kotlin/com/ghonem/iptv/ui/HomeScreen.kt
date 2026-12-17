@@ -1,5 +1,6 @@
 package com.ghonem.iptv.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,10 +50,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ghonem.iptv.R
 import com.ghonem.iptv.data.AppState
 import kotlinx.coroutines.delay
 import com.ghonem.iptv.data.Category
@@ -139,17 +142,22 @@ private fun TopBar(
             .padding(start = Space.l, end = Space.l, top = if (compact) Space.xs else Space.m, bottom = Space.xs)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
+            Image(
+                painter = painterResource(R.drawable.logo),
+                contentDescription = null,
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(38.dp)
                     .clip(RoundedCornerShape(Radius.s))
-                    .background(Palette.Gold),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("Gh", color = Color(0xFF1A1400), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            }
+            )
             Spacer(Modifier.width(Space.m))
-            Text("Ghonem IPTV", color = Palette.Text, fontSize = Type.section.sp, fontWeight = FontWeight.Bold)
+            Column {
+                Text("GhonemTv", color = Palette.Text, fontSize = Type.section.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "قنوات وأفلام ومسلسلات",
+                    color = Palette.TextFaint,
+                    fontSize = Type.caption.sp
+                )
+            }
             Spacer(Modifier.weight(1f))
             Box(
                 modifier = Modifier

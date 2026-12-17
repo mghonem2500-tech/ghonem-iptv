@@ -30,10 +30,11 @@ object Messages {
 
     // ---- Renewal reminder. Days only: no dates, no ids, no addresses. ----
 
-    const val RENEW_TITLE = "اشتراكك قرّب يخلص"
-    const val EXPIRED_TITLE = "اشتراكك خلص"
+    const val RENEW_TITLE = "اشتراكك قرب ينتهي"
+    const val EXPIRED_TITLE = "الاشتراك انتهى"
     const val RENEW_OK = "حسنا"
     const val RENEW_WHATSAPP = "كلّمنا على واتساب"
+    const val RENEW_HINT = "للتجديد كلّمنا على واتساب"
     const val WHATSAPP_MISSING = "مفيش واتساب على الجهاز ده"
 
     /** The provider's renewal number, in the international form WhatsApp expects. */
@@ -42,12 +43,18 @@ object Messages {
     /** What the WhatsApp button offers to send. One plain sentence, in his voice. */
     const val RENEW_WHATSAPP_TEXT = "السلام عليكم، عايز أجدّد اشتراك مشغل IPTV."
 
-    /** One sentence for the reminder, from the number of days the licence check returned. */
-    fun renewalLine(daysLeft: Int): String = when {
-        daysLeft < 0 -> "الاشتراك انتهى. عايز تجدد؟ كلّمنا على واتساب."
-        daysLeft == 0 -> "الاشتراك بينتهي النهاردة. عايز تجدد؟ كلّمنا على واتساب."
-        daysLeft == 1 -> "باقي يوم واحد على آخر الاشتراك. عايز تجدد؟ كلّمنا على واتساب."
-        daysLeft == 2 -> "باقي يومين على آخر الاشتراك. عايز تجدد؟ كلّمنا على واتساب."
-        else -> "باقي " + daysLeft + " أيام على آخر الاشتراك. عايز تجدد؟ كلّمنا على واتساب."
+    /** How many days are left, in words. Days only: no dates, no ids, no addresses. */
+    fun daysLine(daysLeft: Int): String = when {
+        daysLeft <= 0 -> "بينتهي النهاردة"
+        daysLeft == 1 -> "باقي يوم واحد على الانتهاء"
+        daysLeft == 2 -> "باقي يومين على الانتهاء"
+        else -> "باقي " + daysLeft + " أيام على الانتهاء"
+    }
+
+    /** Kept for the earlier wording tests: the same sentence with the renewal line. */
+    fun renewalLine(daysLeft: Int): String = if (daysLeft < 0) {
+        "الاشتراك انتهى. " + RENEW_HINT
+    } else {
+        daysLine(daysLeft) + ". " + RENEW_HINT
     }
 }
