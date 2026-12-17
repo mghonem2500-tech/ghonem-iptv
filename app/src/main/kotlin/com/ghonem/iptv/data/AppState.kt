@@ -61,6 +61,11 @@ class AppState(context: Context) {
         internal set
     var busy by mutableStateOf(false)
         internal set
+    // A server switch is its own state, separate from the general busy flag: the screen shows a
+    // centred progress card for exactly as long as this is true.
+    var switching by mutableStateOf(false)
+        internal set
+    var switchError by mutableStateOf<String?>(null)
     var error by mutableStateOf<String?>(null)
     var status by mutableStateOf<String?>(null)
         internal set
@@ -303,7 +308,9 @@ class AppState(context: Context) {
             return
         }
         error = null
+        switchError = null
         busy = true
+        switching = true
         customActive = false
         customLink = null
         store.saveCustomLink(null)
@@ -394,12 +401,16 @@ class AppState(context: Context) {
                 vod = emptyList()
                 series = emptyList()
                 busy = false
+                switching = false
                 loadCatalogue()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
                 busy = false
-                error = friendly(e, target)
+                switching = false
+                val message = friendly(e, target)
+                error = message
+                switchError = message
             }
         }
     }

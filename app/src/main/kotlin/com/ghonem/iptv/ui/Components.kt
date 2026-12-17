@@ -98,14 +98,25 @@ fun Pill(text: String, selected: Boolean, enabled: Boolean = true, onClick: () -
 
 /** Round back button with a real 48dp touch target. */
 @Composable
-fun ScreenHeader(title: String, onBack: (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null) {
+fun ScreenHeader(
+    title: String,
+    onBack: (() -> Unit)? = null,
+    trailing: @Composable (() -> Unit)? = null,
+    // A screen that is already padded by the system insets (home does that once for the whole
+    // column) must not pad for the status bar a second time: that was the dead band.
+    topInset: Boolean = true,
+    compact: Boolean = false
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            // Every screen sits under the status bar, so the header has to clear it: this is
-            // what was clipping the title and the back button on the section screens.
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(start = Space.l, end = Space.l, top = Space.s, bottom = Space.m),
+            .then(if (topInset) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier)
+            .padding(
+                start = Space.l,
+                end = Space.l,
+                top = if (compact) Space.xs else Space.s,
+                bottom = if (compact) Space.s else Space.m
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBack != null) {

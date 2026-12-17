@@ -520,3 +520,11 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - Never put the keystore, its password or the GitHub token in the repo or in a chat message.
 - Do not describe the app as secure or encrypted.
 - Every published release deletes the previous one, and its tag, in the same run.
+
+## 1.0.52
+- Landscape rhythm: the section header no longer clears the status bar a second time (home already does that once for the whole column), so the dead band under the header is gone; in landscape the top bar drops its tagline and the header gets tighter padding, and section content starts right under the title.
+- Landscape density: Grid.minPoster / Grid.minCategory take the height too and shrink cards on a wide, short screen, so a phone held sideways packs more per row instead of showing the same grid with air around it.
+- The bottom bar shows labels only on a screen with room for them (width >= 700dp and height >= 520dp), so a phone in landscape gets the compact bar instead of a bar that eats half the screen.
+- Category tiles are one tight centred row: fixed 8dp gap, capped at 1150dp (the bar's maximum width), so spare width goes to the margins.
+- Server switch: AppState.switching / switchError drive a centred card (ServerSwitchOverlay) with a spinner and «جاري تبديل السيرفر»; it clears when the new server answers, and on failure the reason appears in the same place with a dismiss button.
+- NOT in this build (next): per-category home rails (last six by added time), and the wifi-quality connection indicator with background checks.

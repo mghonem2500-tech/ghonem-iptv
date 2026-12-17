@@ -74,6 +74,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ghonem.iptv.R
@@ -222,9 +224,20 @@ fun HomeScreen(
         BottomBar(
             selected = if (searching) -1 else tab,
             compact = compact,
-            showLabels = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 700,
+            // Labels are for a screen with room for them: a TV. A phone held sideways is wide
+            // but short, and a labelled bar there would eat half the screen.
+            showLabels = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 700 &&
+                androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 520,
             startFocus = startFocus,
             onSelect = { searching = false; tab = it }
+        )
+    }
+    // Switching servers: the old catalogue is gone and the new one is not in yet, so the screen
+    // says what is happening and stays that way until the new server answers or refuses.
+    if (state.switching || state.switchError != null) {
+        ServerSwitchOverlay(
+            error = state.switchError,
+            onDismiss = { state.switchError = null }
         )
     }
     if (profileOpen) {
@@ -237,15 +250,87 @@ fun HomeScreen(
     }
 }
 
+
+/**
+ * The one place a server switch is allowed to be quiet: it is not. A centred card says the switch
+ * is running, and if it fails the reason lands in the same spot instead of leaving a dead screen.
+ */
+@Composable
+private fun ServerSwitchOverlay(error: String?, onDismiss: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xB3060410))
+            .tvClickable(enabled = error != null) { onDismiss() },
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 460.dp)
+                .clip(RoundedCornerShape(Radius.l))
+                .background(Palette.SurfaceHigh)
+                .border(1.dp, Palette.Violet.copy(alpha = 0.45f), RoundedCornerShape(Radius.l))
+                .padding(horizontal = Space.xl, vertical = Space.xl),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (error == null) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(44.dp),
+                    color = Palette.Violet,
+                    strokeWidth = 3.dp
+                )
+                Spacer(Modifier.height(Space.l))
+                Text(
+                    stringResource(R.string.server_switching),
+                    color = Palette.Text,
+                    fontSize = Type.section.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center
+                )
+            } else {
+                Text(
+                    stringResource(R.string.server_switch_failed),
+                    color = Palette.Text,
+                    fontSize = Type.section.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(Space.s))
+                Text(
+                    error,
+                    color = Palette.TextDim,
+                    fontSize = Type.body.sp,
+                    textAlign = TextAlign.Center,
+                    maxLines = 6,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(Space.l))
+                Pill(
+                    text = stringResource(R.string.ok),
+                    selected = true,
+                    enabled = true,
+                    onClick = onDismiss
+                )
+            }
+        }
+    }
+}
+
 /**
  * A tab is a place, so it says where you are and offers the way back: the title in the same
  * header every other screen uses, and system back goes home too.
  */
 @Composable
 private fun TabPage(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        ScreenHeader(title, onBack = onBack)
-        Box(Modifier.weight(1f)) { content() }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Home already clears the system bars for the whole column, so the section header must
+        // not clear them again; that second inset was the dead band under the header. A phone
+        // held sideways has little height to spare, so the header also gets tighter padding.
+        val landscape = maxWidth > maxHeight
+        Column(Modifier.fillMaxSize()) {
+            ScreenHeader(title, onBack = onBack, topInset = false, compact = landscape)
+            Box(Modifier.weight(1f)) { content() }
+        }
     }
 }
 
@@ -292,7 +377,7 @@ private fun TopBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = Space.l, end = Space.l, top = if (compact) Space.xs else Space.m, bottom = Space.xs)
+            .padding(start = Space.l, end = Space.l, top = if (compact) 0.dp else Space.m, bottom = if (compact) 0.dp else Space.xs)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(
@@ -335,14 +420,18 @@ private fun TopBar(
             Spacer(Modifier.width(Space.xs))
             RoundButton(Icons.Filled.Settings, stringResource(R.string.settings), onClick = onOpenSettings)
         }
-        Text(
-            stringResource(R.string.app_tagline),
-            color = Palette.TextFaint,
-            fontSize = Type.caption.sp,
-            maxLines = 1,
-            modifier = Modifier.padding(top = 2.dp)
-        )
-        if (!compact) Spacer(Modifier.height(Space.m))
+        // Landscape: every line of chrome pushes content off a short screen, so the tagline
+        // is dropped there and the pills sit straight under the title row.
+        if (!compact) {
+            Text(
+                stringResource(R.string.app_tagline),
+                color = Palette.TextFaint,
+                fontSize = Type.caption.sp,
+                maxLines = 1,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+            Spacer(Modifier.height(Space.m))
+        }
         Row {
             Servers.list.forEachIndexed { index, server ->
                 Pill(
@@ -958,10 +1047,16 @@ fun CategoryGrid(
     when {
         categories.isNotEmpty() -> BoxWithConstraints(Modifier.fillMaxSize()) {
             val gap = Grid.gap(maxWidth)
+            val landscape = maxWidth > maxHeight
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(Grid.minCategory(maxWidth)),
+                columns = GridCells.Adaptive(Grid.minCategory(maxWidth, maxHeight)),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = Space.l, end = Space.l, top = Space.s, bottom = Space.xl),
+                contentPadding = PaddingValues(
+                    start = Space.l,
+                    end = Space.l,
+                    top = if (landscape) 0.dp else Space.s,
+                    bottom = if (landscape) Space.l else Space.xl
+                ),
                 horizontalArrangement = Arrangement.spacedBy(gap),
                 verticalArrangement = Arrangement.spacedBy(gap)
             ) {
@@ -1181,14 +1276,20 @@ private fun CategoryTiles(onOpenTab: (Int) -> Unit) {
     // It may shrink with the height, but not into nothing.
     val floor = 96.dp
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val perTile = (maxWidth - Space.l * 2 - Space.s * 3) / 4
-        val byWidth = if (perTile < cap) perTile else cap
-        val side = if (byWidth < floor) floor else byWidth
+        // One row of four, read as a group: a fixed gap between the tiles and the same maximum
+        // width the bar uses, so spare width goes to the margins instead of between the tiles.
+        val gap = Space.s
+        val available = (maxWidth - Space.l * 2).coerceAtLeast(0.dp)
+        val fit = ((available - gap * 3) / 4).coerceAtLeast(0.dp)
+        val byWidth = if (fit < cap) fit else cap
+        val side = if (byWidth < floor) (if (fit < floor) fit else floor) else byWidth
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .widthIn(max = 1150.dp)
             .padding(horizontal = Space.l, vertical = Space.s),
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally)
     ) {
         tiles.forEach { tile ->
             val shape = RoundedCornerShape(Radius.m)
@@ -1218,6 +1319,7 @@ private fun CategoryTiles(onOpenTab: (Int) -> Unit) {
                 )
             }
         }
+    }
     }
     }
 }

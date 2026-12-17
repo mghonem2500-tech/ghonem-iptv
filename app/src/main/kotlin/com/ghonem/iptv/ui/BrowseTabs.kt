@@ -285,9 +285,14 @@ fun MoviePosterGrid(
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val gap = Grid.gap(maxWidth)
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(Grid.minPoster(maxWidth)),
+        columns = GridCells.Adaptive(Grid.minPoster(maxWidth, maxHeight)),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = Space.l, end = Space.l, top = Space.s, bottom = Grid.scrollBottom(false)),
+        contentPadding = PaddingValues(
+            start = Space.l,
+            end = Space.l,
+            top = if (maxWidth > maxHeight) 0.dp else Space.s,
+            bottom = if (maxWidth > maxHeight) Space.l else Grid.scrollBottom(false)
+        ),
         horizontalArrangement = Arrangement.spacedBy(gap),
         verticalArrangement = Arrangement.spacedBy(gap)
     ) {
@@ -585,9 +590,14 @@ fun SeriesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
             val gap = Grid.gap(maxWidth)
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(Grid.minPoster(maxWidth)),
+                columns = GridCells.Adaptive(Grid.minPoster(maxWidth, maxHeight)),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = Space.l, end = Space.l, top = Space.s, bottom = Grid.scrollBottom(false)),
+                contentPadding = PaddingValues(
+            start = Space.l,
+            end = Space.l,
+            top = if (maxWidth > maxHeight) 0.dp else Space.s,
+            bottom = if (maxWidth > maxHeight) Space.l else Grid.scrollBottom(false)
+        ),
                 horizontalArrangement = Arrangement.spacedBy(gap),
                 verticalArrangement = Arrangement.spacedBy(gap)
             ) {

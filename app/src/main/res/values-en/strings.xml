@@ -218,4 +218,6 @@
     <string name="login_update_body">Install the new version to keep going.</string>
     <string name="login_update_button">Download update</string>
     <string name="latest_added">Latest added</string>
+    <string name="server_switching">Switching server</string>
+    <string name="server_switch_failed">Could not switch server</string>
 </resources>

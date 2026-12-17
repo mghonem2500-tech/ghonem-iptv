@@ -9,23 +9,33 @@ import androidx.compose.ui.unit.dp
  */
 object Grid {
 
-    /** Smallest width a poster card may take; the grid then fits as many as it can. */
-    fun minPoster(width: Dp): Dp = when {
-        width < 400.dp -> 104.dp
-        width < 600.dp -> 112.dp
-        width < 900.dp -> 124.dp
-        else -> 136.dp
+    /**
+     * Smallest width a poster card may take; the grid then fits as many as it can. A wide,
+     * short screen gets smaller cards, so a phone in landscape fills the row instead of
+     * showing the same four cards with air around them.
+     */
+    fun minPoster(width: Dp, height: Dp = width): Dp {
+        val wide = width > height * 1.4f
+        return when {
+            width < 400.dp -> 104.dp
+            width < 600.dp -> if (wide) 96.dp else 112.dp
+            width < 900.dp -> if (wide) 108.dp else 124.dp
+            else -> if (wide) 120.dp else 136.dp
+        }
     }
 
     /**
      * Category tiles are wider than posters. The thresholds are chosen so a phone in
-     * portrait fits two, a phone in landscape four, and a tablet five or six.
+     * portrait fits two, a phone in landscape four or more, and a tablet five or six.
      */
-    fun minCategory(width: Dp): Dp = when {
-        width < 400.dp -> 150.dp
-        width < 600.dp -> 164.dp
-        width < 900.dp -> 180.dp
-        else -> 190.dp
+    fun minCategory(width: Dp, height: Dp = width): Dp {
+        val wide = width > height * 1.4f
+        return when {
+            width < 400.dp -> 150.dp
+            width < 600.dp -> if (wide) 140.dp else 164.dp
+            width < 900.dp -> if (wide) 148.dp else 180.dp
+            else -> if (wide) 170.dp else 190.dp
+        }
     }
 
     fun gap(width: Dp): Dp = if (width < 600.dp) 12.dp else 16.dp
