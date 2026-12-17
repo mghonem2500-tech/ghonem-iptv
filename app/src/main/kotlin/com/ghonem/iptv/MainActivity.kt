@@ -37,6 +37,9 @@ class MainActivity : ComponentActivity() {
         // itself on every launch. Clear it so no stored state can revive the feature.
         com.ghonem.iptv.data.Store(applicationContext).saveFastDns(false)
         super.onCreate(savedInstanceState)
+        // The screen must not sleep while the app is open, on every screen and not only
+        // during playback.
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // Dark theme everywhere, so the status and navigation icons must be light.
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false

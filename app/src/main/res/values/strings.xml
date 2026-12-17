@@ -206,4 +206,12 @@
     <string name="on">مفتوح</string>
     <string name="off">مقفول</string>
     <string name="pin_wrong">الرقم غلط</string>
+    <string name="group_playback">التشغيل</string>
+    <string name="group_behaviour">السلوك</string>
+    <string name="switch_on">تشغيل</string>
+    <string name="switch_off">إيقاف</string>
+    <string name="group_account">بيانات الحساب</string>
+    <string name="group_app">التطبيق</string>
+    <string name="group_language">لغة التطبيق</string>
+    <string name="group_parental">الرقابة الأبوية</string>
 </resources>

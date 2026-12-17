@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -72,13 +75,16 @@ fun ScreenHeader(title: String, onBack: (() -> Unit)? = null, trailing: @Composa
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = Space.m, end = Space.l, top = Space.s, bottom = Space.s),
+            // Every screen sits under the status bar, so the header has to clear it: this is
+            // what was clipping the title and the back button on the section screens.
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(start = Space.l, end = Space.l, top = Space.s, bottom = Space.m),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBack != null) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .background(Palette.SurfaceHigh)
                     .tvClickable(onClick = onBack),

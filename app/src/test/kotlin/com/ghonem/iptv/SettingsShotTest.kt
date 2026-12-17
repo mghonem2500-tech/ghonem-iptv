@@ -98,18 +98,29 @@ class SettingsShotTest {
     @Test
     fun settingsGrid() {
         val state = seeded()
-        render("v44-settings-grid") { SettingsScreen(state, onBack = {}) }
+        render("v45-settings-grid") { SettingsScreen(state, onBack = {}) }
     }
 
     @Test
     fun settingsPlayerSection() {
         val state = seeded()
-        render("v44-settings-player") { SettingsScreen(state, onBack = {}, initialSection = "player") }
+        state.setAutoplayNext(true)
+        state.setResumeEnabled(false)
+        render("v45-settings-player") { SettingsScreen(state, onBack = {}, initialSection = "player") }
     }
 
     @Test
-    fun settingsGridEnglish() {
+    fun settingsAvSection() {
         val state = seeded()
-        render("v44-settings-english", tag = "en") { SettingsScreen(state, onBack = {}) }
+        state.setSubtitleOn(true)
+        render("v45-settings-av") { SettingsScreen(state, onBack = {}, initialSection = "av") }
+    }
+
+    @Test
+    fun settingsParentalSection() {
+        val state = seeded()
+        state.setParentalPin("1234")
+        state.lockCategory("2", true)
+        render("v45-settings-parental") { SettingsScreen(state, onBack = {}, initialSection = "parental") }
     }
 }

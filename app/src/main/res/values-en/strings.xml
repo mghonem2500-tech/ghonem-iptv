@@ -206,4 +206,12 @@
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="pin_wrong">Wrong PIN</string>
+    <string name="group_playback">Playback</string>
+    <string name="group_behaviour">Behaviour</string>
+    <string name="switch_on">On</string>
+    <string name="switch_off">Off</string>
+    <string name="group_account">Account details</string>
+    <string name="group_app">The app</string>
+    <string name="group_language">App language</string>
+    <string name="group_parental">Parental control</string>
 </resources>

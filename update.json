@@ -1,7 +1,7 @@
 {
-  "versionCode": 10044,
-  "versionName": "1.0.44",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.44/GhonemIPTV-1.0.44.apk",
-  "sha256": "27b971eee5e85bca0c2e26eb96be6909f0c78523c5ad62362edbfd0fb1ce9a2f",
-  "notes": "إعدادات جديدة على شكل مربعات: المشغل، الترجمة والصوت، الحساب، اللغات، عام، الرقابة الأبوية. وتغيير لغة التطبيق عربي/إنجليزي فورًا."
+  "versionCode": 10045,
+  "versionName": "1.0.45",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.45/GhonemIPTV-1.0.45.apk",
+  "sha256": "44f4ec6f7038c8a77cab23e766a06ee80d8952f4226d35b104fc689468e36a1e",
+  "notes": "إصلاح الشريط العلوي في كل الشاشات، ومفاتيح تشغيل/إيقاف حقيقية، والشاشة لا تنام أثناء استخدام التطبيق، والإعدادات داخل بطاقات مرتبة."
 }
