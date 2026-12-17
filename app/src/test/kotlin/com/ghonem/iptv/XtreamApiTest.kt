@@ -316,8 +316,11 @@ class XtreamApiTest {
                 throw AssertionError("expected failure")
             } catch (e: XtreamException) {
                 val message = e.message.orEmpty()
-                assertTrue(message, message.contains("http://" + panel.hostName))
+                // No address, host, port or path may reach the screen: the failure is one plain
+                // sentence and the technical detail stays in logcat.
+                assertTrue("host leaked to the screen: " + message, !message.contains(panel.hostName))
                 assertTrue("scheme was upgraded: " + message, !message.contains("https://"))
+                assertTrue(message, message.contains("404"))
             }
         } finally {
             panel.shutdown()
