@@ -552,3 +552,7 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - Package analysis of 1.0.53 (installed) vs 1.0.55 (rejected): identical 391 entries and 9 dex files, no new res files, manifest differs only in versionCode/versionName, same AGP 8.13.2, same signing cert 11d7a5fc... across 1.0.38-1.0.55. Only the Kotlin code and three string resources changed. No installer-visible difference found.
 - Verified on the built file: unzip -t, aapt2 badging (36/36), apksigner v1+v2+v3, zipalign -c 4, cert digest.
 
+## Build rules (do not change without a reason)
+- compileSdk and targetSdk stay on the latest STABLE platform: 36 (Android 16). Never a preview platform. 1.0.54 and 1.0.55 were built against the preview platform 37 and his phone rejected both at install with "package appears invalid"; 1.0.56, identical apart from compileSdk/targetSdk 36, installed first time. The preview platform was the cause even though the package structure, signature and manifest were otherwise identical to builds that installed.
+- Debug variant only (assembleDebug), signed with /workspace/keys/release.jks through IPTV_KS_PASS.
+

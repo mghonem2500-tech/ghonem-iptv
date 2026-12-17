@@ -29,14 +29,16 @@ val hasStableKey = stableKeyFile.exists() && stableKeyPass.isNotBlank()
 
 android {
     namespace = "com.ghonem.iptv"
-    compileSdk = 37
+    // Latest STABLE platform, pinned on purpose: a preview platform (37) built APKs his phone
+    // refused to install with "package appears invalid". Do not raise this to a preview.
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.ghonem.iptv"
         minSdk = 23
-        targetSdk = 37
-        versionCode = 10051
-        versionName = "1.0.51"
+        targetSdk = 36 // stable only, same reason
+        versionCode = 10056
+        versionName = "1.0.56"
         resourceConfigurations += listOf("ar", "en")
     }
 
