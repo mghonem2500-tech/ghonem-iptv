@@ -153,8 +153,11 @@ there documents what ships rather than restricting anything.
   NotificationsScreen, ProfileSheet, BrowseTabs (except eight glue fragments such as " · ح" and
   "الموسم "), and Messages, which is now `Messages.xxx(context)` reading from resources.
   `values/strings.xml` holds Arabic and `values-en/strings.xml` English for every id added.
-- Still to extract: PlayerScreen (39 literals), SettingsScreen (37, being rewritten anyway),
-  and the BrowseTabs glue fragments.
+- Still to extract: PlayerScreen (39 literals — a first attempt was reverted because eight of
+  them sit inside lambdas and helpers that need a Context; do it with `context.getString` at
+  those sites), SettingsScreen (37, being rewritten anyway), and the BrowseTabs glue fragments.
+  The PlayerScreen string ids are already in both resources files, so that pass only has to
+  change the code.
 - NOT done yet: the subtitle and audio-language preferences. The patch that adds
   `subtitleOn/size/color/language` and `audioLanguage` to Store, AppState and
   `PlayerView.subtitleView` + `trackSelectionParameters` was lost in this run and has to be
