@@ -46,8 +46,8 @@ import com.ghonem.iptv.ui.theme.Type
 
 @Composable
 fun Pill(text: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
-    val background = if (selected) Palette.Gold else Palette.SurfaceHigh
-    val foreground = if (selected) Color(0xFF1A1400) else Palette.Text
+    val background = if (selected) Palette.Violet else Palette.SurfaceHigh
+    val foreground = if (selected) Color(0xFF12081F) else Palette.Text
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(Radius.pill))
@@ -112,7 +112,7 @@ fun SectionTitle(text: String, trailing: @Composable (() -> Unit)? = null) {
                 .width(3.dp)
                 .height(16.dp)
                 .clip(RoundedCornerShape(2.dp))
-                .background(Palette.Gold)
+                .background(Palette.Violet)
         )
         Spacer(Modifier.width(Space.s))
         Text(text, color = Palette.Text, fontSize = Type.section.sp, fontWeight = FontWeight.Bold)
@@ -174,12 +174,12 @@ fun CategoryCard(name: String, onClick: () -> Unit) {
                 modifier = Modifier
                     .height(2.dp)
                     .width(22.dp)
-                    .background(Palette.Gold)
+                    .background(Palette.Violet)
             )
         }
         Text(
             "‹",
-            color = Palette.Gold,
+            color = Palette.Violet,
             fontSize = 22.sp,
             modifier = Modifier
                 .align(Alignment.CenterEnd)
@@ -223,7 +223,7 @@ fun HeroFallback(title: String, rating: String?, category: String? = null, heigh
             .clip(RoundedCornerShape(Radius.l))
             .background(
                 Brush.linearGradient(
-                    listOf(Palette.GoldDeep.copy(alpha = 0.55f), Palette.Surface, Palette.Bg)
+                    listOf(Palette.VioletDeep.copy(alpha = 0.55f), Palette.Surface, Palette.Bg)
                 )
             )
     ) {
@@ -252,7 +252,7 @@ fun HeroFallback(title: String, rating: String?, category: String? = null, heigh
             Spacer(Modifier.height(Space.xs))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!rating.isNullOrBlank()) {
-                    Text("★ " + rating, color = Palette.Gold, fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
+                    Text("★ " + rating, color = Palette.Violet, fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(Space.m))
                 }
                 if (!category.isNullOrBlank()) {
@@ -273,7 +273,7 @@ fun GoldButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
             .clip(RoundedCornerShape(Radius.m))
             .background(
                 if (enabled) {
-                    Brush.horizontalGradient(listOf(Palette.Gold, Palette.GoldDeep))
+                    Brush.horizontalGradient(listOf(Palette.Violet, Palette.VioletDeep))
                 } else {
                     Brush.horizontalGradient(listOf(Palette.SurfaceHigh, Palette.Surface))
                 }
@@ -283,7 +283,7 @@ fun GoldButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
     ) {
         Text(
             text,
-            color = if (enabled) Color(0xFF1A1400) else Palette.TextFaint,
+            color = if (enabled) Color(0xFF12081F) else Palette.TextFaint,
             fontSize = Type.body.sp,
             fontWeight = FontWeight.Bold
         )
@@ -323,7 +323,7 @@ fun ChannelRow(
                         .clip(RoundedCornerShape(Radius.s))
                 )
             } else {
-                Text(name.take(1), color = Palette.Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(name.take(1), color = Palette.Violet, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
         }
         Spacer(Modifier.width(Space.m))
@@ -343,7 +343,7 @@ fun ChannelRow(
         if (onFav != null) {
             Text(
                 if (fav) "★" else "☆",
-                color = if (fav) Palette.Gold else Palette.TextFaint,
+                color = if (fav) Palette.Violet else Palette.TextFaint,
                 fontSize = 18.sp,
                 modifier = Modifier
                     .clip(CircleShape)
@@ -391,7 +391,7 @@ fun PosterCard(
                 )
             } else {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(title.take(1), color = Palette.Gold, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+                    Text(title.take(1), color = Palette.Violet, fontSize = 32.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Box(
@@ -401,7 +401,7 @@ fun PosterCard(
                     .align(Alignment.BottomCenter)
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Transparent, Color(0xE60A0C10))
+                            listOf(Color.Transparent, Color(0xE607060C))
                         )
                     )
             )
@@ -425,7 +425,7 @@ fun PosterCard(
                         .background(Color(0xCC0A0C10))
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
-                    Text(subtitle, color = Palette.Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(subtitle, color = Palette.Violet, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
             }
             if (progress > 0f) {
@@ -440,7 +440,7 @@ fun PosterCard(
                         modifier = Modifier
                             .fillMaxWidth(progress.coerceIn(0f, 1f))
                             .height(4.dp)
-                            .background(Palette.Gold)
+                            .background(Palette.Violet)
                     )
                 }
             }
@@ -455,7 +455,7 @@ fun PosterCard(
                         .tvClickable(onClick = onFav),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(if (fav) "★" else "☆", color = if (fav) Palette.Gold else Palette.TextDim, fontSize = 14.sp)
+                    Text(if (fav) "★" else "☆", color = if (fav) Palette.Violet else Palette.TextDim, fontSize = 14.sp)
                 }
             }
         }
@@ -470,14 +470,14 @@ fun SeasonCard(label: String, count: Int, selected: Boolean, onClick: () -> Unit
             .width(width.dp)
             .height(84.dp)
             .clip(RoundedCornerShape(Radius.m))
-            .background(if (selected) Palette.Gold else Palette.Surface)
+            .background(if (selected) Palette.Violet else Palette.Surface)
             .tvClickable(onClick = onClick)
             .padding(vertical = Space.m, horizontal = Space.s),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             label,
-            color = if (selected) Color(0xFF1A1400) else Palette.Text,
+            color = if (selected) Color(0xFF12081F) else Palette.Text,
             fontSize = Type.body.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1
@@ -517,7 +517,7 @@ fun EpisodeCard(
                 .background(Palette.SurfaceHigh),
             contentAlignment = Alignment.Center
         ) {
-            Text(number.toString(), color = Palette.Gold, fontSize = Type.body.sp, fontWeight = FontWeight.Bold)
+            Text(number.toString(), color = Palette.Violet, fontSize = Type.body.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(Space.m))
         Column(Modifier.weight(1f)) {
@@ -544,13 +544,13 @@ fun EpisodeCard(
                         modifier = Modifier
                             .fillMaxWidth(progress.coerceIn(0f, 1f))
                             .height(3.dp)
-                            .background(Palette.Gold)
+                            .background(Palette.Violet)
                     )
                 }
             }
         }
         Spacer(Modifier.width(Space.s))
-        Text("▶", color = Palette.Gold, fontSize = 14.sp)
+        Text("▶", color = Palette.Violet, fontSize = 14.sp)
     }
 }
 
@@ -570,7 +570,7 @@ fun SkeletonCard() {
 fun LoadingBox(text: String = "بنجهز البيانات...") {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(color = Palette.Gold, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
+            CircularProgressIndicator(color = Palette.Violet, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
             Spacer(Modifier.height(Space.m))
             Text(text, color = Palette.TextDim, fontSize = Type.label.sp)
         }

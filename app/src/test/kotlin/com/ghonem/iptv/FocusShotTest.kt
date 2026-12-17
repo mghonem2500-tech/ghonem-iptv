@@ -134,8 +134,8 @@ class FocusShotTest {
                                 .padding(horizontal = Space.l, vertical = Space.s),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("⌂", color = Palette.Gold, fontSize = 20.sp)
-                            Text("الرئيسية", color = Palette.Gold, fontSize = 12.sp)
+                            Text("⌂", color = Palette.Violet, fontSize = 20.sp)
+                            Text("الرئيسية", color = Palette.Violet, fontSize = 12.sp)
                         }
                     }
                     Box(Modifier.width(Space.l)) {}

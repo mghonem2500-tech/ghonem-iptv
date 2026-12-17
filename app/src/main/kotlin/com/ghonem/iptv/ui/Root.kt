@@ -106,7 +106,8 @@ fun Root(state: AppState) {
             HomeScreen(
                 state,
                 onPlay = { request = it },
-                onCheckUpdate = { runUpdateCheck(announceIfCurrent = true) }
+                onCheckUpdate = { runUpdateCheck(announceIfCurrent = true) },
+                updateVersion = update?.versionName
             )
         } else {
             LoginScreen(state)

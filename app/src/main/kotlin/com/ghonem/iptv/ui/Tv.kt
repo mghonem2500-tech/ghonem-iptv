@@ -47,10 +47,10 @@ fun Modifier.tvFocusVisual(focused: Boolean, shape: androidx.compose.ui.graphics
                         elevation = 18.dp,
                         shape = shape,
                         clip = false,
-                        ambientColor = Palette.Gold,
-                        spotColor = Palette.Gold
+                        ambientColor = Palette.Violet,
+                        spotColor = Palette.Violet
                     )
-                    .border(3.dp, Palette.Gold, shape)
+                    .border(3.dp, Palette.Violet, shape)
             } else {
                 Modifier
             }

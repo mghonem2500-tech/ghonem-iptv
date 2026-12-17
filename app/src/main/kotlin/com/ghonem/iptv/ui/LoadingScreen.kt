@@ -54,7 +54,7 @@ fun LoadingScreen(state: AppState) {
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Palette.Bg, Color(0xFF0D1320), Palette.Bg)
+                    listOf(Palette.Bg, Color(0xFF120C22), Palette.Bg)
                 )
             ),
         contentAlignment = Alignment.Center
@@ -118,7 +118,7 @@ private fun SectionTile(title: String, section: SectionState) {
             SectionState.FAILED -> Text("تعذّر", color = Palette.Danger, fontSize = 12.sp)
             SectionState.LOADING -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 CircularProgressIndicator(
-                    color = Palette.Gold,
+                    color = Palette.Violet,
                     strokeWidth = 2.dp,
                     modifier = Modifier.size(14.dp)
                 )
@@ -148,7 +148,7 @@ private fun PulsingDots() {
                 Modifier
                     .size(9.dp)
                     .alpha(alpha)
-                    .background(Palette.Gold, CircleShape)
+                    .background(Palette.Violet, CircleShape)
             )
         }
     }

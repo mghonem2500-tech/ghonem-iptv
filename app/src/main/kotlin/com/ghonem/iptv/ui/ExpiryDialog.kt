@@ -83,7 +83,7 @@ fun ExpiryCard(daysLeft: Int, expiryDate: String?, onDismiss: () -> Unit) {
             modifier = Modifier
                 .size(54.dp)
                 .background(
-                    Brush.linearGradient(listOf(Palette.Gold, Palette.GoldDeep)),
+                    Brush.linearGradient(listOf(Palette.Violet, Palette.VioletDeep)),
                     CircleShape
                 ),
             contentAlignment = Alignment.Center
@@ -143,12 +143,12 @@ fun ExpiryCard(daysLeft: Int, expiryDate: String?, onDismiss: () -> Unit) {
                 .fillMaxWidth()
                 .height(50.dp)
                 .clip(RoundedCornerShape(Radius.m))
-                .background(Palette.Gold)
+                .background(Palette.Violet)
                 .focusRequester(okFocus)
                 .tvClickable(onClick = onDismiss),
             contentAlignment = Alignment.Center
         ) {
-            Text(Messages.RENEW_OK, color = Color(0xFF1A1408), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(Messages.RENEW_OK, color = Color(0xFF12081F), fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(Space.s))
         Box(
@@ -159,7 +159,7 @@ fun ExpiryCard(daysLeft: Int, expiryDate: String?, onDismiss: () -> Unit) {
                 .background(Paper)
                 .border(1.dp, WhatsGreen, RoundedCornerShape(Radius.m))
                 .tvClickable {
-                    openWhatsApp(context)
+                    openRenewalWhatsApp(context)
                     onDismiss()
                 },
             contentAlignment = Alignment.Center
@@ -177,7 +177,7 @@ fun ExpiryCard(daysLeft: Int, expiryDate: String?, onDismiss: () -> Unit) {
  * Opens the renewal chat. WhatsApp's own scheme first, the wa.me page second, and a plain
  * sentence if the phone can do neither. A missing app must never take the app down.
  */
-private fun openWhatsApp(context: Context) {
+fun openRenewalWhatsApp(context: Context) {
     val text = Uri.encode(Messages.RENEW_WHATSAPP_TEXT)
     val targets = listOf(
         "whatsapp://send?phone=" + Messages.RENEW_PHONE + "&text=" + text,

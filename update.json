@@ -1,7 +1,7 @@
 {
-  "versionCode": 10042,
-  "versionName": "1.0.42",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.42/GhonemIPTV-1.0.42.apk",
-  "sha256": "71ae9463792d8ef596ba3e69b626d2ef3aa5e73ef2fc613f1d6fbdc2deeeea0f",
-  "notes": "فتح أسرع بكتير: المحتوى بيتخزن على الجهاز ويفتح على طول، والأقسام التلاتة بتحمّل مع بعض. ودعم ريموت أندرويد TV مع إطار تركيز ذهبي واضح."
+  "versionCode": 10043,
+  "versionName": "1.0.43",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.43/GhonemIPTV-1.0.43.apk",
+  "sha256": "240d72290dba13001808b7e42a9a26d9ba17f4359dd6ac1dbc3722b4e1f13c82",
+  "notes": "تصميم جديد باللون البنفسجي، وشاشة إشعارات بجرس وتنبيهات، وإعدادات فيها الحساب والسيرفر والتجديد ومسح الكاش."
 }

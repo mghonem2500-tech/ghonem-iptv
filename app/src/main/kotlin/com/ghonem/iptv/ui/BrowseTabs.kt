@@ -390,7 +390,7 @@ fun MovieDetailScreen(
                         Spacer(Modifier.height(Space.xs))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (!rating.isNullOrBlank()) {
-                                Text("★ " + rating, color = Palette.Gold, fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
+                                Text("★ " + rating, color = Palette.Violet, fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.width(Space.s))
                             }
                             val year = details?.released?.take(4)
@@ -445,7 +445,7 @@ fun MovieDetailScreen(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(if (fav) "★" else "☆", color = if (fav) Palette.Gold else Palette.TextDim, fontSize = 22.sp)
+                    Text(if (fav) "★" else "☆", color = if (fav) Palette.Violet else Palette.TextDim, fontSize = 22.sp)
                 }
             }
         }
@@ -675,7 +675,7 @@ fun SeriesDetailScreen(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         val rating = details?.rating ?: series.rating
                                         if (!rating.isNullOrBlank()) {
-                                            Text("★ " + rating, color = Palette.Gold, fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
+                                            Text("★ " + rating, color = Palette.Violet, fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
                                             Spacer(Modifier.width(Space.m))
                                         }
                                         Text(
@@ -777,7 +777,7 @@ fun SeriesDetailScreen(
                                 trailing = {
                                     Text(
                                         "كل المواسم",
-                                        color = Palette.Gold,
+                                        color = Palette.Violet,
                                         fontSize = Type.caption.sp,
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(Radius.s))

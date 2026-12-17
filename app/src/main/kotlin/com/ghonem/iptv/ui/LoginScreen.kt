@@ -123,7 +123,7 @@ fun LoginScreen(state: AppState) {
                 ) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = Palette.Gold,
+                        color = Palette.Violet,
                         strokeWidth = 2.dp
                     )
                 }
@@ -158,7 +158,7 @@ fun LoginScreen(state: AppState) {
                     fontSize = Type.label.sp
                 )
                 Spacer(Modifier.size(Space.s))
-                Text("تغيير", color = Palette.Gold, fontSize = Type.label.sp)
+                Text("تغيير", color = Palette.Violet, fontSize = Type.label.sp)
             }
         }
     }
@@ -171,7 +171,7 @@ fun LoginScreen(state: AppState) {
             shape = RoundedCornerShape(Radius.l),
             confirmButton = {
                 TextButton(onClick = { choosing = false }) {
-                    Text("قفل", color = Palette.Gold)
+                    Text("قفل", color = Palette.Violet)
                 }
             },
             title = { Text("اختار السيرفر", fontSize = Type.section.sp) },
@@ -192,11 +192,11 @@ fun LoginScreen(state: AppState) {
                         ) {
                             Text(
                                 server.label,
-                                color = if (current) Palette.Gold else Palette.Text,
+                                color = if (current) Palette.Violet else Palette.Text,
                                 fontSize = Type.body.sp
                             )
                             Spacer(Modifier.weight(1f))
-                            if (current) Text("✓", color = Palette.Gold, fontSize = Type.body.sp)
+                            if (current) Text("✓", color = Palette.Violet, fontSize = Type.body.sp)
                         }
                     }
                 }

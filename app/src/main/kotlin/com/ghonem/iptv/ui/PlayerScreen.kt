@@ -540,11 +540,11 @@ fun PlayerScreen(
                             modifier = Modifier
                                 .fillMaxWidth(gestureValue.coerceIn(0f, 1f))
                                 .height(6.dp)
-                                .background(Palette.Gold)
+                                .background(Palette.Violet)
                         )
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text((gestureValue * 100).roundToInt().toString() + "%", color = Palette.Gold, fontSize = 12.sp)
+                    Text((gestureValue * 100).roundToInt().toString() + "%", color = Palette.Violet, fontSize = 12.sp)
                 }
             }
         }
@@ -583,7 +583,7 @@ fun PlayerScreen(
                         touch()
                         resizeMode = nextResizeMode(resizeMode)
                     }
-                    BarAction(if (speed == 1f) "السرعة" else speed.toString().trimEnd('0').trimEnd('.') + "×", Palette.Gold) {
+                    BarAction(if (speed == 1f) "السرعة" else speed.toString().trimEnd('0').trimEnd('.') + "×", Palette.Violet) {
                         touch()
                         speedDialog = true
                     }
@@ -596,13 +596,13 @@ fun PlayerScreen(
                         trackDialog = 2
                     }
                     nextEpisode?.let { following ->
-                        BarAction("الحلقة الجاية", Palette.Gold) {
+                        BarAction("الحلقة الجاية", Palette.Violet) {
                             touch()
                             playEpisode(following)
                         }
                     }
                     if (request.kind == "live") {
-                        BarAction("قنوات", Palette.Gold) {
+                        BarAction("قنوات", Palette.Violet) {
                             touch()
                             channelListOpen = !channelListOpen
                         }
@@ -612,7 +612,7 @@ fun PlayerScreen(
                             android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE
                         )
                     ) {
-                        BarAction("صورة في صورة", Palette.Gold) {
+                        BarAction("صورة في صورة", Palette.Violet) {
                             touch()
                             controlsVisible = false
                             try {
@@ -646,7 +646,7 @@ fun PlayerScreen(
                         Spacer(Modifier.width(Space.m))
                         Text(
                             "من الأول",
-                            color = Palette.Gold,
+                            color = Palette.Violet,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier
@@ -680,7 +680,7 @@ fun PlayerScreen(
                         },
                         modifier = Modifier.size(48.dp)
                     ) {
-                        Text(if (isPlaying) "⏸" else "▶", color = Palette.Gold, fontSize = 20.sp)
+                        Text(if (isPlaying) "⏸" else "▶", color = Palette.Violet, fontSize = 20.sp)
                     }
                     BarAction("‒10", Palette.Text) {
                         touch()
@@ -701,8 +701,8 @@ fun PlayerScreen(
                             touch()
                         },
                         colors = SliderDefaults.colors(
-                            thumbColor = Palette.Gold,
-                            activeTrackColor = Palette.Gold,
+                            thumbColor = Palette.Violet,
+                            activeTrackColor = Palette.Violet,
                             inactiveTrackColor = Palette.SurfaceHigh
                         ),
                         modifier = Modifier
@@ -847,7 +847,7 @@ fun PlayerScreen(
                     Spacer(Modifier.weight(1f))
                     Text(
                         "قفل",
-                        color = Palette.Gold,
+                        color = Palette.Violet,
                         fontSize = Type.caption.sp,
                         modifier = Modifier
                             .tvClickable {
@@ -899,7 +899,7 @@ fun PlayerScreen(
                             val label = if (value == 1f) "عادي" else value.toString().trimEnd('0').trimEnd('.') + "×"
                             Text(
                                 label,
-                                color = if (value == speed) Palette.Gold else Palette.Text,
+                                color = if (value == speed) Palette.Violet else Palette.Text,
                                 fontSize = 15.sp,
                                 modifier = Modifier
                                     .fillMaxWidth()

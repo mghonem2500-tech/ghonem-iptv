@@ -8,17 +8,19 @@ import androidx.compose.ui.unit.dp
  * colour, spacing and radius from here so the whole app stays consistent.
  */
 object Palette {
-    /** Deep charcoal, not pure black, so cards read as raised surfaces. */
-    val Bg = Color(0xFF0A0C10)
-    val BgSoft = Color(0xFF0E1116)
-    val Surface = Color(0xFF151A22)
-    val SurfaceHigh = Color(0xFF1D242F)
-    val Stroke = Color(0xFF242C38)
+    /** Near-black with a violet cast, so cards read as raised surfaces. */
+    val Bg = Color(0xFF07060C)
+    val BgSoft = Color(0xFF0C0A14)
+    val Surface = Color(0xFF130F1F)
+    val SurfaceHigh = Color(0xFF1B1530)
+    val Stroke = Color(0xFF2A2140)
 
-    /** Warm gold, matched to the app icon. */
-    val Gold = Color(0xFFE9B949)
-    val GoldDeep = Color(0xFFB8862A)
-    val GoldGlow = Color(0x33E9B949)
+    /** Violet accent, from 1.0.43 on. The gold of the first designs is gone. */
+    val Violet = Color(0xFF8B5CF6)
+    val VioletSoft = Color(0xFFA855F7)
+    val VioletDeep = Color(0xFF6D28D9)
+    val VioletGlow = Color(0x558B5CF6)
+    val VioletFaint = Color(0x228B5CF6)
 
     val Text = Color(0xFFF5F7FA)
     val TextDim = Color(0xFF98A3B3)

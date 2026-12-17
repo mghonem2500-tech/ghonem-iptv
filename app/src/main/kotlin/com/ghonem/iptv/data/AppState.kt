@@ -78,6 +78,14 @@ class AppState(context: Context) {
     /** True while the launch flow runs: connect, then the first catalogue. */
     var booting by mutableStateOf(false)
 
+    /** Messages pushed from the owner's feed. Empty whenever the feed is off or unreachable. */
+    var feedNotices by mutableStateOf<List<Notice>>(emptyList())
+        internal set
+
+    /** Set once the notifications screen has been opened in this run. */
+    var noticesRead by mutableStateOf(false)
+        internal set
+
     /** What the loading screen shows, one per section. */
     var liveSection by mutableStateOf(SectionState.IDLE)
         internal set
@@ -119,6 +127,44 @@ class AppState(context: Context) {
         favList = store.favourites()
         serverIndex = store.serverIndex().coerceIn(0, Servers.list.lastIndex)
         registerNetworkWatcher()
+        scope.launch { feedNotices = Notices.fetch() }
+    }
+
+    /** The red dot on the bell: anything worth reading that has not been opened yet. */
+    fun hasUnreadNotices(): Boolean {
+        if (noticesRead) return false
+        val days = daysLeft()
+        return feedNotices.isNotEmpty() || (days != null && days <= 7)
+    }
+
+    fun markNoticesRead() {
+        noticesRead = true
+    }
+
+    /** Deletes the cached catalogue and the poster cache. Nothing else is touched. */
+    fun clearCache() {
+        try {
+            cacheDir.deleteRecursively()
+        } catch (e: Throwable) {
+            Log.w(LOG_TAG, "cache clear failed: " + e.javaClass.simpleName)
+        }
+        try {
+            appContext.cacheDir.resolve("posters").deleteRecursively()
+        } catch (e: Throwable) {
+            Log.w(LOG_TAG, "poster cache clear failed: " + e.javaClass.simpleName)
+        }
+    }
+
+    /** Opens a link from a pushed notice in the browser. */
+    fun openNotice(url: String?) {
+        if (url.isNullOrBlank()) return
+        try {
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            appContext.startActivity(intent)
+        } catch (e: Throwable) {
+            Log.w(LOG_TAG, "notice link failed: " + e.javaClass.simpleName)
+        }
     }
 
     fun currentServer(): ServerConfig {

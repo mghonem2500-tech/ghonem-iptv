@@ -136,6 +136,26 @@ because he hands this app to other people. Three places enforce that:
 The security config also sets `base-config cleartextTrafficPermitted="true"`, so the domain list
 there documents what ships rather than restricting anything.
 
+## What is in 1.0.43
+
+Purple design, notifications, and a settings screen with only working rows.
+
+- Palette: `Palette.Gold*` became `Palette.Violet*` (#8B5CF6 / #A855F7 / deep #6D28D9) and the
+  background went near-black (#07060C). Every accent in the app follows it, including the
+  focus ring, the pills, the hero border and the renewal card.
+- Header: logo, "GhonemTv", «أفلام - مسلسلات - قنوات وأكثر», then avatar, search, bell (with a
+  red dot from `AppState.hasUnreadNotices()`) and a settings gear, all `RoundButton`.
+- `CategoryTiles` in HomeScreen: المفضلة، قنوات، مسلسلات، أفلام. No «برامج» tile on purpose.
+- Hero: violet pill «حصرياً على GhonemTv», a «▶ مشاهدة الآن» button, the pager dots that were
+  already there. Section headers keep the accent bar and now read «عرض الكل ‹».
+- Bottom bar floats: rounded, inset, with the active tab on a violet glow.
+- Notifications (`ui/NotificationsScreen.kt`): the update, the subscription, and any notices
+  from `data/Notices.kt`. `Notices.FEED_URL` is the constant to point at the owner's site; an
+  empty or broken feed returns an empty list and never affects the built-in notices.
+- Settings (`ui/SettingsScreen.kt`): account details, status, expiry, current server with
+  switching, renew on WhatsApp, clear cache, About with the version, and logout. Nothing else
+  is listed: the language switch, player options, subtitles and parental control are 1.0.44.
+
 ## What is in 1.0.42
 
 **Speed.** The catalogue is written to `filesDir/catalogue/<server>_<user>.json` after every

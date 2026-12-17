@@ -74,7 +74,7 @@ fun ProfileSheet(state: AppState, onClose: () -> Unit, onAddAccount: () -> Unit)
                     Spacer(Modifier.weight(1f))
                     Text(
                         "قفل",
-                        color = Palette.Gold,
+                        color = Palette.Violet,
                         fontSize = Type.label.sp,
                         modifier = Modifier
                             .clip(RoundedCornerShape(Radius.s))
@@ -115,7 +115,7 @@ fun ProfileSheet(state: AppState, onClose: () -> Unit, onAddAccount: () -> Unit)
                 }
                 Text(
                     "إضافة حساب",
-                    color = Palette.Gold,
+                    color = Palette.Violet,
                     fontSize = Type.label.sp,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -156,7 +156,7 @@ fun ProfileSheet(state: AppState, onClose: () -> Unit, onAddAccount: () -> Unit)
                 }) { Text("خروج", color = Palette.Danger) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmLogout = false }) { Text("إلغاء", color = Palette.Gold) }
+                TextButton(onClick = { confirmLogout = false }) { Text("إلغاء", color = Palette.Violet) }
             }
         )
     }
@@ -178,7 +178,7 @@ fun ProfileSheet(state: AppState, onClose: () -> Unit, onAddAccount: () -> Unit)
                 }) { Text("احذف", color = Palette.Danger) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text("إلغاء", color = Palette.Gold) }
+                TextButton(onClick = { pendingDelete = null }) { Text("إلغاء", color = Palette.Violet) }
             }
         )
     }
@@ -204,7 +204,7 @@ private fun ConnectionBlock(state: AppState) {
         state.latencyBusy -> Palette.TextDim
         ms == null -> Palette.Danger
         ms < 150 -> Palette.Success
-        ms < 400 -> Palette.Gold
+        ms < 400 -> Palette.Violet
         else -> Palette.Danger
     }
     val text = when {
@@ -238,7 +238,7 @@ private fun ConnectionBlock(state: AppState) {
         Spacer(Modifier.weight(1f))
         Text(
             "قياس تاني",
-            color = Palette.Gold,
+            color = Palette.Violet,
             fontSize = Type.caption.sp,
             modifier = Modifier
                 .clip(RoundedCornerShape(Radius.s))
@@ -269,7 +269,7 @@ private fun AccountRow(
         Column(Modifier.weight(1f)) {
             Text(
                 account.user,
-                color = if (active) Palette.Gold else Palette.Text,
+                color = if (active) Palette.Violet else Palette.Text,
                 fontSize = Type.label.sp
             )
             Text(

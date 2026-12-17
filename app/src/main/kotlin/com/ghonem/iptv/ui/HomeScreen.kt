@@ -1,6 +1,7 @@
 package com.ghonem.iptv.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +32,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -85,8 +88,14 @@ private val navItems = listOf(
 )
 
 @Composable
-fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit, onCheckUpdate: () -> Unit = {}) {
+fun HomeScreen(
+    state: AppState,
+    onPlay: (PlayRequest) -> Unit,
+    onCheckUpdate: () -> Unit = {},
+    updateVersion: String? = null
+) {
     var tab by remember { mutableStateOf(0) }
+    var screen by remember { mutableStateOf("") }
     // On a TV the first D-pad press has to do something: focus starts on the active tab.
     val startFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(Unit) {
@@ -107,8 +116,10 @@ fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit, onCheckUpdate: ()
         TopBar(
             state,
             compact = compact,
+            unread = state.hasUnreadNotices(),
             onSearch = { searching = true },
-            onCheckUpdate = onCheckUpdate,
+            onOpenNotifications = { screen = "notifications" },
+            onOpenSettings = { screen = "settings" },
             onOpenProfile = { profileOpen = true }
         )
         Box(Modifier.weight(1f)) {
@@ -131,6 +142,17 @@ fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit, onCheckUpdate: ()
             onSelect = { searching = false; tab = it }
         )
     }
+    if (screen == "notifications") {
+        NotificationsScreen(
+            state = state,
+            updateVersion = updateVersion,
+            onDownloadUpdate = onCheckUpdate,
+            onBack = { screen = "" }
+        )
+    }
+    if (screen == "settings") {
+        SettingsScreen(state = state, onBack = { screen = "" })
+    }
     if (profileOpen) {
         ProfileSheet(
             state = state,
@@ -142,11 +164,43 @@ fun HomeScreen(state: AppState, onPlay: (PlayRequest) -> Unit, onCheckUpdate: ()
 }
 
 @Composable
+private fun RoundButton(
+    icon: ImageVector,
+    description: String,
+    dot: Boolean = false,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(Palette.SurfaceHigh)
+            .border(1.dp, Palette.VioletFaint, CircleShape)
+            .tvClickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = description, tint = Palette.TextDim, modifier = Modifier.size(19.dp))
+        if (dot) {
+            Box(
+                Modifier
+                    .size(9.dp)
+                    .align(Alignment.TopEnd)
+                    .padding(top = 6.dp, end = 6.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFFF4D5E))
+            )
+        }
+    }
+}
+
+@Composable
 private fun TopBar(
     state: AppState,
     compact: Boolean,
+    unread: Boolean,
     onSearch: () -> Unit,
-    onCheckUpdate: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    onOpenSettings: () -> Unit,
     onOpenProfile: () -> Unit
 ) {
     Column(
@@ -159,81 +213,59 @@ private fun TopBar(
                 painter = painterResource(R.drawable.logo),
                 contentDescription = null,
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(34.dp)
                     .clip(RoundedCornerShape(Radius.s))
             )
-            Spacer(Modifier.width(Space.m))
-            Column {
-                Text("GhonemTv", color = Palette.Text, fontSize = Type.section.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(Space.s))
+            Column(Modifier.weight(1f)) {
                 Text(
-                    "قنوات وأفلام ومسلسلات",
+                    "GhonemTv",
+                    color = Palette.Text,
+                    fontSize = Type.section.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    "أفلام - مسلسلات - قنوات وأكثر",
                     color = Palette.TextFaint,
-                    fontSize = Type.caption.sp
+                    fontSize = Type.caption.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(Modifier.weight(1f))
             Box(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(Palette.Surface)
-                    .tvClickable(onClick = onSearch),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Filled.Search, contentDescription = "بحث", tint = Palette.TextDim, modifier = Modifier.size(20.dp))
-            }
-            Spacer(Modifier.width(Space.s))
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Palette.Surface)
-                    .tvClickable(onClick = onCheckUpdate),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Filled.Refresh, contentDescription = "تحديث", tint = Palette.TextDim, modifier = Modifier.size(20.dp))
-            }
-            Spacer(Modifier.width(Space.s))
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Palette.Gold)
+                    .background(Palette.Violet)
                     .tvClickable(onClick = onOpenProfile),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     (state.user ?: "؟").take(1).uppercase(),
-                    color = Color(0xFF1A1400),
+                    color = Color(0xFF12081F),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
+            Spacer(Modifier.width(Space.xs))
+            RoundButton(Icons.Filled.Search, "بحث", onClick = onSearch)
+            Spacer(Modifier.width(Space.xs))
+            RoundButton(Icons.Filled.Notifications, "الإشعارات", dot = unread, onClick = onOpenNotifications)
+            Spacer(Modifier.width(Space.xs))
+            RoundButton(Icons.Filled.Settings, "الإعدادات", onClick = onOpenSettings)
         }
         if (!compact) Spacer(Modifier.height(Space.m))
         Row {
-            if (compact) {
-                Servers.list.forEachIndexed { index, server ->
-                    Pill(
-                        text = server.label,
-                        selected = index == state.serverIndex,
-                        enabled = !state.busy,
-                        onClick = { state.switchServer(index) }
-                    )
-                    Spacer(Modifier.width(Space.s))
-                }
-                Spacer(Modifier.weight(1f))
-            }
-            if (!compact) {
-                Servers.list.forEachIndexed { index, server ->
-                    Pill(
-                        text = server.label,
-                        selected = index == state.serverIndex,
-                        enabled = !state.busy,
-                        onClick = { state.switchServer(index) }
-                    )
-                    Spacer(Modifier.width(Space.s))
-                }
+            Servers.list.forEachIndexed { index, server ->
+                Pill(
+                    text = server.label,
+                    selected = index == state.serverIndex,
+                    enabled = !state.busy,
+                    onClick = { state.switchServer(index) }
+                )
+                Spacer(Modifier.width(Space.s))
             }
         }
         val errorText = state.error
@@ -254,7 +286,9 @@ private fun BottomBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Palette.BgSoft)
+            .padding(horizontal = Space.l, vertical = Space.xs)
+            .clip(RoundedCornerShape(Radius.l))
+            .background(Palette.Surface)
             .padding(vertical = if (compact) Space.xs else Space.s, horizontal = Space.s),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
@@ -265,6 +299,7 @@ private fun BottomBar(
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(Radius.m))
+                    .background(if (active) Palette.VioletFaint else Color.Transparent)
                     .then(
                         if (index == (if (selected >= 0) selected else 0)) {
                             Modifier.focusRequester(startFocus)
@@ -279,14 +314,14 @@ private fun BottomBar(
                 Icon(
                     item.icon,
                     contentDescription = item.title,
-                    tint = if (active) Palette.Gold else Palette.TextFaint,
+                    tint = if (active) Palette.Violet else Palette.TextFaint,
                     modifier = Modifier.size(22.dp)
                 )
                 if (!compact) {
                     Spacer(Modifier.height(Space.xs))
                     Text(
                         item.title,
-                        color = if (active) Palette.Gold else Palette.TextDim,
+                        color = if (active) Palette.Violet else Palette.TextDim,
                         fontSize = 12.sp,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
                     )
@@ -296,7 +331,7 @@ private fun BottomBar(
                             .height(3.dp)
                             .width(18.dp)
                             .clip(RoundedCornerShape(2.dp))
-                            .background(if (active) Palette.Gold else Color.Transparent)
+                            .background(if (active) Palette.Violet else Color.Transparent)
                     )
                 }
             }
@@ -358,6 +393,9 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = Grid.scrollBottom(landscape))
     ) {
+        item(key = "shortcuts") {
+            CategoryTiles(onOpenTab = onOpenTab)
+        }
         val heroTitle = heroMovie?.name ?: heroSeries?.name
         // In landscape the chrome is compact and rails come first: a hero would push
         // the first rail below the fold on a phone held sideways.
@@ -407,7 +445,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                     }
                     Spacer(Modifier.width(Space.m))
                     Column(Modifier.weight(1f)) {
-                        Text("فيلم مختار", color = Palette.Gold, fontSize = Type.caption.sp, fontWeight = FontWeight.Bold)
+                        Text("فيلم مختار", color = Palette.Violet, fontSize = Type.caption.sp, fontWeight = FontWeight.Bold)
                         Text(
                             heroTitle,
                             color = Palette.Text,
@@ -418,7 +456,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                         )
                         val heroRating = heroMovie?.rating ?: heroSeries?.rating
                         if (!heroRating.isNullOrBlank()) {
-                            Text("★ " + heroRating, color = Palette.Gold, fontSize = Type.caption.sp)
+                            Text("★ " + heroRating, color = Palette.Violet, fontSize = Type.caption.sp)
                         }
                     }
                     Box(
@@ -426,10 +464,10 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                             .height(34.dp)
                             .width(92.dp)
                             .clip(RoundedCornerShape(Radius.pill))
-                            .background(Palette.Gold),
+                            .background(Palette.Violet),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("▶ شغّل", color = Color(0xFF1A1400), fontSize = Type.caption.sp, fontWeight = FontWeight.Bold)
+                        Text("▶ مشاهدة الآن", color = Color(0xFF12081F), fontSize = Type.caption.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -461,7 +499,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                                     0f to Color(0x99000000),
                                     0.45f to Color(0x33000000),
                                     0.78f to Color(0xCC0A0C10),
-                                    1f to Color(0xFF0A0C10)
+                                    1f to Color(0xFF07060C)
                                 )
                             )
                     )
@@ -472,7 +510,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                     ) {
                         Text(
                             if (heroMovie != null) "فيلم مختار" else "مسلسل مختار",
-                            color = Palette.Gold,
+                            color = Palette.Violet,
                             fontSize = Type.caption.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -488,7 +526,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                         Spacer(Modifier.height(Space.xs))
                         val heroRating = heroMovie?.rating ?: heroSeries?.rating
                         if (!heroRating.isNullOrBlank()) {
-                            Text("★ " + heroRating, color = Palette.Gold, fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
+                            Text("★ " + heroRating, color = Palette.Violet, fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
                         }
                         if (heroPicks.size > 1) {
                             Spacer(Modifier.height(Space.s))
@@ -499,12 +537,25 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                                             .size(6.dp)
                                             .clip(RoundedCornerShape(Radius.pill))
                                             .background(
-                                                if (index == heroIndex) Palette.Gold
+                                                if (index == heroIndex) Palette.Violet
                                                 else Color(0x66FFFFFF)
                                             )
                                     )
                                 }
                             }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(Radius.pill))
+                                .background(Palette.Violet)
+                                .padding(horizontal = Space.m, vertical = 4.dp)
+                        ) {
+                            Text(
+                                "حصرياً على GhonemTv",
+                                color = Color(0xFF12081F),
+                                fontSize = Type.caption.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                         Spacer(Modifier.height(Space.m))
                         Box(
@@ -512,7 +563,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                                 .height(if (landscape) 34.dp else 38.dp)
                                 .width(if (landscape) 108.dp else 120.dp)
                                 .clip(RoundedCornerShape(Radius.pill))
-                                .background(Palette.Gold)
+                                .background(Palette.Violet)
                                 .tvClickable {
                                     if (heroMovie == null && heroSeries != null) {
                                         onOpenTab(3)
@@ -533,7 +584,7 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("▶ شغّل", color = Color(0xFF1A1400), fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
+                            Text("▶ شغّل", color = Color(0xFF12081F), fontSize = Type.label.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -544,8 +595,8 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                 Spacer(Modifier.height(sectionGap))
                 SectionTitle("أفلام", trailing = {
                     Text(
-                        "عرض الكل",
-                        color = Palette.Gold,
+                        "عرض الكل ‹",
+                        color = Palette.Violet,
                         fontSize = Type.caption.sp,
                         modifier = Modifier
                             .clip(RoundedCornerShape(Radius.s))
@@ -591,8 +642,8 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
                 Spacer(Modifier.height(sectionGap))
                 SectionTitle("مسلسلات", trailing = {
                     Text(
-                        "عرض الكل",
-                        color = Palette.Gold,
+                        "عرض الكل ‹",
+                        color = Palette.Violet,
                         fontSize = Type.caption.sp,
                         modifier = Modifier
                             .clip(RoundedCornerShape(Radius.s))
@@ -623,8 +674,8 @@ private fun HomeFeed(state: AppState, onPlay: (PlayRequest) -> Unit, onOpenTab: 
             Spacer(Modifier.height(sectionGap))
             SectionTitle("تصنيفات", trailing = {
                 Text(
-                    "عرض الكل",
-                    color = Palette.Gold,
+                    "عرض الكل ‹",
+                    color = Palette.Violet,
                     fontSize = Type.caption.sp,
                     modifier = Modifier
                         .clip(RoundedCornerShape(Radius.s))
@@ -713,5 +764,39 @@ fun CategoryGrid(
         busy -> SkeletonGrid()
         error != null -> ErrorBox(error, onRetry)
         else -> EmptyBox(empty)
+    }
+}
+
+/** The four tiles under the header: المفضلة، قنوات، مسلسلات، أفلام. */
+@Composable
+private fun CategoryTiles(onOpenTab: (Int) -> Unit) {
+    val tiles = listOf(
+        Triple("المفضلة", "★", 4),
+        Triple("قنوات", "▤", 1),
+        Triple("مسلسلات", "❐", 3),
+        Triple("أفلام", "▶", 2)
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Space.l, vertical = Space.s),
+        horizontalArrangement = Arrangement.spacedBy(Space.s)
+    ) {
+        tiles.forEach { tile ->
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(Radius.m))
+                    .background(Palette.Surface)
+                    .border(1.dp, Palette.VioletFaint, RoundedCornerShape(Radius.m))
+                    .tvClickable { onOpenTab(tile.third) }
+                    .padding(vertical = Space.m),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(tile.second, color = Palette.Violet, fontSize = 18.sp)
+                Spacer(Modifier.height(Space.xs))
+                Text(tile.first, color = Palette.Text, fontSize = Type.caption.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }

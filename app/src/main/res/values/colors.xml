@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="app_bg">#FF06090F</color>
-    <color name="gold">#FFF2C14E</color>
+    <color name="app_bg">#FF07060C</color>
+    <color name="gold">#FF8B5CF6</color>
     <color name="ic_launcher_background">#FF0B1B33</color>
 </resources>
