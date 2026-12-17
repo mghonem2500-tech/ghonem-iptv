@@ -76,6 +76,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ghonem.iptv.R
@@ -247,7 +248,7 @@ fun HomeScreen(
     if (state.switching || state.switchError != null) {
         ServerSwitchOverlay(
             error = state.switchError,
-            onDismiss = { state.switchError = null }
+            onDismiss = { state.cancelSwitch() }
         )
     }
     if (profileOpen) {
@@ -267,11 +268,19 @@ fun HomeScreen(
  */
 @Composable
 private fun ServerSwitchOverlay(error: String?, onDismiss: () -> Unit) {
+    // The card can never strand him: it clears itself after 25 seconds whatever the flag says,
+    // it has a visible close, and tapping the dimmed area outside it dismisses it too.
+    LaunchedEffect(error) {
+        if (error == null) {
+            kotlinx.coroutines.delay(25_000L)
+            onDismiss()
+        }
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xB3060410))
-            .tvClickable(enabled = error != null) { onDismiss() },
+            .tvClickable { onDismiss() },
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -283,6 +292,20 @@ private fun ServerSwitchOverlay(error: String?, onDismiss: () -> Unit) {
                 .padding(horizontal = Space.xl, vertical = Space.xl),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                Text(
+                    "✕",
+                    color = Palette.TextDim,
+                    fontSize = Type.section.sp,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .tvClickable { onDismiss() }
+                        .padding(horizontal = Space.s, vertical = Space.xs)
+                )
+            }
             if (error == null) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(44.dp),
@@ -891,7 +914,7 @@ private fun HomeFeed(
                 }
             }
         }
-        if (state.vod.isNotEmpty()) {
+        if (state.vod.isNotEmpty() || state.vodSection == com.ghonem.iptv.data.SectionState.LOADING) {
             item(key = "films-title") {
                 Spacer(Modifier.height(sectionGap))
                 SectionTitle(stringResource(R.string.nav_movies), trailing = {
@@ -907,6 +930,10 @@ private fun HomeFeed(
                 })
             }
             item(key = "films") {
+                if (state.vod.isEmpty()) {
+                    SkeletonRail()
+                    return@item
+                }
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = Space.l),
                     horizontalArrangement = Arrangement.spacedBy(gap)
@@ -938,7 +965,7 @@ private fun HomeFeed(
                 }
             }
         }
-        if (state.series.isNotEmpty()) {
+        if (state.series.isNotEmpty() || state.seriesSection == com.ghonem.iptv.data.SectionState.LOADING) {
             item(key = "series-title") {
                 Spacer(Modifier.height(sectionGap))
                 SectionTitle(stringResource(R.string.nav_series), trailing = {
@@ -954,6 +981,10 @@ private fun HomeFeed(
                 })
             }
             item(key = "series") {
+                if (state.series.isEmpty()) {
+                    SkeletonRail()
+                    return@item
+                }
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = Space.l),
                     horizontalArrangement = Arrangement.spacedBy(gap)
@@ -1140,6 +1171,39 @@ fun CategoryGrid(
  * hover look as everything else, and the row scrolls by remote (left/right), by touch, and by
  * dragging with a mouse.
  */
+/**
+ * A rail that is still loading shows its shape, not a blank gap: the same card size the rail
+ * will use, drawn flat, so nothing jumps when the real posters arrive.
+ */
+@Composable
+private fun SkeletonRail() {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Sized here rather than borrowed from the rail: a placeholder has to look like a row of
+        // cards on any screen, including the one where the real rail has not been measured yet.
+        val side = when {
+            maxWidth < 500.dp -> 112.dp
+            maxWidth < 900.dp -> 130.dp
+            else -> 150.dp
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Space.l, vertical = Space.s),
+            horizontalArrangement = Arrangement.spacedBy(Space.m)
+        ) {
+            repeat(HOME_RAIL) {
+                Box(
+                    Modifier
+                        .width(side)
+                        .height(side * 1.5f)
+                        .clip(RoundedCornerShape(Radius.m))
+                        .background(Palette.SurfaceHigh)
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun LatestSlider(
     state: AppState,

@@ -535,3 +535,10 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - Home rails show the newest six by the panel's own `added` timestamp (VodItem.added / SeriesItem.added, parsed in XtreamApi), newest id as tie-break. Show all still opens the full section.
 - Still to come in 1.0.54: lazy per-section catalogue loading with a skeleton rail, and the wifi-quality connection indicator with background checks.
 
+## 1.0.54
+- ROOT CAUSE of the stuck switch card: login() (the startup connect) set `switching = true` and nothing on the login path ever cleared it, so the card appeared on launch and stayed. `switching` is now set only in switchServer(), and login clears it.
+- The card also self-expires after 25s, has a visible X close, and tapping the dimmed area dismisses it (AppState.cancelSwitch).
+- Lazy per-section catalogue: home fetches vod+series (loadHome), the live list loads when مباشر opens (ensureLive/ensureVod/ensureSeries called from the tabs), per-section load depth so one finishing cannot clear the flag for another.
+- Skeleton rail while a section is still loading.
+- Connection indicator: code-drawn wifi glyph, colour and lit arcs from the measured latency (3 strong <150ms, 2 medium <400ms, 1 weak, none no reply), checked automatically while the profile sheet is open (60s interval) and on open; renamed to «فحص الاتصال».
+

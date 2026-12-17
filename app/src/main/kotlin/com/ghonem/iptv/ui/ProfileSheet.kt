@@ -186,8 +186,39 @@ fun ProfileSheet(state: AppState, onClose: () -> Unit, onAddAccount: () -> Unit)
     }
 }
 
+/**
+ * Wifi, drawn rather than imported: three arcs and a dot, lit from the centre out, so the shape
+ * says strong, medium or weak and the colour says the same thing again.
+ */
+@Composable
+private fun WifiGlyph(colour: androidx.compose.ui.graphics.Color, bars: Int, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val w = size.width
+        val cx = w / 2f
+        val bottom = size.height * 0.86f
+        val radii = listOf(w * 0.46f, w * 0.31f, w * 0.16f)
+        radii.forEachIndexed { index, r ->
+            val lit = (radii.size - index) <= bars
+            drawArc(
+                color = if (lit) colour else colour.copy(alpha = 0.22f),
+                startAngle = 215f,
+                sweepAngle = 110f,
+                useCenter = false,
+                topLeft = androidx.compose.ui.geometry.Offset(cx - r, bottom - r),
+                size = androidx.compose.ui.geometry.Size(r * 2f, r * 2f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = w * 0.10f,
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round
+                )
+            )
+        }
+        drawCircle(colour, radius = w * 0.075f, center = androidx.compose.ui.geometry.Offset(cx, bottom))
+    }
+}
+
 @Composable
 private fun InfoRow(label: String, value: String) {
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -201,6 +232,15 @@ private fun InfoRow(label: String, value: String) {
 
 @Composable
 private fun ConnectionBlock(state: AppState) {
+    // No tap needed: the check runs by itself while this sheet is open, so the icon and the
+    // label always show the current state. It stops the moment the sheet closes.
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        state.measureConnection()
+        while (true) {
+            kotlinx.coroutines.delay(60_000L)
+            state.measureConnection()
+        }
+    }
     val ms = state.latencyMs
     val colour = when {
         state.latencyBusy -> Palette.TextDim
@@ -222,12 +262,16 @@ private fun ConnectionBlock(state: AppState) {
             .padding(horizontal = Space.m, vertical = Space.m),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(10.dp)
-                .clip(CircleShape)
-                .background(colour)
-        )
+        // A wifi icon drawn in code, coloured and filled by what the measurement actually said:
+        // three lit arcs for strong, two for medium, one for weak, none for no reply.
+        val bars = when {
+            state.latencyBusy -> 0
+            ms == null -> 0
+            ms < 150 -> 3
+            ms < 400 -> 2
+            else -> 1
+        }
+        WifiGlyph(colour = colour, bars = bars, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(Space.s))
         Column {
             Text(text, color = Palette.Text, fontSize = Type.label.sp)

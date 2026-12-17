@@ -65,12 +65,12 @@
     <string name="profile_saved_accounts">الحسابات المحفوظة</string>
     <string name="profile_server">السيرفر</string>
     <string name="profile_version">النسخة</string>
-    <string name="profile_pinging">بجس الاتصال...</string>
+    <string name="profile_pinging">فحص الاتصال...</string>
     <string name="profile_delete_title">تحذف الحساب؟</string>
     <string name="profile_logout">خروج من الحساب</string>
     <string name="profile_logout_title">خروج من الحساب؟</string>
     <string name="profile_logout_action">خروج</string>
-    <string name="profile_measure_again">قياس تاني</string>
+    <string name="profile_measure_again">فحص الاتصال</string>
     <string name="profile_unknown">مش معروف</string>
     <string name="profile_no_accounts">مفيش حسابات محفوظة</string>
     <string name="profile_no_reply">مفيش رد من السيرفر</string>

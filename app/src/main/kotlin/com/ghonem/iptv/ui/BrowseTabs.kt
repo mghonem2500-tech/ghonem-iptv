@@ -119,6 +119,8 @@ private fun PosterGrid(itemsCount: Int, content: @Composable (Int) -> Unit) {
 
 @Composable
 fun LiveTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
+    // The live list is fetched when this section is opened, not at launch.
+    androidx.compose.runtime.LaunchedEffect(Unit) { state.ensureLive() }
     var selected by remember { mutableStateOf<Category?>(null) }
     val category = selected
     if (category == null) {
@@ -183,6 +185,7 @@ fun LiveTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
 
 @Composable
 fun VodTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
+    androidx.compose.runtime.LaunchedEffect(Unit) { state.ensureVod() }
     var selected by remember { mutableStateOf<Category?>(null) }
     var detail by remember { mutableStateOf<VodItem?>(null) }
 
@@ -544,6 +547,7 @@ fun MovieDetailScreen(
 
 @Composable
 fun SeriesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
+    androidx.compose.runtime.LaunchedEffect(Unit) { state.ensureSeries() }
     var selectedCategory by remember { mutableStateOf<Category?>(null) }
     var selectedSeries by remember { mutableStateOf<SeriesItem?>(null) }
 

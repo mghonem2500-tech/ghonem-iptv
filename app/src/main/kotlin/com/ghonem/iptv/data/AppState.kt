@@ -84,6 +84,8 @@ class AppState(context: Context) {
 
     var catalogueBusy by mutableStateOf(false)
         internal set
+    // How many section loads are in flight, so one finishing cannot clear the flag for another.
+    private var loadDepth = 0
     var catalogueError by mutableStateOf<String?>(null)
 
     /** True while the launch flow runs: connect, then the first catalogue. */
@@ -267,6 +269,16 @@ class AppState(context: Context) {
     }
 
     /** Switches to another saved account: its own credentials and its own last server. */
+    /**
+     * The user's own way out of a switch card. Whatever the coroutine is doing, the card goes
+     * away and the app stays usable on the data it already has.
+     */
+    fun cancelSwitch() {
+        switching = false
+        switchError = null
+        busy = false
+    }
+
     fun switchToAccount(account: SavedAccount) {
         if (busy) return
         if (account.user == user) return
@@ -316,7 +328,8 @@ class AppState(context: Context) {
         error = null
         switchError = null
         busy = true
-        switching = true
+        // Login is not a switch: it must never raise the switch card. That was the bug: this
+        // flag was set here and nothing on the login path ever cleared it.
         customActive = false
         customLink = null
         store.saveCustomLink(null)
@@ -337,7 +350,7 @@ class AppState(context: Context) {
                 busy = false
                 error = null
                 booting = showBoot
-                loadCatalogue()
+                loadHome()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -367,7 +380,7 @@ class AppState(context: Context) {
                 loggedIn = true
                 busy = false
                 error = null
-                loadCatalogue()
+                loadHome()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -386,7 +399,9 @@ class AppState(context: Context) {
         val username = user ?: return
         val password = pass ?: return
         error = null
+        switchError = null
         busy = true
+        switching = true
         customActive = false
         customLink = null
         store.saveCustomLink(null)
@@ -410,7 +425,7 @@ class AppState(context: Context) {
                 live = emptyList()
                 vod = emptyList()
                 series = emptyList()
-                loadCatalogue()
+                loadHome()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -718,16 +733,27 @@ class AppState(context: Context) {
      * section instead of waiting for the slowest call. Whatever arrives is also written to
      * the cache, so the next launch does not wait for any of this.
      */
-    fun loadCatalogue() {
+    fun loadCatalogue(sections: Set<String> = SECTIONS_ALL) {
         val current = session ?: return
         val username = user.orEmpty()
         val password = pass.orEmpty()
         val server = currentServer()
+        // Only the sections asked for are fetched, and never one that is already in flight.
+        // Home needs the films and series rails; the live list waits until he opens مباشر.
+        val wanted = sections.filter {
+            when (it) {
+                "live" -> liveSection != SectionState.LOADING
+                "vod" -> vodSection != SectionState.LOADING
+                else -> seriesSection != SectionState.LOADING
+            }
+        }.toSet()
+        if (wanted.isEmpty()) return
+        loadDepth += 1
         catalogueBusy = true
         catalogueError = null
-        liveSection = SectionState.LOADING
-        vodSection = SectionState.LOADING
-        seriesSection = SectionState.LOADING
+        if ("live" in wanted) liveSection = SectionState.LOADING
+        if ("vod" in wanted) vodSection = SectionState.LOADING
+        if ("series" in wanted) seriesSection = SectionState.LOADING
         scope.launch {
             var firstFailure: Throwable? = null
             fun keep(result: Result<*>) {
@@ -768,7 +794,7 @@ class AppState(context: Context) {
                     // Each section owns its own two calls and its own state. A dead network
                     // fails all of them at once, and each failure stays a value: nothing here
                     // can reach a thread handler and close the app.
-                    val liveJob = launch {
+                    val liveJob = if ("live" in wanted) launch {
                         val cats = guarded { withContext(Dispatchers.IO) { api.liveCategories(current.baseUrl, username, password) } }
                         val streams = guarded { withContext(Dispatchers.IO) { api.liveStreams(current.baseUrl, username, password) } }
                         keep(cats)
@@ -777,8 +803,8 @@ class AppState(context: Context) {
                         streams.getOrNull()?.let { live = it }
                         liveSection = if (cats.isSuccess && streams.isSuccess) SectionState.DONE else SectionState.FAILED
                         saveCatalogueCache()
-                    }
-                    val vodJob = launch {
+                    } else null
+                    val vodJob = if ("vod" in wanted) launch {
                         val cats = guarded { withContext(Dispatchers.IO) { api.vodCategories(current.baseUrl, username, password) } }
                         val streams = guarded { withContext(Dispatchers.IO) { api.vodStreams(current.baseUrl, username, password) } }
                         keep(cats)
@@ -787,8 +813,8 @@ class AppState(context: Context) {
                         streams.getOrNull()?.let { vod = it }
                         vodSection = if (cats.isSuccess && streams.isSuccess) SectionState.DONE else SectionState.FAILED
                         saveCatalogueCache()
-                    }
-                    val seriesJob = launch {
+                    } else null
+                    val seriesJob = if ("series" in wanted) launch {
                         val cats = guarded { withContext(Dispatchers.IO) { api.seriesCategories(current.baseUrl, username, password) } }
                         val items = guarded { withContext(Dispatchers.IO) { api.seriesList(current.baseUrl, username, password) } }
                         keep(cats)
@@ -797,10 +823,10 @@ class AppState(context: Context) {
                         items.getOrNull()?.let { series = it }
                         seriesSection = if (cats.isSuccess && items.isSuccess) SectionState.DONE else SectionState.FAILED
                         saveCatalogueCache()
-                    }
-                    liveJob.join()
-                    vodJob.join()
-                    seriesJob.join()
+                    } else null
+                    liveJob?.join()
+                    vodJob?.join()
+                    seriesJob?.join()
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -811,8 +837,35 @@ class AppState(context: Context) {
                 if (seriesSection == SectionState.LOADING) seriesSection = SectionState.FAILED
             } finally {
                 firstFailure?.let { catalogueError = loadFailure(it, server) }
-                catalogueBusy = false
+                loadDepth = (loadDepth - 1).coerceAtLeast(0)
+                catalogueBusy = loadDepth > 0
             }
+        }
+    }
+
+    /** Home shows films and series rails, so that is all it fetches at launch. */
+    fun loadHome() = loadCatalogue(setOf("vod", "series"))
+
+    fun ensureLive() = ensureSection("live")
+
+    fun ensureVod() = ensureSection("vod")
+
+    fun ensureSeries() = ensureSection("series")
+
+    /** Fetches a section the first time it is opened, and retries it if it failed empty. */
+    private fun ensureSection(name: String) {
+        val state = when (name) {
+            "live" -> liveSection
+            "vod" -> vodSection
+            else -> seriesSection
+        }
+        val empty = when (name) {
+            "live" -> live.isEmpty()
+            "vod" -> vod.isEmpty()
+            else -> series.isEmpty()
+        }
+        if (state == SectionState.IDLE || (state == SectionState.FAILED && empty)) {
+            loadCatalogue(setOf(name))
         }
     }
 
@@ -1072,6 +1125,7 @@ class AppState(context: Context) {
     }
 
     companion object {
+        private val SECTIONS_ALL = setOf("live", "vod", "series")
         /** One watcher per process: the activity is recreated, AppState comes back with it. */
         private var watcherRegistered = false
         private var current = WeakReference<AppState>(null)
