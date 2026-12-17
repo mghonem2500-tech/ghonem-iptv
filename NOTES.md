@@ -158,6 +158,10 @@ there documents what ships rather than restricting anything.
 - Every UI file is converted EXCEPT ui/SettingsScreen.kt (37 literals), which is being rebuilt
   as the tile grid, so write it with `stringResource` from the start. `rg -o '"[^"]*[\u0600-\u06FF][^"]*"'
   app/src/main/kotlin/com/ghonem/iptv/ui/` should return only that file plus comments.
+- The language switch works end to end at the plumbing level: `Store.language()` ("ar"/"en"),
+  `AppLanguage.wrap(context)` in MainActivity.attachBaseContext applies it to the whole app, and
+  the settings screen only has to set it and call `recreate()`. Every UI string is a resource now
+  (except SettingsScreen, which is being rewritten), so the switch actually changes the language.
 - NOT done yet: the subtitle and audio-language preferences. The patch that adds
   `subtitleOn/size/color/language` and `audioLanguage` to Store, AppState and
   `PlayerView.subtitleView` + `trackSelectionParameters` was lost in this run and has to be
