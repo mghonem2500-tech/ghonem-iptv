@@ -145,11 +145,14 @@ there documents what ships rather than restricting anything.
   line and reads «أفلام · مسلسلات · قنوات وأكثر» in full, and the hero no longer depends on
   poster art (`heroPicks` takes the first items whether or not they have art, and the card
   falls back to a violet gradient when the title has no image).
-- Store + AppState preferences: `aspect` (0 fit / 1 fill / 2 zoom), `streamFormat` (ts/m3u8,
-  honoured by `streamAlternatives`), `bufferLevel` (three windows, applied through
-  `DefaultLoadControl` in PlayerScreen), `subtitleOn`, `subtitleSize`, `subtitleColor`,
-  `subtitleLanguage`, `audioLanguage` (applied to `PlayerView.subtitleView` style and to
-  `trackSelectionParameters`).
+- Store + AppState preferences, done: `aspect` (0 fit / 1 fill / 2 zoom, persisted when the
+  player's aspect button is pressed and used when the player starts), `streamFormat`
+  (ts/m3u8, honoured by `streamAlternatives`), `bufferLevel` (three windows, applied through
+  `DefaultLoadControl` in PlayerScreen).
+- NOT done yet: the subtitle and audio-language preferences. The patch that adds
+  `subtitleOn/size/color/language` and `audioLanguage` to Store, AppState and
+  `PlayerView.subtitleView` + `trackSelectionParameters` was lost in this run and has to be
+  written again. Nothing in the tree refers to them.
 - Settings rows for the player group are already in `ui/SettingsScreen.kt`.
 
 Still to do for the one 1.0.44, in this order:
