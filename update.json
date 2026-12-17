@@ -1,7 +1,7 @@
 {
-  "versionCode": 10048,
-  "versionName": "1.0.48",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.48/GhonemIPTV-1.0.48.apk",
-  "sha256": "ecac1f613327432a4d506b089638f78b9d8237c85d12ec69c38b45ca93d6ec19",
-  "notes": "آخر المضاف بقى سلايدر كبير فوق، تصنيفات بصور، شريط سفلي زجاجي بأيقونات ملوّنة، الكارت بيفتح بالماوس عند المرور عليه، وإشعار التحديث ظاهر على شاشة الدخول."
+  "versionCode": 10049,
+  "versionName": "1.0.49",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.49/GhonemIPTV-1.0.49.apk",
+  "sha256": "247d0bb72518836050f3cd48e39a6f6fc04eb47ee32004bb80a7bb6953001f8c",
+  "notes": "صفحة المسلسل بقت شاشة كاملة بدل ما تتراكب على الرئيسية، والكارت بيتفتح بالماوس عند المرور عليه، وتصنيفات الرئيسية بصورك."
 }

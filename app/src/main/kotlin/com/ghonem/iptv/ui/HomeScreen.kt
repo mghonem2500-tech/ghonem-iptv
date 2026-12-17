@@ -60,6 +60,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.testTag
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -124,6 +126,35 @@ fun HomeScreen(
     // Tapping a series card on the home rail opens the series itself, the same detail screen
     // the series tab uses. It used to do nothing at all.
     var openSeries by remember { mutableStateOf<com.ghonem.iptv.data.SeriesItem?>(null) }
+
+    // Anything that is not home is a page of its own, not a panel laid over the home screen:
+    // an overlay collided with the rails underneath at TV size.
+    val seriesToOpen = openSeries
+    if (seriesToOpen != null) {
+        androidx.activity.compose.BackHandler { openSeries = null }
+        SeriesDetailScreen(
+            state = state,
+            series = seriesToOpen,
+            onBack = { openSeries = null },
+            onPlay = onPlay
+        )
+        return
+    }
+    if (screen == "notifications") {
+        androidx.activity.compose.BackHandler { screen = "" }
+        NotificationsScreen(
+            state = state,
+            updateVersion = updateVersion,
+            onDownloadUpdate = onCheckUpdate,
+            onBack = { screen = "" }
+        )
+        return
+    }
+    if (screen == "settings") {
+        androidx.activity.compose.BackHandler { screen = "" }
+        SettingsScreen(state = state, onBack = { screen = "" })
+        return
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val compact = maxWidth > maxHeight
     Column(
@@ -166,26 +197,6 @@ fun HomeScreen(
             compact = compact,
             startFocus = startFocus,
             onSelect = { searching = false; tab = it }
-        )
-    }
-    if (screen == "notifications") {
-        NotificationsScreen(
-            state = state,
-            updateVersion = updateVersion,
-            onDownloadUpdate = onCheckUpdate,
-            onBack = { screen = "" }
-        )
-    }
-    if (screen == "settings") {
-        SettingsScreen(state = state, onBack = { screen = "" })
-    }
-    val seriesToOpen = openSeries
-    if (seriesToOpen != null) {
-        SeriesDetailScreen(
-            state = state,
-            series = seriesToOpen,
-            onBack = { openSeries = null },
-            onPlay = onPlay
         )
     }
     if (profileOpen) {
@@ -1059,14 +1070,18 @@ private fun LatestSlider(
     }
 }
 
-/** The four tiles under the header: المفضلة، قنوات، مسلسلات، أفلام. */
+/**
+ * The four tiles under the header. Three of them are his own artwork, bundled as drawables so
+ * they are there offline; المفضلة is drawn in the same language: dark violet panel, a rounded
+ * glass plate at the bottom, the word on the plate.
+ */
 @Composable
 private fun CategoryTiles(onOpenTab: (Int) -> Unit) {
     val tiles = listOf(
-        CategoryTileArt(stringResource(R.string.nav_favourites), 0, Color(0xFFFF8A65), 4),
-        CategoryTileArt(stringResource(R.string.tile_channels), 1, Color(0xFF8B5CF6), 1),
-        CategoryTileArt(stringResource(R.string.nav_series), 2, Color(0xFF4FD1C5), 3),
-        CategoryTileArt(stringResource(R.string.nav_movies), 3, Color(0xFFF2C14E), 2)
+        Triple(0, R.drawable.cat_channels, 1),
+        Triple(0, R.drawable.cat_films, 2),
+        Triple(0, R.drawable.cat_series, 3),
+        Triple(-1, 0, 4)
     )
     Row(
         modifier = Modifier
@@ -1079,42 +1094,91 @@ private fun CategoryTiles(onOpenTab: (Int) -> Unit) {
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(96.dp)
+                    .aspectRatio(1f)
                     .clip(shape)
-                    .background(
-                        Brush.linearGradient(
-                            listOf(tile.accent.copy(alpha = 0.34f), Color(0xFF0B0813))
-                        )
-                    )
-                    .border(1.dp, tile.accent.copy(alpha = 0.38f), shape)
-                    .tvClickable { onOpenTab(tile.tab) }
+                    .background(Palette.SurfaceHigh)
+                    .border(1.dp, Palette.Violet.copy(alpha = 0.45f), shape)
+                    .tvClickable { onOpenTab(tile.third) }
             ) {
-                CategoryArt(tile.kind, tile.accent, Modifier.fillMaxSize())
-                // The scrim: the label stays readable over any artwork.
+                if (tile.first == -1) {
+                    FavouritesTile()
+                } else {
+                    Image(
+                        painter = painterResource(tile.second),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                // A soft scrim along the bottom keeps the artwork from fighting the label plate.
                 Box(
                     Modifier
                         .fillMaxSize()
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color.Transparent, Color(0xE6000000))
+                                listOf(Color.Transparent, Color(0x59000000))
                             )
                         )
-                )
-                Text(
-                    tile.label,
-                    color = Palette.Text,
-                    fontSize = Type.caption.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(horizontal = Space.s, vertical = Space.xs)
                 )
             }
         }
     }
 }
 
-private class CategoryTileArt(val label: String, val kind: Int, val accent: Color, val tab: Int)
+@Composable
+private fun FavouritesTile() {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(
+                Brush.linearGradient(listOf(Color(0xFF331B57), Color(0xFF120C22)))
+            )
+    ) {
+        // A soft violet bloom behind the heart, so it carries the same weight as his artwork.
+        Box(
+            Modifier
+                .align(Alignment.Center)
+                .size(132.dp)
+                .blur(46.dp)
+                .background(Color(0x668B5CF6), CircleShape)
+        )
+        Icon(
+            Icons.Filled.Favorite,
+            contentDescription = null,
+            tint = Color(0xFFFF8A65),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .offset(y = (-14).dp)
+                .size(56.dp)
+        )
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 12.dp)
+                .clip(RoundedCornerShape(Radius.pill))
+                .background(Color(0x40FFFFFF))
+                .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(Radius.pill))
+                .padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Filled.Favorite,
+                contentDescription = null,
+                tint = Color(0xFFFF8A65),
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                stringResource(R.string.nav_favourites),
+                color = Palette.Text,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
 
 /**
  * The artwork inside a category tile, drawn in code so it is always there: no network, no
