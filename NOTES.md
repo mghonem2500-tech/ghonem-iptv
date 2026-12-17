@@ -542,3 +542,8 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - Skeleton rail while a section is still loading.
 - Connection indicator: code-drawn wifi glyph, colour and lit arcs from the measured latency (3 strong <150ms, 2 medium <400ms, 1 weak, none no reply), checked automatically while the profile sheet is open (60s interval) and on open; renamed to «فحص الاتصال».
 
+## 1.0.55
+- Clean rebuild of 1.0.54 after Android rejected the 1.0.54 file with "package appears invalid". The published 1.0.54 bytes were verified here and were structurally identical to 1.0.53 (same 391 entries, same v1+v2+v3 signature, same cert, zipalign ok, unzip -t ok, manifest readable, versionCode 10054) - the only manifest difference was versionCode/Name - so the rejection could not be reproduced from the file. 1.0.55 is built from a wiped app/build/outputs/apk with the same code plus a fresh package step.
+- Verification run on the built file and on the served file: unzip -t, aapt2 badging, apkanalyzer manifest, apksigner verify (v1+v2+v3), zipalign -c 4.
+- No emulator or system image exists in this environment, so no actual install was performed here.
+
