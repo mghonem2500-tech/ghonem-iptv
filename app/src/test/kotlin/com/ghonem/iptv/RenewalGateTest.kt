@@ -13,21 +13,29 @@ class RenewalGateTest {
 
     @Test
     fun neverShowsWhileTheLoadingScreenIsStillUp() {
-        assertFalse(shouldShowRenewalCard(homeSettled = false, daysLeft = 3, dismissed = false))
-        assertFalse(shouldShowRenewalCard(homeSettled = false, daysLeft = -2, dismissed = false))
+        assertFalse(shouldShowRenewalCard(homeSettled = false, playing = false, daysLeft = 3, dismissed = false))
+        assertFalse(shouldShowRenewalCard(homeSettled = false, playing = false, daysLeft = -2, dismissed = false))
     }
 
     @Test
     fun showsOnASettledHomeScreenWithinAWeek() {
-        assertTrue(shouldShowRenewalCard(homeSettled = true, daysLeft = 7, dismissed = false))
-        assertTrue(shouldShowRenewalCard(homeSettled = true, daysLeft = 0, dismissed = false))
-        assertTrue(shouldShowRenewalCard(homeSettled = true, daysLeft = -3, dismissed = false))
+        assertTrue(shouldShowRenewalCard(homeSettled = true, playing = false, daysLeft = 7, dismissed = false))
+        assertTrue(shouldShowRenewalCard(homeSettled = true, playing = false, daysLeft = 0, dismissed = false))
+        assertTrue(shouldShowRenewalCard(homeSettled = true, playing = false, daysLeft = -3, dismissed = false))
     }
 
     @Test
     fun staysAwayOutsideTheWindowOrOnceClosed() {
-        assertFalse(shouldShowRenewalCard(homeSettled = true, daysLeft = 8, dismissed = false))
-        assertFalse(shouldShowRenewalCard(homeSettled = true, daysLeft = 3, dismissed = true))
-        assertFalse(shouldShowRenewalCard(homeSettled = true, daysLeft = null, dismissed = false))
+        assertFalse(shouldShowRenewalCard(homeSettled = true, playing = false, daysLeft = 8, dismissed = false))
+        assertFalse(shouldShowRenewalCard(homeSettled = true, playing = false, daysLeft = 3, dismissed = true))
+        assertFalse(shouldShowRenewalCard(homeSettled = true, playing = false, daysLeft = null, dismissed = false))
+    }
+
+    @Test
+    fun neverOpensOverThePlayer() {
+        assertFalse(shouldShowRenewalCard(homeSettled = true, playing = true, daysLeft = 3, dismissed = false))
+        assertFalse(shouldShowRenewalCard(homeSettled = true, playing = true, daysLeft = -2, dismissed = false))
+        // and it comes back the moment playback stops, since dismissal is still per launch
+        assertTrue(shouldShowRenewalCard(homeSettled = true, playing = false, daysLeft = 3, dismissed = false))
     }
 }

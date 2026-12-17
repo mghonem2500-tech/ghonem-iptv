@@ -170,7 +170,7 @@ fun Root(state: AppState) {
     // means no dialog: it can never hold the app up. Once closed it stays closed until the
     // next launch, and the countdown decides whether it comes back at all.
     val daysLeft = if (state.loggedIn) state.daysLeft() else null
-    if (shouldShowRenewalCard(homeSettled, daysLeft, AppState.renewalDismissed)) {
+    if (shouldShowRenewalCard(homeSettled, request != null, daysLeft, AppState.renewalDismissed)) {
         ExpiryDialog(
             daysLeft = daysLeft ?: 0,
             expiryDate = state.expiryDateText(),
@@ -236,7 +236,13 @@ fun Root(state: AppState) {
 
 /**
  * The renewal card shows once per launch, and only on a home screen that is already up and
- * settled. While the loading screen is still up it stays away, so it can never cover the boot.
+ * settled. While the loading screen is still up it stays away, so it can never cover the boot,
+ * and while something is playing it is held back until playback stops, so it never lands on
+ * top of the player.
  */
-internal fun shouldShowRenewalCard(homeSettled: Boolean, daysLeft: Int?, dismissed: Boolean): Boolean =
-    homeSettled && daysLeft != null && daysLeft <= 7 && !dismissed
+internal fun shouldShowRenewalCard(
+    homeSettled: Boolean,
+    playing: Boolean,
+    daysLeft: Int?,
+    dismissed: Boolean
+): Boolean = homeSettled && !playing && daysLeft != null && daysLeft <= 7 && !dismissed
