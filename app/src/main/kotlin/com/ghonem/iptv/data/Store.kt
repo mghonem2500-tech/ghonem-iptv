@@ -88,6 +88,10 @@ class Store(context: Context) {
     }
 
     /** 0 = fit, 1 = fill, 2 = zoom. Read by the player and by the settings row. */
+    /** "ar" or "en". Applied to the whole app by MainActivity. */
+    fun language(): String = prefs.getString("language", "ar") ?: "ar"
+    fun setLanguage(value: String) { prefs.edit().putString("language", value).apply() }
+
     fun aspect(): Int = prefs.getInt("aspect", 0)
     fun setAspect(value: Int) { prefs.edit().putInt("aspect", value).apply() }
 

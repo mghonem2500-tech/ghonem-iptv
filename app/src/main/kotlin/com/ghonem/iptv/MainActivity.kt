@@ -19,6 +19,11 @@ class MainActivity : ComponentActivity() {
 
     private val state: AppState by lazy { AppState(applicationContext) }
 
+    /** The chosen language is applied before anything is inflated or composed. */
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     override fun onStop() {
         // Defensive only: nothing in this build starts the DNS tunnel, and the service is
         // no longer declared in the manifest, so this can never actually stop anything.

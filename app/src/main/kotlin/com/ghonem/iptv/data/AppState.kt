@@ -929,6 +929,9 @@ class AppState(context: Context) {
         return out
     }
 
+    fun language(): String = store.language()
+    fun setLanguage(value: String) = store.setLanguage(value)
+
     fun aspect(): Int = store.aspect()
     fun setAspect(value: Int) = store.setAspect(value)
     fun streamFormat(): String = store.streamFormat()
