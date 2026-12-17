@@ -162,6 +162,11 @@ Still to do for the one 1.0.44, in this order:
    players, hardware/software decoder, next episode, resume, parental PIN with locked
    categories, 12/24 clock.
 4. Nothing greyed out, nothing "coming soon": anything unfinished is left out and reported.
+5. Both the settings tiles and the poster rails must be responsive to the screen width: as many
+   squares/cards per row as fit, the rest wrapping to the next row. Use
+   `LazyVerticalGrid(columns = GridCells.Adaptive(minSize))` (and `GridCells.Adaptive` for
+   rails, or a FlowRow), never a fixed width that overflows or leaves a half row. A phone shows
+   fewer per row, a TV more. Check it at 411dp and at 960dp wide.
 
 ## What is in 1.0.43
 
