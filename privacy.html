@@ -11,10 +11,12 @@
   main { max-width: 780px; margin: 0 auto; padding: 40px 22px 70px; }
   h1 { font-size: 1.6rem; margin: 0 0 6px; color:#F5C75A; }
   h2 { font-size: 1.15rem; margin: 34px 0 8px; color:#F5C75A; }
+  h3 { font-size: 1.05rem; margin: 26px 0 8px; color:#F5C75A; }
   p, li { font-size: 1rem; }
-  ul { padding-inline-start: 22px; }
+  ul, ol { padding-inline-start: 22px; }
+  code { background:#1a1830; padding:1px 5px; border-radius:4px; font-size:.92em; }
   .en { direction: ltr; text-align: left; }
-  .en h1, .en h2 { color:#B98BFF; }
+  .en h1, .en h2, .en h3 { color:#B98BFF; }
   hr { border:0; border-top:1px solid #2a2740; margin: 44px 0; }
   .meta { color:#9a97ad; font-size:.9rem; }
   a { color:#B98BFF; }
@@ -23,53 +25,63 @@
 <body>
 <main>
 
-  <h1>سياسة الخصوصية — GhonemTv</h1>
-  <p class="meta">آخر تحديث: 18 ديسمبر 2026</p>
+<h1>سياسة الخصوصية — GhonemTv</h1>
+<p class="meta">آخر تحديث: 18 ديسمبر 2026</p>
 
-  <p>تطبيق GhonemTv مشغّل IPTV. لا يجمع التطبيق أي بيانات عنك، ولا يرسل شيئاً إلى المطوّر.</p>
+<p>GhonemTv مشغل IPTV. لا يجمع التطبيق أي بيانات عنك، ولا يرسل شيئاً إلى المطوّر.</p>
 
-  <h2>ما يُخزَّن على الجهاز</h2>
-  <ul>
-    <li>اسم المستخدم وكلمة المرور الخاصان بالاشتراك يُخزَّنان في ملف إعدادات التطبيق نفسه على جهازك، <strong>غير مشفّرين</strong>، ويُرسَلان فقط إلى عنوان السيرفر المضبوط داخل التطبيق، وهو السيرفر الذي يوفّره مزوّد الاشتراك.</li>
-    <li>المفضلة والإعدادات وسجلّ المشاهدة تُخزَّن على الجهاز وحده.</li>
-    <li>لا توجد تحليلات، ولا إعلانات، ولا تتبّع، ولا حساب على أي خدمة تابعة لنا.</li>
-  </ul>
+<h2>ما يُخزَّن على الجهاز</h2>
 
-  <h2>الجهات التي يتصل بها التطبيق</h2>
-  <ol>
-    <li>سيرفر الاشتراك المضبوط في التطبيق، لجلب القنوات والأفلام والصور والبثّ. التطبيق يستخدم العنوان الذي يقدّمه المزوّد كما هو: إن كان العنوان <code>http</code> فالاتصال غير مشفّر، وإن كان <code>https</code> فمشفّر.</li>
-    <li><code>github.com</code> و<code>raw.githubusercontent.com</code> و<code>api.github.com</code> للتحقق من وجود إصدار أحدث فقط. هذا الطلب لا يحمل أي بيانات شخصية.</li>
-    <li><code>wa.me</code> عند الضغط على سطر التواصل عبر واتساب في شاشة الدخول فقط، ولا يحمل سوى رقم التواصل.</li>
-    <li>عند تشغيل خيار «DNS سريع» من الإعدادات فقط: يُنشئ التطبيق نفقاً لا يحمل سوى عنوانَي خادم الأسماء <code>1.1.1.1</code> و<code>1.0.0.1</code>، وتُرسَل استعلامات DNS إليهما غير مشفّرة. بقية حركة الشبكة لا تدخل النفق. الخيار متوقف افتراضياً، وإيقافه يعيد DNS إلى النظام.</li>
-  </ol>
+<ul>
+<li>اسم المستخدم وكلمة المرور الخاصان بالاشتراك يُخزَّنان في ملف إعدادات التطبيق نفسه على جهازك، <strong>غير مشفّرين</strong>، ويُرسَلان فقط إلى عنوان السيرفر المضبوط داخل التطبيق، وهو السيرفر الذي يوفّره مزوّد الاشتراك.</li>
+<li>المفضلة والإعدادات وسجلّ المشاهدة تُخزَّن على الجهاز وحده.</li>
+<li>لا توجد تحليلات، ولا إعلانات، ولا تتبّع، ولا حساب على أي خدمة تابعة لنا.</li>
+</ul>
 
-  <p>حذف التطبيق يحذف كل ما خزّنه على الجهاز.</p>
+<h2>الجهات التي يتصل بها التطبيق</h2>
 
-  <hr>
+<ol>
+<li>سيرفر الاشتراك المضبوط في التطبيق، لجلب القنوات والأفلام والصور والبثّ. التطبيق يستخدم العنوان الذي يقدّمه المزوّد كما هو: إن كان العنوان <code>http</code> فالاتصال غير مشفّر، وإن كان <code>https</code> فمشفّر.</li>
+<li><code>github.com</code> و<code>raw.githubusercontent.com</code> و<code>api.github.com</code> للتحقق من وجود إصدار أحدث فقط. هذا الطلب لا يحمل أي بيانات شخصية.</li>
+<li><code>wa.me</code> عند الضغط على سطر التواصل عبر واتساب في شاشة الدخول فقط، ولا يحمل سوى رقم التواصل.</li>
+<li>عند تشغيل خيار «DNS سريع» من الإعدادات فقط: يُنشئ التطبيق نفقاً لا يحمل سوى عنوانَي خادم الأسماء <code>1.1.1.1</code> و<code>1.0.0.1</code>، وتُرسَل استعلامات DNS إليهما غير مشفّرة. بقية حركة الشبكة لا تدخل النفق. الخيار متوقف افتراضياً، وإيقافه يعيد DNS إلى النظام.</li>
+</ol>
 
-  <section class="en" lang="en">
-    <h1>Privacy Policy — GhonemTv</h1>
-    <p class="meta">Last updated: 18 December 2026</p>
+<p>حذف التطبيق يحذف كل ما خزّنه على الجهاز.</p>
 
-    <p>GhonemTv is an IPTV player. It does not collect any data about you and sends nothing to the developer.</p>
+<p>للاستفسار: واتساب <a href="https://wa.me/201020054085">+20 102 005 4085</a></p>
 
-    <h2>Stored on the device</h2>
-    <ul>
-      <li>The subscription username and password are stored in the app's own preferences file on your device, <strong>unencrypted</strong>, and are sent only to the server address configured in the app, which is the server your subscription provider gives you.</li>
-      <li>Favourites, settings and watch progress stay on the device.</li>
-      <li>No analytics, no ads, no tracking, and no account on any service of ours.</li>
-    </ul>
+<hr>
 
-    <h2>What the app connects to</h2>
-    <ol>
-      <li>The subscription server configured in the app, for channels, films, images and playback. The app uses the address the provider supplies as it is: an <code>http</code> address means that connection is unencrypted, <code>https</code> means it is encrypted.</li>
-      <li><code>github.com</code>, <code>raw.githubusercontent.com</code> and <code>api.github.com</code>, only to check whether a newer version exists. That request carries no personal data.</li>
-      <li><code>wa.me</code>, only when the WhatsApp contact line on the sign-in screen is tapped, and it carries nothing but the contact number.</li>
-      <li>Only when the "fast DNS" option is switched on in settings: the app creates a tunnel that carries only the two name-server addresses <code>1.1.1.1</code> and <code>1.0.0.1</code>, and DNS queries go to them unencrypted. No other traffic enters the tunnel. The option is off by default, and turning it off returns DNS to the system.</li>
-    </ol>
+<section class="en">
+<h1>Privacy Policy — GhonemTv</h1>
+<p class="meta">Last updated: 18 December 2026</p>
 
-    <p>Uninstalling the app removes everything it stored on the device.</p>
-  </section>
+<p>GhonemTv is an IPTV player. It does not collect any data about you and sends nothing to the developer.</p>
+
+<h3>Stored on the device</h3>
+
+<ul>
+<li>The subscription username and password are stored in the app's own preferences file on your device, <strong>unencrypted</strong>, and are sent only to the server address configured in the app, which is the server your subscription provider gives you.</li>
+<li>Favourites, settings and watch progress stay on the device.</li>
+<li>No analytics, no ads, no tracking, and no account on any service of ours.</li>
+</ul>
+
+<h3>What the app connects to</h3>
+
+<ol>
+<li>The subscription server configured in the app, for channels, films, images and playback. The app uses the address the provider supplies as it is: an <code>http</code> address means that connection is unencrypted, <code>https</code> means it is encrypted.</li>
+<li><code>github.com</code>, <code>raw.githubusercontent.com</code> and <code>api.github.com</code>, only to check whether a newer version exists. That request carries no personal data.</li>
+<li><code>wa.me</code>, only when the WhatsApp contact line on the sign-in screen is tapped, and it carries nothing but the contact number.</li>
+<li>Only when the "fast DNS" option is switched on in settings: the app creates a tunnel that carries only the two name-server addresses <code>1.1.1.1</code> and <code>1.0.0.1</code>, and DNS queries go to them unencrypted. No other traffic enters the tunnel. The option is off by default, and turning it off returns DNS to the system.</li>
+</ol>
+
+<p>Uninstalling the app removes everything it stored on the device.</p>
+
+<p><em>Last updated: 18 December 2026</em></p>
+
+<p>Contact: WhatsApp <a href="https://wa.me/201020054085">+20 102 005 4085</a></p>
+</section>
 
 </main>
 </body>
