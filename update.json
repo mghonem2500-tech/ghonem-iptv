@@ -1,7 +1,7 @@
 {
-  "versionCode": 10059,
-  "versionName": "1.0.59",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.59/GhonemIPTV-1.0.59.apk",
-  "sha256": "aceb3ce6b98a8945043b4e7d74abbe243a224f156225be39c76f43bbe1078228",
-  "notes": "أزرار السيرفرين بقت في نفس صف الأيقونات جنب صورة الحساب على أي مقاس موبايل، ومعاها كل الأزرار من غير ما يتقطع أي حاجة، والمربعات الأربعة لسه مشيلة من الرئيسية."
+  "versionCode": 10060,
+  "versionName": "1.0.60",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.60/GhonemIPTV-1.0.60.apk",
+  "sha256": "27b074adb30d7b0a375b06ac5f755ea0316cf6ec9b52c00c212b490b3b6c336a",
+  "notes": "أزرار السيرفرين اتشالت من الشريط العلوي، وبقى في شاشة الحساب مفتاح واحد بيقول السيرفر الحالي وكل ضغطة بتحوّل للتاني. والشعار بقى أكبر، وسطر الوصف تحت الشعار اتشال، وكل نصوص التطبيق بقت بالعربية الفصحى."
 }

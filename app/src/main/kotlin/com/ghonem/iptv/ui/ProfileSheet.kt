@@ -94,6 +94,8 @@ fun ProfileSheet(state: AppState, onClose: () -> Unit, onAddAccount: () -> Unit)
                 InfoRow(stringResource(R.string.profile_version), BuildConfig.VERSION_NAME)
 
                 Spacer(Modifier.height(Space.l))
+                ServerSwitchRow(state)
+                Spacer(Modifier.height(Space.l))
                 ConnectionBlock(state)
                 Spacer(Modifier.height(Space.l))
 
@@ -291,6 +293,71 @@ internal fun ConnectionBlock(state: AppState, autoCheck: Boolean = true) {
                 .clip(RoundedCornerShape(Radius.s))
                 .tvClickable(enabled = !state.latencyBusy) { state.measureConnection() }
                 .padding(horizontal = Space.s, vertical = Space.xs)
+        )
+    }
+}
+
+/**
+ * One control, one tap: it shows which server is active and tapping it flips to the other one.
+ * The switch itself is the same switchServer call the pills used, so the «جاري تبديل السيرفر»
+ * card behaves exactly as before.
+ */
+@Composable
+internal fun ServerSwitchRow(state: AppState) {
+    val active = state.serverIndex.coerceIn(0, Servers.list.lastIndex)
+    val other = if (active == 0) 1 else 0
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Radius.s))
+            .background(Palette.SurfaceHigh)
+            .tvClickable(enabled = !state.busy) { state.switchServer(other) }
+            .padding(horizontal = Space.m, vertical = Space.m),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            stringResource(R.string.profile_server),
+            color = Palette.TextDim,
+            fontSize = Type.caption.sp
+        )
+        Spacer(Modifier.width(Space.m))
+        Column(Modifier.weight(1f)) {
+            Text(
+                Servers.byIndex(active).label,
+                color = Palette.Violet,
+                fontSize = Type.section.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+            Text(
+                stringResource(R.string.server_tap_to_switch, Servers.byIndex(other).label),
+                color = Palette.TextDim,
+                fontSize = Type.caption.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.width(Space.s))
+        SwitchTrack(activeIsSecond = active != 0)
+    }
+}
+
+/** The visual switch: two stops, the lit one on the side of the active server. */
+@Composable
+private fun SwitchTrack(activeIsSecond: Boolean) {
+    Box(
+        modifier = Modifier
+            .size(width = 46.dp, height = 26.dp)
+            .clip(RoundedCornerShape(Radius.pill))
+            .background(Palette.Violet.copy(alpha = 0.28f)),
+        contentAlignment = if (activeIsSecond) Alignment.CenterEnd else Alignment.CenterStart
+    ) {
+        Box(
+            Modifier
+                .padding(3.dp)
+                .size(20.dp)
+                .clip(CircleShape)
+                .background(Palette.Violet)
         )
     }
 }

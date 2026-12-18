@@ -570,3 +570,8 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - Pills stay in the control row at every width: a `dense` Pill (10sp label, 4dp horizontal padding) is used under 390dp, the avatar and round buttons drop to 34dp there, and the tagline line is dropped on a narrow phone. Verified at 360dp: gear, bell, search, avatar, both pills and the logo all in one row, nothing clipped.
 - The narrow fallback row from 1.0.58 is gone.
 
+## 1.0.60
+- Server pills removed from the top bar. The profile sheet now has one switch row (ServerSwitchRow + SwitchTrack): shows the active server, one tap flips to the other, same switchServer call so the «جاري تبديل السيرفر» card is unchanged.
+- Tagline line removed; logo 44dp (38dp on narrow).
+- All 78 colloquial Arabic strings rewritten into Modern Standard Arabic across errors, empty states, player, login, settings, dialogs and buttons. English file unchanged (meanings already matched).
+

@@ -426,7 +426,7 @@ private fun TopBar(
                 painter = painterResource(R.drawable.logo),
                 contentDescription = null,
                 modifier = Modifier
-                    .size(if (narrow) 30.dp else 34.dp)
+                    .size(if (narrow) 38.dp else 44.dp)
                     .clip(RoundedCornerShape(Radius.s))
             )
             Spacer(Modifier.width(Space.s))
@@ -450,10 +450,6 @@ private fun TopBar(
             // read as part of it instead of a separate block under the logo. On a phone too narrow
             // for that (under 390dp) they keep a compact row of their own rather than pushing the
             // last button off the screen.
-            // The server pills sit in the controls row, right beside the avatar, at every width.
-            // On a narrow phone everything in the row shrinks a step instead of anything moving
-            // out or getting clipped.
-            ServerPills(state, dense = narrow)
             Box(
                 modifier = Modifier
                     .size(if (narrow) 34.dp else 40.dp)
@@ -479,16 +475,6 @@ private fun TopBar(
         }
         // Landscape: every line of chrome pushes content off a short screen, so the tagline
         // is dropped there and the pills sit straight under the title row.
-        if (!compact && !narrow) {
-            Text(
-                stringResource(R.string.app_tagline),
-                color = Palette.TextFaint,
-                fontSize = Type.caption.sp,
-                maxLines = 1,
-                modifier = Modifier.padding(top = 2.dp)
-            )
-            Spacer(Modifier.height(Space.m))
-        }
         val errorText = state.error
         if (!errorText.isNullOrBlank()) {
             Spacer(Modifier.height(Space.s))

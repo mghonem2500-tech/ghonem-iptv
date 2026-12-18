@@ -229,4 +229,5 @@
     <string name="conn_offline">No connection</string>
     <string name="conn_offline_detail">The device is offline</string>
     <string name="conn_not_checked_detail">Not measured yet</string>
+    <string name="server_tap_to_switch">Tap to switch to %1$s</string>
 </resources>
