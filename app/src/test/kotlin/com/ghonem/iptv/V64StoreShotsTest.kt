@@ -84,7 +84,7 @@ private fun shot(name: String, block: @androidx.compose.runtime.Composable () ->
     shadowOf(Looper.getMainLooper()).idle()
     val bitmap = Bitmap.createBitmap(1080, 1920, Bitmap.Config.ARGB_8888)
     view.draw(Canvas(bitmap))
-    val dir = File("build/store")
+    val dir = File("build/store64")
     dir.mkdirs()
     File(dir, name + ".png").outputStream().use { out ->
         bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)

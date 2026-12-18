@@ -393,8 +393,12 @@ fun MovieDetailScreen(
                         )
                 )
                 Row(
+                    // fillMaxWidth is what keeps the poster inside the screen: without it the row
+                    // measured its weighted title column against an unbounded width, pushed the
+                    // poster past the right edge and let the title run under it.
                     modifier = Modifier
                         .align(Alignment.BottomStart)
+                        .fillMaxWidth()
                         .padding(Space.l),
                     verticalAlignment = Alignment.Bottom
                 ) {

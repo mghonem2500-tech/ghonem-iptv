@@ -593,3 +593,7 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - Login screen: a secondary WhatsApp line under the login button («للاستفسار عن الاشتراك عبر واتساب»), opening a chat with Messages.RENEW_PHONE (201020054085) and a prefilled MSA message. openWhatsApp() in ExpiryDialog.kt now returns whether it could open (whatsapp:// then wa.me); if neither works the screen shows a dialog with the number and a copy button.
 - Render: V63LoginShotsTest (v63-login.png).
 
+## 1.0.64
+- Film detail hero: the poster + title Row now has fillMaxWidth. Without it the weighted title column was measured against an unbounded width, so the poster was pushed past the right edge of the screen and the title ran under it. Verified with a 1080x1920 Arabic render.
+- Store listing shots: V64StoreShotsTest renders login, home, live and film detail at 1080x1920 in ar-EG.
+
