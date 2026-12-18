@@ -633,3 +633,6 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - One film, one connection: the resume position is passed to setMediaItem(item, startAt) instead of a seekTo after prepare, because a seek on a progressive stream closes the first HTTP request and opens a second one - which a panel counts as a second connection. Any candidate switch now stops and clears the previous media item first.
 - App exit closes the stream: a lifecycle observer on the player screen stops the player and evicts the socket pool on ON_STOP, so leaving the app ends the session even before composition is disposed; ON_START re-prepares if the player is idle.
 
+## 1.0.74
+- No idle sockets: the API OkHttp client and Coil's image client both use ConnectionPool(0, 1s), so a finished request closes its socket instead of being kept alive for five minutes. A panel that counts every open socket from the line was seeing the film's API socket plus the stream socket as two connections for one film. The player also evicts idle sockets right before it prepares the stream.
+

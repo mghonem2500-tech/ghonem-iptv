@@ -32,6 +32,13 @@ class GhonemApp : Application(), ImageLoaderFactory {
     }
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
+        // Artwork sockets are not kept alive either: a poster request that finishes must not
+        // leave a socket open on the provider's line, where it counts as a connection.
+        .okHttpClient {
+            okhttp3.OkHttpClient.Builder()
+                .connectionPool(okhttp3.ConnectionPool(0, 1, java.util.concurrent.TimeUnit.SECONDS))
+                .build()
+        }
         .memoryCache {
             MemoryCache.Builder(this)
                 .maxSizePercent(0.12)

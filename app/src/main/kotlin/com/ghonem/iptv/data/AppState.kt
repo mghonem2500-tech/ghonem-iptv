@@ -34,10 +34,17 @@ class AppState(context: Context) {
     private val appContext = context.applicationContext
     val store = Store(context)
 
+    /**
+     * No idle sockets are kept. OkHttp's default pool holds a finished request's socket open for
+     * five minutes, and a provider panel counts every open socket from the line as a connection:
+     * the API socket left by opening the film plus the stream's own socket reads as two
+     * connections for one film. With an empty pool a finished API call closes its socket at once.
+     */
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(25, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
+        .connectionPool(okhttp3.ConnectionPool(0, 1, TimeUnit.SECONDS))
         .build()
 
     private val api = XtreamApi(client)
