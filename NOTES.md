@@ -626,3 +626,6 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - Low-memory pass: Coil memory cache 20% -> 12% of app memory, disk cache 200MB -> 64MB; the parsed guide is trimmed to a 48-hour window after parsing (a full XMLTV can be tens of thousands of programmes). Player release and connection eviction from 1.0.70 are in this build too.
 - APK 13,362,755 bytes. Composition: dex 26.6MB across classes.dex/classes3.dex/classes4.dex (compressed to most of the archive), res 2.9MB, no native libs.
 
+## 1.0.72
+- Expiry notice: a small card (max 320dp, 74% width) on the dark palette with a gold-to-violet hairline border and a soft violet glow, the app logo as its badge, gold title, 12sp body, and the two actions side by side («حسنا» and «تواصل معنا عبر واتساب»).
+

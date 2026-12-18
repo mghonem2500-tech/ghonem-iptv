@@ -1,7 +1,7 @@
 {
-  "versionCode": 10071,
-  "versionName": "1.0.71",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.71/GhonemIPTV-1.0.71.apk",
-  "sha256": "2eff13f6c1f21dac8a4218287b995ee9c254f89f65d197f59e3a3205059ad37c",
-  "notes": "تخفيف استهلاك الذاكرة على الأجهزة الضعيفة: ذاكرة مؤقتة أصغر للصور، وحد أقصى لملف الدليل المحفوظ، وإغلاق البث عند الخروج من المشغل."
+  "versionCode": 10072,
+  "versionName": "1.0.72",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.72/GhonemIPTV-1.0.72.apk",
+  "sha256": "6023ea984ad2fe996bebc20900e2173faf10c318c942f643e20ae9e4df940e47",
+  "notes": "نافذة الاشتراك بقت أصغر وأشيك: كارت داكن بحدود ذهبية وشعار التطبيق، ونوع خط أصغر، والزرين جنب بعض."
 }
