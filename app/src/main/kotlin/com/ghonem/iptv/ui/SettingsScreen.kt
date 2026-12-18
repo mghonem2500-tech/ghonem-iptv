@@ -203,6 +203,9 @@ private fun SettingsSectionScreen(state: AppState, section: String, onBack: () -
                     }
                     item {
                         SettingsCard(stringResource(R.string.group_behaviour), version) {
+                            SwitchRow(stringResource(R.string.set_weak_mode), state.weakMode) {
+                                if (state.weakMode) state.disableWeakMode() else state.enableWeakMode()
+                            }
                             SwitchRow(stringResource(R.string.set_guide), state.epgOn) {
                                 state.setEpgEnabled(!state.epgOn)
                             }

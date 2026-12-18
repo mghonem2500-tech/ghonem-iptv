@@ -80,7 +80,7 @@ object Epg {
                     XmlPullParser.END_TAG -> if (parser.name == "programme") {
                         val id = channelId
                         val name = title
-                        if (id != null && !name.isNullOrBlank() && stop > start) {
+                        if (id != null && !name.isNullOrBlank() && start > 0L && stop > start) {
                             out.getOrPut(id) { ArrayList() }.add(
                                 Programme(id, name.trim(), desc?.trim(), start, stop)
                             )

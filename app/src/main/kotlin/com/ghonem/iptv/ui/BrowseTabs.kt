@@ -169,6 +169,12 @@ fun LiveTab(state: AppState, onPlay: (PlayRequest) -> Unit, initialCategory: Cat
     }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(category.name, onBack = { selected = null })
+        if (state.weakDetected && !state.weakBannerDismissed && !state.weakMode) {
+            WeakBanner(
+                onEnable = { state.enableWeakMode() },
+                onDismiss = { state.dismissWeakBanner() }
+            )
+        }
         if (state.epgOn) {
             Row(
                 modifier = Modifier
@@ -183,7 +189,7 @@ fun LiveTab(state: AppState, onPlay: (PlayRequest) -> Unit, initialCategory: Cat
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .clip(RoundedCornerShape(Radius.s))
-                        .tvClickable { state.ensureEpg(); guideOpen = true }
+                        .tvClickable { state.ensureEpg(true); guideOpen = true }
                         .padding(horizontal = Space.m, vertical = Space.xs)
                 )
                 Spacer(Modifier.weight(1f))

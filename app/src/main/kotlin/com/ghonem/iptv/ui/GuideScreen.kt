@@ -273,3 +273,48 @@ fun PinPrompt(onDismiss: () -> Unit, onSubmit: (String) -> Boolean) {
         }
     )
 }
+
+/**
+ * The weak-connection offer. It is a row in the screen's own layout, not a dialog and not a
+ * window of its own, so it cannot cover the player or block a control, and nothing in it can
+ * leave the app stuck.
+ */
+@Composable
+fun WeakBanner(onEnable: () -> Unit, onDismiss: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Space.l, vertical = Space.xs)
+            .clip(RoundedCornerShape(Radius.m))
+            .background(Palette.SurfaceHigh)
+            .padding(horizontal = Space.m, vertical = Space.s),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            stringResource(R.string.weak_banner_title),
+            color = Palette.Text,
+            fontSize = Type.label.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            stringResource(R.string.weak_banner_action),
+            color = Palette.Violet,
+            fontSize = Type.label.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .clip(RoundedCornerShape(Radius.s))
+                .tvClickable(onClick = onEnable)
+                .padding(horizontal = Space.m, vertical = Space.xs)
+        )
+        Text(
+            "\u2715",
+            color = Palette.TextDim,
+            fontSize = Type.label.sp,
+            modifier = Modifier
+                .clip(RoundedCornerShape(Radius.s))
+                .tvClickable(onClick = onDismiss)
+                .padding(horizontal = Space.s, vertical = Space.xs)
+        )
+    }
+}

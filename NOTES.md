@@ -607,3 +607,8 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - Parental lock, off by default: a 4-digit PIN stored as a salted SHA-256 (Pin.kt, per-install salt), locking whole categories and individual channels; a locked channel shows a padlock and asks for the PIN. Recovery without a reinstall: the subscription password clears the PIN and every lock.
 - Both switches live in Settings; the home screen is untouched.
 
+## 1.0.67
+- Weak connection mode (session only, never persisted): WeakNet.kt decides from a rolling window (rebuffer ratio AND buffer starvation together, with confirmation and recovery windows) so a slow second or a channel that takes a moment to start never triggers it. The offer is an inline row at the top of the live channels screen with an enable button and a close control; it disappears when the connection recovers and stays dismissed once closed. Mode effects: longer pre-buffer, no background guide refresh until the guide is opened, automatic failover between the two servers on a failed load, and a manual switch in Settings.
+- Epg.kt: a programme whose start time cannot be parsed is no longer admitted at epoch 0 (caught by EpgParserTest).
+- Tests added: EpgParserTest (6), PinTest (6).
+

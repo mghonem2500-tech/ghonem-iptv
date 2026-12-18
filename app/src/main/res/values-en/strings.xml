@@ -252,4 +252,8 @@
     <string name="pin_reset_wrong">Wrong password</string>
     <string name="lock_item">Lock</string>
     <string name="unlock_item">Unlock</string>
+
+    <string name="weak_banner_title">Your internet connection is weak</string>
+    <string name="weak_banner_action">Weak connection mode</string>
+    <string name="set_weak_mode">Weak connection mode</string>
 </resources>

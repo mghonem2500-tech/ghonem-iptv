@@ -252,4 +252,8 @@
     <string name="pin_reset_wrong">كلمة المرور غير صحيحة</string>
     <string name="lock_item">قفل</string>
     <string name="unlock_item">فتح القفل</string>
+
+    <string name="weak_banner_title">اتصالك بالإنترنت ضعيف</string>
+    <string name="weak_banner_action">وضع الاتصال الضعيف</string>
+    <string name="set_weak_mode">وضع الاتصال الضعيف</string>
 </resources>

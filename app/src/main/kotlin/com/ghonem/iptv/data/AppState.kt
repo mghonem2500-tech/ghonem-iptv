@@ -1132,12 +1132,14 @@ class AppState(context: Context) {
     fun setEpgEnabled(v: Boolean) {
         store.setEpgEnabled(v)
         epgOn = v
-        if (v) ensureEpg()
+        if (v) ensureEpg(true)
     }
 
     /** Loads the provider's XMLTV once per server; a panel with no guide is remembered as such. */
-    fun ensureEpg() {
+    fun ensureEpg(force: Boolean = false) {
         if (!epgOn || epgBusy) return
+        // Weak mode does not fetch the guide in the background; opening the guide asks for it.
+        if (weakMode && !force) return
         val index = store.serverIndex()
         if (epgServer == index) return
         val u = user
@@ -1207,10 +1209,54 @@ class AppState(context: Context) {
     fun setBufferLevel(value: Int) = store.setBufferLevel(value)
 
     /** Buffer windows in milliseconds for the three settings. */
-    fun bufferDurations(): IntArray = when (store.bufferLevel()) {
+    fun bufferDurations(): IntArray = if (weakMode) {
+        // Weak mode starts playback a moment later and then runs without stalling.
+        intArrayOf(45_000, 90_000, 6_000, 12_000)
+    } else when (store.bufferLevel()) {
         0 -> intArrayOf(10_000, 20_000, 2_000, 4_000)
         2 -> intArrayOf(60_000, 120_000, 5_000, 10_000)
         else -> intArrayOf(25_000, 50_000, 3_000, 6_000)
+    }
+
+    // ---- weak connection ----
+    val weakNet = WeakNet()
+    var weakDetected by mutableStateOf(false)
+        internal set
+    var weakBannerDismissed by mutableStateOf(false)
+        private set
+    /** Session only: on while the app is open, off again at the next start. Never persisted. */
+    var weakMode by mutableStateOf(false)
+        private set
+
+    /** One playback measurement, about once a second while a stream is open. */
+    fun notePlayback(playing: Boolean, buffering: Boolean, bufferedAheadMs: Long) {
+        weakNet.sample(System.currentTimeMillis(), playing, buffering, bufferedAheadMs)
+        if (weakNet.weak != weakDetected) {
+            weakDetected = weakNet.weak
+            if (!weakDetected) weakBannerDismissed = false
+        }
+    }
+
+    fun dismissWeakBanner() {
+        weakBannerDismissed = true
+    }
+
+    fun enableWeakMode() {
+        weakMode = true
+        weakBannerDismissed = true
+    }
+
+    fun disableWeakMode() {
+        weakMode = false
+    }
+
+    /** In weak mode the next server is tried once, and only when a load actually failed. */
+    private fun failoverIfWeak() {
+        if (!weakMode || switching || busy) return
+        val current = store.serverIndex()
+        val next = if (current == 0) 1 else 0
+        if (next !in Servers.list.indices) return
+        switchServer(next)
     }
 
     fun recentSearches(scope: Int = 0): List<String> = store.recentSearches(scope)
@@ -1275,6 +1321,7 @@ class AppState(context: Context) {
     /** Catalogue, film and series failures after a working login. */
     private fun loadFailure(e: Throwable, server: ServerConfig): String {
         Log.w(LOG_TAG, "load failed on " + server.id + " | " + Redact.throwable(e))
+        if (Connectivity.hasNetwork(appContext)) failoverIfWeak()
         return if (!Connectivity.hasNetwork(appContext)) Messages.noNetwork(appContext) else Messages.loadFailed(appContext)
     }
 

@@ -248,6 +248,18 @@ fun PlayerScreen(
     var endNote by remember(request.key) { mutableStateOf<String?>(null) }
     val latestNext = rememberUpdatedState(nextEpisode)
     val resumeAt = remember(request.key) { state.resumeFor(request.key) }
+    // One measurement a second feeds the weak-connection window. Nothing here changes playback;
+    // it only reports what the player is doing.
+    androidx.compose.runtime.LaunchedEffect(player) {
+        while (true) {
+            state.notePlayback(
+                playing = player.isPlaying,
+                buffering = player.playbackState == androidx.media3.common.Player.STATE_BUFFERING,
+                bufferedAheadMs = player.bufferedPosition - player.currentPosition
+            )
+            kotlinx.coroutines.delay(1000)
+        }
+    }
     var showResume by remember(request.key) { mutableStateOf(resumeAt > 5000L) }
     val audio = remember(context) { context.getSystemService(android.content.Context.AUDIO_SERVICE) as? AudioManager }
     var gestureLabel by remember { mutableStateOf<String?>(null) }
