@@ -48,7 +48,10 @@ private fun storeState(): AppState {
         .map { "android.resource://com.ghonem.iptv/drawable/" + it }
     fun art(i: Int) = arts[i % arts.size]
     s.live = (101..112).mapIndexed { i, id -> LiveChannel(id, "قناة " + id, art(i), "1", null) }
-    s.vodCats = listOf(Category("10", "أفلام عربية"), Category("11", "أفلام أجنبية"))
+    s.vodCats = listOf(
+        Category("10", "أفلام عربية"), Category("11", "أفلام أجنبية"), Category("12", "أفلام هندية"),
+        Category("13", "أفلام تركية"), Category("14", "أفلام أنيميشن"), Category("15", "أفلام كلاسيكية")
+    )
     s.vod = (201..212).mapIndexed { i, id ->
         VodItem(id, "فيلم " + id, art(i + 1), "7." + (id % 9), "mp4", "10", null, 1_700_000_000L + id)
     }
@@ -70,7 +73,7 @@ private fun shot(name: String, block: @androidx.compose.runtime.Composable () ->
         }
     }
     var waited = 0
-    while (waited < 1600) {
+    while (waited < 2600) {
         shadowOf(Looper.getMainLooper()).idle()
         Thread.sleep(50)
         waited += 50
@@ -82,7 +85,14 @@ private fun shot(name: String, block: @androidx.compose.runtime.Composable () ->
     )
     view.layout(0, 0, 1080, 1920)
     shadowOf(Looper.getMainLooper()).idle()
+    // Draw twice: artwork loads through an async image loader, and the first pass can land
+    // before a decoded bitmap is attached.
     val bitmap = Bitmap.createBitmap(1080, 1920, Bitmap.Config.ARGB_8888)
+    view.draw(Canvas(bitmap))
+    shadowOf(Looper.getMainLooper()).idle()
+    Thread.sleep(400)
+    shadowOf(Looper.getMainLooper()).idle()
+    view.invalidate()
     view.draw(Canvas(bitmap))
     val dir = File("build/store64")
     dir.mkdirs()
@@ -111,6 +121,11 @@ class V64StoreShotsTest {
     @Test
     fun live() {
         shot("store-3-live") { HomeScreen(storeState(), onPlay = {}, initialTab = 1) }
+    }
+
+    @Test
+    fun movies() {
+        shot("store-4-movies") { HomeScreen(storeState(), onPlay = {}, initialTab = 2) }
     }
 
     @Test
