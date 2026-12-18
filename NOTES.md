@@ -636,3 +636,6 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 ## 1.0.74
 - No idle sockets: the API OkHttp client and Coil's image client both use ConnectionPool(0, 1s), so a finished request closes its socket instead of being kept alive for five minutes. A panel that counts every open socket from the line was seeing the film's API socket plus the stream socket as two connections for one film. The player also evicts idle sockets right before it prepares the stream.
 
+## 1.0.75
+- Seek path: the media data source sends "Connection: close" on every request, so the request that a seek replaces is closed by the server instead of sitting in HttpURLConnection's keep-alive cache while the seek's Range request opens. Live playback is unaffected (it is one long request).
+

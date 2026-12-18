@@ -1,7 +1,7 @@
 {
-  "versionCode": 10074,
-  "versionName": "1.0.74",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.74/GhonemIPTV-1.0.74.apk",
-  "sha256": "6b9b22563d46279907c9b88fec07bd1eb572b12301e7e9e988beaef20e0a3962",
-  "notes": "اتصالات الشبكة بقت تتقفل بعد كل طلب: مفيش سوكت بيفضل مفتوح على سيرفر المزوّد بعد ما الطلب يخلص، فالفيلم بياخد اتصال واحد."
+  "versionCode": 10075,
+  "versionName": "1.0.75",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.75/GhonemIPTV-1.0.75.apk",
+  "sha256": "fff516c1690fe95ed5132ffbc99958bfe6f8f71cece14c28e26462cf41d0e639",
+  "notes": "تقديم الفيلم بقى يقفل الطلب القديم: كل طلب بث بيتقفل بعد ما يخلص، فمفيش اتصال قديم بيفضل مفتوح بعد القفزة."
 }

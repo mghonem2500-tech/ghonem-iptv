@@ -207,6 +207,11 @@ fun PlayerScreen(
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15000)
             .setReadTimeoutMs(20000)
+            // A seek closes the current request and opens a new one with a Range header. The
+            // media stack runs on HttpURLConnection, whose keep-alive cache holds the finished
+            // socket for seconds while the new one is open, and a panel counts both. Asking the
+            // server to close each request means the old socket is gone before the seek counts.
+            .setDefaultRequestProperties(mapOf("Connection" to "close"))
         val buffer = state.bufferDurations()
         ExoPlayer.Builder(context)
             .setRenderersFactory(
