@@ -616,3 +616,6 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - Player watermark: the artwork the user sent (res/drawable-nodpi/watermark.jpg), 56dp at 35% opacity, bottom-start, drawn before the gesture layer and the controls so every control paints over it, with no pointer input of its own. Visible only while playing and only on the player screen.
 - User-Agent: UserAgents.APP = "GhonemTv/" + BuildConfig.VERSION_NAME, tried first; the panel-whitelisted okhttp/3.8.0 value stays in ALL as the fallback. NOTE: the okhttp/3.8.0 string is a header constant, not the library version - the app resolves okhttp 4.12.1.
 
+## 1.0.69
+- Only the watermark: 1.0.68's User-Agent branding is reverted in full, so every request the app makes to a provider carries exactly what it carried before, streams included. The app still ships okhttp 4.12.1; the "okhttp/3.8.0" header string is unchanged and intentional.
+
