@@ -642,3 +642,9 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 ## 1.0.76
 - Keep screen on: FLAG_KEEP_SCREEN_ON is set on the activity window while the player reports isPlaying, and cleared when playback stops or the player screen is disposed. The view-level keepScreenOn stays as a second line. Previously only the PlayerView carried the flag, and a re-attached view drops it, so the screen timed out mid-playback.
 
+## Standing rule (18 Dec 2026)
+- v1.0.76 is permanent. Its tag, its release and its APK asset are never deleted, replaced or
+  re-uploaded: it is the base download link given to people who do not have the app. Releases are
+  never pruned again; every new version goes to a new tag beside it. The publish routine no longer
+  deletes anything. Changing anything about that release needs the user's word first.
+
