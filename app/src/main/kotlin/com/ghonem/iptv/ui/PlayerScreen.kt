@@ -409,6 +409,11 @@ fun PlayerScreen(
         }
         player.addListener(listener)
         onDispose {
+            // Close the stream before releasing: stop, clear the media item, release, and drop
+            // the app keep-alive sockets, so nothing of this session outlives the exit.
+            runCatching { player.stop() }
+            runCatching { player.clearMediaItems() }
+            state.releaseStreamConnections()
             player.removeListener(listener)
             val position = player.currentPosition
             val duration = player.duration

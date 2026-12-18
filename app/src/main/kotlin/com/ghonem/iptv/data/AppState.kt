@@ -1219,6 +1219,16 @@ class AppState(context: Context) {
     }
 
     // ---- weak connection ----
+    /**
+     * Called when the player closes. Every exit path ends in the same onClose, the player
+     * screen then leaves composition and releases its player. What can outlive that is the
+     * app's own HTTP client, whose keep-alive sockets keep a line looking active on a panel,
+     * so those are dropped here as well.
+     */
+    fun releaseStreamConnections() {
+        runCatching { client.connectionPool.evictAll() }
+    }
+
     val weakNet = WeakNet()
     var weakDetected by mutableStateOf(false)
         internal set

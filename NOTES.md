@@ -619,3 +619,6 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 ## 1.0.69
 - Only the watermark: 1.0.68's User-Agent branding is reverted in full, so every request the app makes to a provider carries exactly what it carried before, streams included. The app still ships okhttp 4.12.1; the "okhttp/3.8.0" header string is unchanged and intentional.
 
+## 1.0.70
+- Player exit: onDispose now stops the player, clears its media items, releases it and evicts the app's OkHttp keep-alive pool (AppState.releaseStreamConnections), so no socket of the session survives the close. Every exit path (the ✕, the back gesture, the system back) ends in the same onClose, so all of them run this.
+

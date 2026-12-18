@@ -1,7 +1,7 @@
 {
-  "versionCode": 10069,
-  "versionName": "1.0.69",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.69/GhonemIPTV-1.0.69.apk",
-  "sha256": "db72c9566ea5bbcaa6ffce24a98d9b4f44ff0f4a69b7d96e992b7788a50d207f",
-  "notes": "علامة مائية صغيرة بشعار GhonemTv أسفل شاشة الفيديو أثناء التشغيل، تحت أزرار التحكم ولا تمنع أي لمس."
+  "versionCode": 10070,
+  "versionName": "1.0.70",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.70/GhonemIPTV-1.0.70.apk",
+  "sha256": "2354fe7f49d92801dfb43eeaaa68b215665e5fbc6569a10ca75072446e8bd5cd",
+  "notes": "إغلاق البث عند الخروج من المشغل: إيقاف المشغل وتحريره وإغلاق الاتصالات الباقية، فلا تبقى الجلسة مفتوحة على لوحة المزوّد."
 }
