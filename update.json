@@ -1,7 +1,7 @@
 {
-  "versionCode": 10058,
-  "versionName": "1.0.58",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.58/GhonemIPTV-1.0.58.apk",
-  "sha256": "4ddb1cf0fbee8359c7333816df4d6b76e3b943c4de907b42a7f85b0177524b61",
-  "notes": "أزرار السيرفرين بقت فوق جنب صورة الحساب في نفس الصف، والمربعات الأربعة الكبيرة اتشالت من الرئيسية فالمحتوى بقى يبدأ من أول الشاشة. ومؤشر الاتصال في الإعدادات بقى يقول «لسه ما اتحملش فحص» بدل الرسالة القديمة."
+  "versionCode": 10059,
+  "versionName": "1.0.59",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.59/GhonemIPTV-1.0.59.apk",
+  "sha256": "aceb3ce6b98a8945043b4e7d74abbe243a224f156225be39c76f43bbe1078228",
+  "notes": "أزرار السيرفرين بقت في نفس صف الأيقونات جنب صورة الحساب على أي مقاس موبايل، ومعاها كل الأزرار من غير ما يتقطع أي حاجة، والمربعات الأربعة لسه مشيلة من الرئيسية."
 }

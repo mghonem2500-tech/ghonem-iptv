@@ -566,3 +566,7 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - Connection row: the "not checked" state now reads «لسه ما اتحملش فحص» instead of the old no-reply sentence.
 - Renders: V59ShotsTest (360dp phone, 1920x1080 TV).
 
+## 1.0.59
+- Pills stay in the control row at every width: a `dense` Pill (10sp label, 4dp horizontal padding) is used under 390dp, the avatar and round buttons drop to 34dp there, and the tagline line is dropped on a narrow phone. Verified at 360dp: gear, bell, search, avatar, both pills and the logo all in one row, nothing clipped.
+- The narrow fallback row from 1.0.58 is gone.
+

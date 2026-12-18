@@ -450,9 +450,10 @@ private fun TopBar(
             // read as part of it instead of a separate block under the logo. On a phone too narrow
             // for that (under 390dp) they keep a compact row of their own rather than pushing the
             // last button off the screen.
-            if (!narrow) {
-                ServerPills(state)
-            }
+            // The server pills sit in the controls row, right beside the avatar, at every width.
+            // On a narrow phone everything in the row shrinks a step instead of anything moving
+            // out or getting clipped.
+            ServerPills(state, dense = narrow)
             Box(
                 modifier = Modifier
                     .size(if (narrow) 34.dp else 40.dp)
@@ -478,7 +479,7 @@ private fun TopBar(
         }
         // Landscape: every line of chrome pushes content off a short screen, so the tagline
         // is dropped there and the pills sit straight under the title row.
-        if (!compact) {
+        if (!compact && !narrow) {
             Text(
                 stringResource(R.string.app_tagline),
                 color = Palette.TextFaint,
@@ -487,10 +488,6 @@ private fun TopBar(
                 modifier = Modifier.padding(top = 2.dp)
             )
             Spacer(Modifier.height(Space.m))
-        }
-        if (narrow) {
-            Spacer(Modifier.height(Space.xs))
-            ServerPills(state)
         }
         val errorText = state.error
         if (!errorText.isNullOrBlank()) {
@@ -502,7 +499,7 @@ private fun TopBar(
 
 /** The two server buttons, in one place so both layouts use the same look and the same action. */
 @Composable
-private fun ServerPills(state: AppState) {
+private fun ServerPills(state: AppState, dense: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Servers.list.forEachIndexed { index, server ->
             Pill(
@@ -510,6 +507,7 @@ private fun ServerPills(state: AppState) {
                 selected = index == state.serverIndex,
                 enabled = !state.busy,
                 compact = true,
+                dense = dense,
                 onClick = { state.switchServer(index) }
             )
             Spacer(Modifier.width(Space.xs))
