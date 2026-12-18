@@ -586,6 +586,6 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - NOTE: the fix only helps from 1.0.62 onwards; a phone on 1.0.60 or 1.0.61 still has the old check and needs 1.0.62 installed once by hand.
 
 ## Release policy (Dec 18, latest instruction)
-- Keep only the newest two releases. /tmp/pub_keep.py prunes after every publish (KEEP_RELEASES = 2), highest version code kept. The old "never delete a release" rule is superseded by the user's own instruction; releases 1.0.38-1.0.60 were deleted on that instruction.
-- The updater must never assume an older release exists: it compares the newest published versionCode against the installed one (Updater.check / pickNewest).
+- Keep exactly one release: /tmp/pub_keep.py prunes after every publish (KEEP_RELEASES = 1), highest version code kept. Every older rule about keeping releases is superseded by the user's own instruction; releases 1.0.38-1.0.61 were deleted on that instruction.
+- The updater must never assume an older release exists, and it must work with a single release in the list: it compares the newest published versionCode against the installed one (Updater.check / pickNewest), covered by UpdaterChoiceTest including the one-release case.
 

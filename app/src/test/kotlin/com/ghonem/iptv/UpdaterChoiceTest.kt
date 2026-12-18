@@ -45,4 +45,16 @@ class UpdaterChoiceTest {
     fun theInstalledVersionIsNeverOfferedToItself() {
         assertNull(Updater.pickNewest(listOf(info(10061)), 10061))
     }
+
+    @Test
+    fun aSingleReleaseIsStillOffered() {
+        // The repository keeps exactly one release now: the newest, with its APK.
+        val only = listOf(info(10063))
+        assertEquals(10063, Updater.pickNewest(only, 10062)?.versionCode)
+    }
+
+    @Test
+    fun aSingleReleaseEqualToTheInstalledOneIsNotOffered() {
+        assertNull(Updater.pickNewest(listOf(info(10062)), 10062))
+    }
 }
