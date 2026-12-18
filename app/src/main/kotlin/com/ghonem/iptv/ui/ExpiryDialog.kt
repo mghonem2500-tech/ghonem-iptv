@@ -178,22 +178,27 @@ fun ExpiryCard(daysLeft: Int, expiryDate: String?, onDismiss: () -> Unit) {
  * Opens the renewal chat. WhatsApp's own scheme first, the wa.me page second, and a plain
  * sentence if the phone can do neither. A missing app must never take the app down.
  */
-fun openRenewalWhatsApp(context: Context) {
-    val text = Uri.encode(Messages.renewalText(context))
+fun openWhatsApp(context: Context, phone: String, text: String): Boolean {
+    val encoded = Uri.encode(text)
     val targets = listOf(
-        "whatsapp://send?phone=" + Messages.RENEW_PHONE + "&text=" + text,
-        "https://wa.me/" + Messages.RENEW_PHONE + "?text=" + text
+        "whatsapp://send?phone=" + phone + "&text=" + encoded,
+        "https://wa.me/" + phone + "?text=" + encoded
     )
     for (target in targets) {
         try {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(target))
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
-            return
+            return true
         } catch (e: Throwable) {
             // fall through to the next way of opening the chat
         }
     }
+    return false
+}
+
+fun openRenewalWhatsApp(context: Context) {
+    if (openWhatsApp(context, Messages.RENEW_PHONE, Messages.renewalText(context))) return
     try {
         android.widget.Toast.makeText(context, Messages.whatsappMissing(context), android.widget.Toast.LENGTH_SHORT).show()
     } catch (e: Throwable) {

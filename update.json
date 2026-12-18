@@ -1,7 +1,7 @@
 {
-  "versionCode": 10062,
-  "versionName": "1.0.62",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.62/GhonemIPTV-1.0.62.apk",
-  "sha256": "be9bb7aad180e75c4c0c934a80014b05e6bfc0cfe130aeedced0e457cb13dc39",
-  "notes": "اتصلح إشعار التحديث: التطبيق بقى يقارن أحدث إصدار منشور فعلاً برقم النسخة المثبتة، بدل ما يعتمد على إشارة «latest» اللي جيت هاب بيحرّكها على حسب تاريخ النشر."
+  "versionCode": 10063,
+  "versionName": "1.0.63",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.63/GhonemIPTV-1.0.63.apk",
+  "sha256": "63cca99c55c8b46d2c4cefeaa027e9a757a381f163e0e5876e6d009fba7cfda5",
+  "notes": "في شاشة الدخول بقى في سطر تحت زر الدخول للاستفسار عن الاشتراك عبر واتساب، بيفتح محادثة واتساب برسالة جاهزة، ولو واتساب مش متثبت بيظهر الرقم مع إمكانية نسخه."
 }

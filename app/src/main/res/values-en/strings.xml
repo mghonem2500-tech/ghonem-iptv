@@ -230,4 +230,9 @@
     <string name="conn_offline_detail">The device is offline</string>
     <string name="conn_not_checked_detail">Not measured yet</string>
     <string name="server_tap_to_switch">Tap to switch to %1$s</string>
+    <string name="login_whatsapp">Ask about a subscription on WhatsApp</string>
+    <string name="login_whatsapp_text">Hello, I would like to subscribe to the IPTV player.</string>
+    <string name="login_whatsapp_number">WhatsApp number: %1$s</string>
+    <string name="login_whatsapp_copy">Copy the number</string>
+    <string name="login_whatsapp_copied">Number copied</string>
 </resources>

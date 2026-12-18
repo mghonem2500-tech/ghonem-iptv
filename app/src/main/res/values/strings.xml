@@ -230,4 +230,9 @@
     <string name="conn_offline_detail">الجهاز غير متصل بالإنترنت</string>
     <string name="conn_not_checked_detail">لم يتم الفحص بعد</string>
     <string name="server_tap_to_switch">اضغط للتحويل إلى %1$s</string>
+    <string name="login_whatsapp">للاستفسار عن الاشتراك عبر واتساب</string>
+    <string name="login_whatsapp_text">السلام عليكم، أرغب في الاشتراك في مشغل IPTV.</string>
+    <string name="login_whatsapp_number">رقم واتساب: %1$s</string>
+    <string name="login_whatsapp_copy">نسخ الرقم</string>
+    <string name="login_whatsapp_copied">تم نسخ الرقم</string>
 </resources>

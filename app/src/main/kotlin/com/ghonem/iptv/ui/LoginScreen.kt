@@ -209,6 +209,61 @@ fun LoginScreen(
                     onClick = { state.login(username.trim(), password, "") }
                 )
             }
+            // Secondary on purpose: someone without a subscription needs a way to ask for one,
+            // and this must never compete with the login button above it.
+            var numberShown by remember { mutableStateOf(false) }
+            val loginContext = androidx.compose.ui.platform.LocalContext.current
+            Spacer(Modifier.height(Space.m))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(Radius.s))
+                    .tvClickable {
+                        val prefill = loginContext.getString(R.string.login_whatsapp_text)
+                        val opened = openWhatsApp(loginContext, com.ghonem.iptv.data.Messages.RENEW_PHONE, prefill)
+                        if (!opened) numberShown = true
+                    }
+                    .padding(horizontal = Space.m, vertical = Space.s)
+            ) {
+                Text(
+                    stringResource(R.string.login_whatsapp),
+                    color = Palette.TextDim,
+                    fontSize = Type.caption.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
+            if (numberShown) {
+                AlertDialog(
+                    onDismissRequest = { numberShown = false },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            val clipboard = loginContext.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                                as? android.content.ClipboardManager
+                            clipboard?.setPrimaryClip(
+                                android.content.ClipData.newPlainText("whatsapp", "+" + com.ghonem.iptv.data.Messages.RENEW_PHONE)
+                            )
+                            android.widget.Toast.makeText(
+                                loginContext,
+                                loginContext.getString(R.string.login_whatsapp_copied),
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                            numberShown = false
+                        }) { Text(stringResource(R.string.login_whatsapp_copy), color = Palette.Violet) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { numberShown = false }) {
+                            Text(stringResource(R.string.cancel), color = Palette.TextDim)
+                        }
+                    },
+                    title = { Text(stringResource(R.string.whatsapp_missing), color = Palette.Text) },
+                    text = {
+                        Text(
+                            stringResource(R.string.login_whatsapp_number, "+" + com.ghonem.iptv.data.Messages.RENEW_PHONE),
+                            color = Palette.TextDim
+                        )
+                    },
+                    containerColor = Palette.Surface
+                )
+            }
             val message = state.error
             if (message != null) {
                 Spacer(Modifier.height(Space.l))

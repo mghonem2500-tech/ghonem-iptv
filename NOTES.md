@@ -589,3 +589,7 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - Keep exactly one release: /tmp/pub_keep.py prunes after every publish (KEEP_RELEASES = 1), highest version code kept. Every older rule about keeping releases is superseded by the user's own instruction; releases 1.0.38-1.0.61 were deleted on that instruction.
 - The updater must never assume an older release exists, and it must work with a single release in the list: it compares the newest published versionCode against the installed one (Updater.check / pickNewest), covered by UpdaterChoiceTest including the one-release case.
 
+## 1.0.63
+- Login screen: a secondary WhatsApp line under the login button («للاستفسار عن الاشتراك عبر واتساب»), opening a chat with Messages.RENEW_PHONE (201020054085) and a prefilled MSA message. openWhatsApp() in ExpiryDialog.kt now returns whether it could open (whatsapp:// then wa.me); if neither works the screen shows a dialog with the number and a copy button.
+- Render: V63LoginShotsTest (v63-login.png).
+
