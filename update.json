@@ -1,7 +1,7 @@
 {
-  "versionCode": 10070,
-  "versionName": "1.0.70",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.70/GhonemIPTV-1.0.70.apk",
-  "sha256": "2354fe7f49d92801dfb43eeaaa68b215665e5fbc6569a10ca75072446e8bd5cd",
-  "notes": "إغلاق البث عند الخروج من المشغل: إيقاف المشغل وتحريره وإغلاق الاتصالات الباقية، فلا تبقى الجلسة مفتوحة على لوحة المزوّد."
+  "versionCode": 10071,
+  "versionName": "1.0.71",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.71/GhonemIPTV-1.0.71.apk",
+  "sha256": "2eff13f6c1f21dac8a4218287b995ee9c254f89f65d197f59e3a3205059ad37c",
+  "notes": "تخفيف استهلاك الذاكرة على الأجهزة الضعيفة: ذاكرة مؤقتة أصغر للصور، وحد أقصى لملف الدليل المحفوظ، وإغلاق البث عند الخروج من المشغل."
 }

@@ -622,3 +622,7 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 ## 1.0.70
 - Player exit: onDispose now stops the player, clears its media items, releases it and evicts the app's OkHttp keep-alive pool (AppState.releaseStreamConnections), so no socket of the session survives the close. Every exit path (the ✕, the back gesture, the system back) ends in the same onClose, so all of them run this.
 
+## 1.0.71
+- Low-memory pass: Coil memory cache 20% -> 12% of app memory, disk cache 200MB -> 64MB; the parsed guide is trimmed to a 48-hour window after parsing (a full XMLTV can be tens of thousands of programmes). Player release and connection eviction from 1.0.70 are in this build too.
+- APK 13,362,755 bytes. Composition: dex 26.6MB across classes.dex/classes3.dex/classes4.dex (compressed to most of the archive), res 2.9MB, no native libs.
+

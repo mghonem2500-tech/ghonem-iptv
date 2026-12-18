@@ -1176,7 +1176,12 @@ class AppState(context: Context) {
                 failed = true
                 Log.w(LOG_TAG, "guide fetch failed | " + Redact.throwable(e))
             }
-            epg = loaded
+            // Keep a day and a half of schedule: a full XMLTV can be tens of thousands of
+            // programmes, and the rest is never looked at on a low-memory device.
+            val cut = System.currentTimeMillis() - 12L * 60L * 60L * 1000L
+            val ceiling = System.currentTimeMillis() + 36L * 60L * 60L * 1000L
+            epg = loaded.mapValues { (_, list) -> list.filter { it.stopMs > cut && it.startMs < ceiling } }
+                .filterValues { it.isNotEmpty() }
             epgServer = if (failed) -1 else index
             epgNoGuide = loaded.isEmpty()
             epgError = if (failed) Messages.loadFailed(appContext) else null

@@ -34,13 +34,13 @@ class GhonemApp : Application(), ImageLoaderFactory {
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
         .memoryCache {
             MemoryCache.Builder(this)
-                .maxSizePercent(0.20)
+                .maxSizePercent(0.12)
                 .build()
         }
         .diskCache {
             DiskCache.Builder()
                 .directory(cacheDir.resolve("posters"))
-                .maxSizeBytes(200L * 1024L * 1024L)
+                .maxSizeBytes(64L * 1024L * 1024L)
                 .build()
         }
         .respectCacheHeaders(false)
