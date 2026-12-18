@@ -203,6 +203,9 @@ private fun SettingsSectionScreen(state: AppState, section: String, onBack: () -
                     }
                     item {
                         SettingsCard(stringResource(R.string.group_behaviour), version) {
+                            SwitchRow(stringResource(R.string.set_guide), state.epgOn) {
+                                state.setEpgEnabled(!state.epgOn)
+                            }
                             SwitchRow(stringResource(R.string.set_autoplay), state.autoplayNext()) {
                                 state.setAutoplayNext(!state.autoplayNext()); version++
                             }
@@ -515,11 +518,71 @@ private fun ExternalPlayerRow(state: AppState, version: Int, onChanged: () -> Un
 @Composable
 private fun ParentalRows(state: AppState, version: Int, onChanged: () -> Unit) {
     var editingPin by remember { mutableStateOf(false) }
+    var resetting by remember { mutableStateOf(false) }
+    var resetPass by remember { mutableStateOf("") }
+    var resetWrong by remember { mutableStateOf(false) }
     var pin by remember { mutableStateOf("") }
+    SwitchRow(stringResource(R.string.set_parental_on), state.parentalOn) {
+        state.setParentalEnabled(!state.parentalOn)
+        onChanged()
+    }
     ValueRow(
         stringResource(R.string.set_pin),
-        if (state.parentalPin().isBlank()) stringResource(R.string.not_set) else "••••"
+        if (!state.parentalPinSet()) stringResource(R.string.not_set) else "••••"
     ) { editingPin = true }
+    if (state.parentalPinSet()) {
+        ValueRow(stringResource(R.string.pin_reset), "") { resetting = true }
+    }
+    if (resetting) {
+        AlertDialog(
+            onDismissRequest = { resetting = false; resetPass = ""; resetWrong = false },
+            title = { Text(stringResource(R.string.pin_reset)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.pin_reset_body), color = Palette.TextDim, fontSize = Type.caption.sp)
+                    Spacer(Modifier.height(Space.s))
+                    OutlinedTextField(
+                        value = resetPass,
+                        onValueChange = { resetPass = it; resetWrong = false },
+                        label = { Text(stringResource(R.string.password)) },
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        singleLine = true
+                    )
+                    if (resetWrong) {
+                        Spacer(Modifier.height(Space.xs))
+                        Text(stringResource(R.string.pin_reset_wrong), color = Palette.TextDim, fontSize = Type.caption.sp)
+                    }
+                }
+            },
+            confirmButton = {
+                Text(
+                    stringResource(R.string.pin_reset_ok),
+                    color = Palette.Violet,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .tvClickable {
+                            if (resetPass.isNotBlank() && resetPass == state.pass) {
+                                state.clearParentalLock()
+                                resetting = false
+                                resetPass = ""
+                                resetWrong = false
+                                onChanged()
+                            } else {
+                                resetWrong = true
+                            }
+                        }
+                        .padding(Space.m)
+                )
+            },
+            dismissButton = {
+                Text(
+                    stringResource(R.string.cancel),
+                    color = Palette.TextDim,
+                    modifier = Modifier.tvClickable { resetting = false; resetPass = ""; resetWrong = false }.padding(Space.m)
+                )
+            }
+        )
+    }
     if (editingPin) {
         AlertDialog(
             onDismissRequest = { editingPin = false; pin = "" },
@@ -561,7 +624,7 @@ private fun ParentalRows(state: AppState, version: Int, onChanged: () -> Unit) {
         )
     }
     val categories = state.liveCats + state.vodCats + state.seriesCats
-    if (state.parentalPin().isBlank()) {
+    if (!state.parentalPinSet()) {
         Divider()
         InfoRow(stringResource(R.string.parental_hint), stringResource(R.string.parental_hint_body))
     } else {

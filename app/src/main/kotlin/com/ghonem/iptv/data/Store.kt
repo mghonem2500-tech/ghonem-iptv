@@ -110,8 +110,32 @@ class Store(context: Context) {
     fun setExternalPlayer(v: String) { prefs.edit().putString("external_player", v).apply() }
     fun useExternalPlayer(): Boolean = prefs.getBoolean("use_external", false)
     fun setUseExternalPlayer(v: Boolean) { prefs.edit().putBoolean("use_external", v).apply() }
+    /** Legacy plaintext slot, kept only so an old install can be migrated and cleared. */
     fun parentalPin(): String = prefs.getString("parental_pin", "") ?: ""
     fun setParentalPin(v: String) { prefs.edit().putString("parental_pin", v).apply() }
+
+    // ---- guide and parental lock ----
+    fun epgEnabled(): Boolean = prefs.getBoolean("epg_enabled", false)
+    fun setEpgEnabled(v: Boolean) { prefs.edit().putBoolean("epg_enabled", v).apply() }
+
+    fun parentalEnabled(): Boolean = prefs.getBoolean("parental_enabled", false)
+    fun setParentalEnabled(v: Boolean) { prefs.edit().putBoolean("parental_enabled", v).apply() }
+
+    /** Per-install salt, created once and kept beside the PIN hash. */
+    fun pinSalt(): String {
+        val existing = prefs.getString("pin_salt", null)
+        if (!existing.isNullOrBlank()) return existing
+        val fresh = Pin.newSalt()
+        prefs.edit().putString("pin_salt", fresh).apply()
+        return fresh
+    }
+
+    fun pinHash(): String = prefs.getString("pin_hash", "") ?: ""
+    fun setPinHash(v: String) { prefs.edit().putString("pin_hash", v).apply() }
+
+    fun lockedChannels(): Set<String> =
+        prefs.getStringSet("locked_channels", emptySet())?.toSet() ?: emptySet()
+    fun setLockedChannels(v: Set<String>) { prefs.edit().putStringSet("locked_channels", v).apply() }
     fun lockedCategories(): Set<String> =
         (prefs.getString("locked_categories", "") ?: "").split(",").filter { it.isNotBlank() }.toSet()
     fun setLockedCategories(v: Set<String>) { prefs.edit().putString("locked_categories", v.joinToString(",")).apply() }

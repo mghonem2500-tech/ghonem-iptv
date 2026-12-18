@@ -1,7 +1,7 @@
 {
-  "versionCode": 10065,
-  "versionName": "1.0.65",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.65/GhonemIPTV-1.0.65.apk",
-  "sha256": "7a109c530c10eac714477e1b7df4dafd9a3fe959f8414b501ea27c727f377892",
-  "notes": "إصدار موقّع للنشر: صورة الغلاف في شاشة تفاصيل الفيلم بقت جوه حدود الشاشة، ومنع تسجيل بيانات الاشتراك في السجلات."
+  "versionCode": 10066,
+  "versionName": "1.0.66",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.66/GhonemIPTV-1.0.66.apk",
+  "sha256": "2b6172b7543dae22e85dec6f7b18c60ea19ba5b42f7127e7714ab2d57be9e9e0",
+  "notes": "دليل البرامج للقنوات المباشرة، والرقابة الأبوية برقم سري من أربعة أرقام لقفل التصنيفات والقنوات، وكلاهما متوقف افتراضياً ويُشغَّل من الإعدادات."
 }

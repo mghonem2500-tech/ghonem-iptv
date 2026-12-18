@@ -235,4 +235,21 @@
     <string name="login_whatsapp_number">WhatsApp number: %1$s</string>
     <string name="login_whatsapp_copy">Copy the number</string>
     <string name="login_whatsapp_copied">Number copied</string>
+
+    <!-- guide and parental lock (1.0.66) -->
+    <string name="set_guide">TV guide</string>
+    <string name="guide_open">TV guide</string>
+    <string name="guide_title">TV guide</string>
+    <string name="guide_today">Today</string>
+    <string name="guide_tomorrow">Tomorrow</string>
+    <string name="guide_loading">Loading the guide…</string>
+    <string name="guide_unavailable">Your subscription provider does not supply a TV guide.</string>
+    <string name="set_parental_on">Parental lock</string>
+    <string name="pin_title">Enter the PIN</string>
+    <string name="pin_reset">Forgot the PIN?</string>
+    <string name="pin_reset_body">Enter the subscription password to remove the lock. The PIN and every locked category and channel will be cleared.</string>
+    <string name="pin_reset_ok">Remove the lock</string>
+    <string name="pin_reset_wrong">Wrong password</string>
+    <string name="lock_item">Lock</string>
+    <string name="unlock_item">Unlock</string>
 </resources>

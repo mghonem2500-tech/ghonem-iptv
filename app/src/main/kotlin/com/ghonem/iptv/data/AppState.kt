@@ -1061,8 +1061,42 @@ class AppState(context: Context) {
     fun setExternalPlayer(v: String) = store.setExternalPlayer(v)
     fun useExternalPlayer(): Boolean = store.useExternalPlayer()
     fun setUseExternalPlayer(v: Boolean) = store.setUseExternalPlayer(v)
-    fun parentalPin(): String = store.parentalPin()
-    fun setParentalPin(v: String) = store.setParentalPin(v)
+    // ---- parental lock ----
+    var parentalOn by mutableStateOf(store.parentalEnabled())
+        private set
+    var parentalUnlocked by mutableStateOf(false)
+        internal set
+
+    fun setParentalEnabled(v: Boolean) {
+        store.setParentalEnabled(v)
+        parentalOn = v
+        if (!v) parentalUnlocked = false
+    }
+
+    fun parentalPinSet(): Boolean = store.pinHash().isNotBlank()
+
+    /** Stores a salted hash, never the PIN itself, and clears any legacy plaintext copy. */
+    fun setParentalPin(pin: String) {
+        if (!Pin.isValidFormat(pin)) return
+        store.setPinHash(Pin.hash(store.pinSalt(), pin))
+        store.setParentalPin("")
+        parentalUnlocked = false
+    }
+
+    fun checkParentalPin(entered: String): Boolean {
+        if (!Pin.isValidFormat(entered)) return false
+        return Pin.verify(store.pinSalt(), store.pinHash(), entered)
+    }
+
+    /** Recovery that needs no reinstall: clearing the lock also clears what it locked. */
+    fun clearParentalLock() {
+        store.setPinHash("")
+        store.setParentalPin("")
+        store.setLockedCategories(emptySet())
+        store.setLockedChannels(emptySet())
+        parentalUnlocked = false
+    }
+
     fun lockedCategories(): Set<String> = store.lockedCategories()
     fun setLockedCategories(v: Set<String>) = store.setLockedCategories(v)
     fun lockCategory(id: String, locked: Boolean) {
@@ -1071,9 +1105,96 @@ class AppState(context: Context) {
         store.setLockedCategories(set)
     }
     fun isCategoryLocked(id: String?): Boolean =
-        id != null && store.lockedCategories().contains(id) && !parentalUnlocked
-    var parentalUnlocked by mutableStateOf(false)
+        parentalOn && id != null && store.lockedCategories().contains(id) && !parentalUnlocked
+
+    fun lockedChannels(): Set<String> = store.lockedChannels()
+    fun lockChannel(id: String, locked: Boolean) {
+        val set = store.lockedChannels().toMutableSet()
+        if (locked) set.add(id) else set.remove(id)
+        store.setLockedChannels(set)
+    }
+    fun isChannelLocked(id: String?): Boolean =
+        parentalOn && id != null && store.lockedChannels().contains(id) && !parentalUnlocked
+
+    // ---- TV guide ----
+    var epgOn by mutableStateOf(store.epgEnabled())
+        private set
+    var epg by mutableStateOf<Map<String, List<Programme>>>(emptyMap())
         internal set
+    var epgBusy by mutableStateOf(false)
+        private set
+    var epgNoGuide by mutableStateOf(false)
+        internal set
+    var epgError by mutableStateOf<String?>(null)
+        private set
+    private var epgServer = -1
+
+    fun setEpgEnabled(v: Boolean) {
+        store.setEpgEnabled(v)
+        epgOn = v
+        if (v) ensureEpg()
+    }
+
+    /** Loads the provider's XMLTV once per server; a panel with no guide is remembered as such. */
+    fun ensureEpg() {
+        if (!epgOn || epgBusy) return
+        val index = store.serverIndex()
+        if (epgServer == index) return
+        val u = user
+        val p = pass
+        if (u.isNullOrBlank() || p.isNullOrBlank()) {
+            epgNoGuide = true
+            epgError = null
+            return
+        }
+        epgBusy = true
+        epgError = null
+        scope.launch {
+            var loaded: Map<String, List<Programme>> = emptyMap()
+            var failed = false
+            try {
+                val target = Epg.url(Servers.byIndex(index).baseUrl, u, p)
+                if (target.isBlank()) {
+                    failed = true
+                } else {
+                    val request = okhttp3.Request.Builder()
+                        .url(target)
+                        .header("User-Agent", UserAgents.PLAYER.value)
+                        .build()
+                    client.newCall(request).execute().use { response ->
+                        val stream = response.body?.byteStream()
+                        if (response.isSuccessful && stream != null) {
+                            loaded = Epg.parse(stream)
+                        } else {
+                            failed = true
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                failed = true
+                Log.w(LOG_TAG, "guide fetch failed | " + Redact.throwable(e))
+            }
+            epg = loaded
+            epgServer = if (failed) -1 else index
+            epgNoGuide = loaded.isEmpty()
+            epgError = if (failed) Messages.loadFailed(appContext) else null
+            epgBusy = false
+        }
+    }
+
+    /** What is on now and what follows it on a channel, if the guide knows the channel. */
+    fun nowNext(channel: LiveChannel, atMs: Long = System.currentTimeMillis()): Pair<Programme?, Programme?> {
+        val id = channel.epgId ?: return null to null
+        val list = epg[id] ?: return null to null
+        val now = list.firstOrNull { atMs >= it.startMs && atMs < it.stopMs }
+        val next = list.firstOrNull { it.startMs > atMs && it.channelId == id }
+        return now to next
+    }
+
+    fun scheduleFor(channel: LiveChannel): List<Programme> {
+        val id = channel.epgId ?: return emptyList()
+        return epg[id] ?: emptyList()
+    }
 
     fun language(): String = store.language()
     fun setLanguage(value: String) = store.setLanguage(value)

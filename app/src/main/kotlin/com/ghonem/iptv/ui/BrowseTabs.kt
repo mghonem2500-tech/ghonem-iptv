@@ -53,6 +53,7 @@ import com.ghonem.iptv.data.AppState
 import com.ghonem.iptv.data.Category
 import com.ghonem.iptv.data.Episode
 import com.ghonem.iptv.data.FavEntry
+import com.ghonem.iptv.data.LiveChannel
 import com.ghonem.iptv.data.PlayRequest
 import com.ghonem.iptv.data.ProgressEntry
 import com.ghonem.iptv.data.SeriesItem
@@ -118,10 +119,10 @@ private fun PosterGrid(itemsCount: Int, content: @Composable (Int) -> Unit) {
 }
 
 @Composable
-fun LiveTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
+fun LiveTab(state: AppState, onPlay: (PlayRequest) -> Unit, initialCategory: Category? = null) {
     // The live list is fetched when this section is opened, not at launch.
     androidx.compose.runtime.LaunchedEffect(Unit) { state.ensureLive() }
-    var selected by remember { mutableStateOf<Category?>(null) }
+    var selected by remember { mutableStateOf<Category?>(initialCategory) }
     val category = selected
     if (category == null) {
         CategoryGrid(
@@ -132,7 +133,7 @@ fun LiveTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
             onRetry = { state.loadCatalogue() },
             isLocked = { state.isCategoryLocked(it.id) },
             unlockWith = { entered ->
-                if (entered.isNotBlank() && entered == state.parentalPin()) {
+                if (state.checkParentalPin(entered)) {
                     state.parentalUnlocked = true
                     true
                 } else {
@@ -145,17 +146,73 @@ fun LiveTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
     }
     BackHandler { selected = null }
     val channels = remember(category.id, state.live) { state.live.filter { it.categoryId == category.id } }
+    var guideOpen by remember { mutableStateOf(false) }
+    var askPinFor by remember { mutableStateOf<LiveChannel?>(null) }
+    if (guideOpen) {
+        GuideScreen(state, channels, category.name, onBack = { guideOpen = false }, onPlay = onPlay)
+        return
+    }
+    val pending = askPinFor
+    if (pending != null) {
+        PinPrompt(
+            onDismiss = { askPinFor = null },
+            onSubmit = { pin ->
+                if (state.checkParentalPin(pin)) {
+                    state.parentalUnlocked = true
+                    askPinFor = null
+                    true
+                } else {
+                    false
+                }
+            }
+        )
+    }
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(category.name, onBack = { selected = null })
+        if (state.epgOn) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Space.l, vertical = Space.xs),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stringResource(R.string.guide_open),
+                    color = Palette.Violet,
+                    fontSize = Type.label.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(Radius.s))
+                        .tvClickable { state.ensureEpg(); guideOpen = true }
+                        .padding(horizontal = Space.m, vertical = Space.xs)
+                )
+                Spacer(Modifier.weight(1f))
+                val sample = channels.firstOrNull()
+                val now = sample?.let { state.nowNext(it).first }
+                if (now != null) {
+                    Text(
+                        now.title,
+                        color = Palette.TextDim,
+                        fontSize = Type.caption.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
         if (channels.isEmpty()) {
             EmptyBox(stringResource(R.string.empty_channels_category))
         } else {
             LazyColumn(contentPadding = PaddingValues(bottom = Space.xl)) {
                 items(channels, key = { it.id }) { channel ->
                     val key = "live:" + channel.id
+                    val locked = state.isChannelLocked(channel.id.toString())
+                    val guide = if (state.epgOn) state.nowNext(channel).first?.title else null
                     ChannelRow(
                         name = channel.name,
                         icon = channel.icon,
+                        locked = locked,
+                        trailing = guide,
                         fav = state.isFavourite(key),
                         onFav = {
                             state.toggleFavourite(
@@ -163,7 +220,9 @@ fun LiveTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
                             )
                         },
                         onClick = {
-                            onPlay(
+                            if (locked) {
+                                askPinFor = channel
+                            } else onPlay(
                                 PlayRequest(
                                     url = state.streamUrl("live", channel.id.toString(), ""),
                                     title = channel.name,
@@ -214,7 +273,7 @@ fun VodTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
                     onRetry = { state.loadCatalogue() },
             isLocked = { state.isCategoryLocked(it.id) },
             unlockWith = { entered ->
-                if (entered.isNotBlank() && entered == state.parentalPin()) {
+                if (state.checkParentalPin(entered)) {
                     state.parentalUnlocked = true
                     true
                 } else {
@@ -572,7 +631,7 @@ fun SeriesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
             onRetry = { state.loadCatalogue() },
             isLocked = { state.isCategoryLocked(it.id) },
             unlockWith = { entered ->
-                if (entered.isNotBlank() && entered == state.parentalPin()) {
+                if (state.checkParentalPin(entered)) {
                     state.parentalUnlocked = true
                     true
                 } else {

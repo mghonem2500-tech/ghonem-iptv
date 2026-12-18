@@ -235,4 +235,21 @@
     <string name="login_whatsapp_number">رقم واتساب: %1$s</string>
     <string name="login_whatsapp_copy">نسخ الرقم</string>
     <string name="login_whatsapp_copied">تم نسخ الرقم</string>
+
+    <!-- guide and parental lock (1.0.66) -->
+    <string name="set_guide">دليل البرامج</string>
+    <string name="guide_open">دليل البرامج</string>
+    <string name="guide_title">دليل البرامج</string>
+    <string name="guide_today">اليوم</string>
+    <string name="guide_tomorrow">غداً</string>
+    <string name="guide_loading">جارٍ تحميل الدليل…</string>
+    <string name="guide_unavailable">لا يوفّر مزوّد الاشتراك دليلاً للبرامج.</string>
+    <string name="set_parental_on">تفعيل الرقابة الأبوية</string>
+    <string name="pin_title">أدخل الرقم السري</string>
+    <string name="pin_reset">نسيت الرقم السري؟</string>
+    <string name="pin_reset_body">أدخل كلمة مرور الاشتراك لإزالة القفل. سيُلغى الرقم السري وتُفتح كل التصنيفات والقنوات المقفولة.</string>
+    <string name="pin_reset_ok">إزالة القفل</string>
+    <string name="pin_reset_wrong">كلمة المرور غير صحيحة</string>
+    <string name="lock_item">قفل</string>
+    <string name="unlock_item">فتح القفل</string>
 </resources>

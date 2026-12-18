@@ -602,3 +602,8 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - Log redaction: Redact.kt strips everything below the host from any URL in an exception message before it reaches logcat, used by the login/switch, load and playback failure logs.
 - Film detail hero fix carried over from 1.0.64.
 
+## 1.0.66
+- TV guide, off by default, live channels only: Epg.kt fetches the panel's XMLTV (/xmltv.php) and parses channel id, title, description and start/stop. The live channel list gains a guide entry and shows what is on now per channel; the guide screen shows today/tomorrow, the current programme with a progress bar, and what follows. A provider with no guide gets one plain sentence, never an empty grid.
+- Parental lock, off by default: a 4-digit PIN stored as a salted SHA-256 (Pin.kt, per-install salt), locking whole categories and individual channels; a locked channel shows a padlock and asks for the PIN. Recovery without a reinstall: the subscription password clears the PIN and every lock.
+- Both switches live in Settings; the home screen is untouched.
+

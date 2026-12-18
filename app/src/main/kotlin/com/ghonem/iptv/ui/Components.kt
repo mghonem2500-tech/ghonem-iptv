@@ -356,7 +356,8 @@ fun ChannelRow(
     onClick: () -> Unit,
     trailing: String? = null,
     fav: Boolean = false,
-    onFav: (() -> Unit)? = null
+    onFav: (() -> Unit)? = null,
+    locked: Boolean = false
 ) {
     Row(
         modifier = Modifier
@@ -386,6 +387,9 @@ fun ChannelRow(
             }
         }
         Spacer(Modifier.width(Space.m))
+        if (locked) {
+            Text("\uD83D\uDD12", fontSize = 14.sp, modifier = Modifier.padding(end = Space.s))
+        }
         Column(Modifier.weight(1f)) {
             Text(
                 name,
