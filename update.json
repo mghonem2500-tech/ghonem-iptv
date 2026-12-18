@@ -1,7 +1,7 @@
 {
-  "versionCode": 10076,
-  "versionName": "1.0.76",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.76/GhonemIPTV-1.0.76.apk",
-  "sha256": "a42ffd6d34630bf654fb2f15ba733a29afab7fb7a70b661cd46455dfeaa06221",
-  "notes": "الشاشة بقت تفضل منوّرة طول ما الفيديو شغّال، على مستوى نافذة التطبيق نفسه، وتنطفي لما التشغيل يقف أو تخرج من التطبيق."
+  "versionCode": 10077,
+  "versionName": "1.0.77",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.77/GhonemIPTV-1.0.77.apk",
+  "sha256": "72485e9b0016ead656ef801ad3d4f71593342195fae7597ad69757169dbc7175",
+  "notes": "التنقل بالريموت بقى شغّال: في شاشة الدخول بين خانة اسم المستخدم وخانة كلمة المرور وزر الدخول، وفي الشاشة الرئيسية بين التبويبات، وفي المشغل بين أزرار التحكم وقائمة القنوات. وزر الرجوع بقى يقفل قائمة القنوات الأول بدل ما يخرج من الفيلم."
 }

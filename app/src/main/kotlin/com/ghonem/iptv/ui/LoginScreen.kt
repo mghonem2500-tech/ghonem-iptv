@@ -92,10 +92,11 @@ fun LoginScreen(
         }
     }
     val usernameFocus = remember { FocusRequester() }
-    if (LocalTv.current) {
-        androidx.compose.runtime.LaunchedEffect(Unit) {
+    val onTv = LocalTv.current
+    androidx.compose.runtime.LaunchedEffect(onTv) {
+        if (onTv) {
             androidx.compose.runtime.withFrameNanos { }
-            usernameFocus.requestFocus()
+            runCatching { usernameFocus.requestFocus() }
         }
     }
     var username by remember { mutableStateOf(state.store.user().orEmpty()) }

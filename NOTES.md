@@ -648,3 +648,22 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
   never pruned again; every new version goes to a new tag beside it. The publish routine no longer
   deletes anything. Changing anything about that release needs the user's word first.
 
+## 1.0.77 - D-pad navigation
+
+He wrote this batch himself on branch release/1.0.77 (commit 37bf3d9). Reviewed, kept, and
+extended here.
+
+What his commit does: requests keyboard input mode when the device reports TV or leanback;
+focus starts on the home bottom bar instead of after a 250ms delay; the login fields take
+focus and D-pad up/down moves between them while the on-screen keyboard is suppressed on a
+remote; the player's play button and channel list take focus, the root traps focus, and Back
+closes the channel list before it closes the player; tvClickable now declares canFocus.
+
+What was added on top: the window is made focusable in touch mode on a TV/leanback device, so
+a box that reports touch mode still delivers arrow keys to Compose; the three player focus
+requests and the login focus request are wrapped so a request for a target that is not
+composed yet cannot crash the screen.
+
+Known and reported: every card in the app already goes through tvClickable, so cards were
+already focus targets with a violet focus ring and bring-into-view; whether his box now moves
+between them is unverified without the device.

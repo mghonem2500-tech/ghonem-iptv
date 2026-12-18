@@ -418,10 +418,14 @@ fun PlayerScreen(
     }
 
     LaunchedEffect(controlsVisible, channelListOpen) {
-        when {
-            channelListOpen -> channelsFocus.requestFocus()
-            controlsVisible -> playFocus.requestFocus()
-            else -> videoFocus.requestFocus()
+        // A target can be absent for a frame (dialog open, controls mid-layout); asking for
+        // focus then must not take the player down with it.
+        runCatching {
+            when {
+                channelListOpen -> channelsFocus.requestFocus()
+                controlsVisible -> playFocus.requestFocus()
+                else -> videoFocus.requestFocus()
+            }
         }
     }
 

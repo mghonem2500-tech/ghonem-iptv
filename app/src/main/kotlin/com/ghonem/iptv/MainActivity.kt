@@ -51,6 +51,12 @@ class MainActivity : ComponentActivity() {
         val tv = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) ==
             android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
             packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+        // A box can report touch mode even with a remote in hand. In touch mode the window
+        // refuses focus, so no key event ever reaches Compose and the arrows do nothing.
+        if (tv) {
+            window.decorView.isFocusableInTouchMode = true
+            window.decorView.requestFocus()
+        }
         setContent {
             val inputMode = LocalInputModeManager.current
             LaunchedEffect(tv) {
