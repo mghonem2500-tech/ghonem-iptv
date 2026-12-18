@@ -585,3 +585,7 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - Update check bug: Updater.check trusted GitHub's /releases/latest, which follows creation date. Restoring older releases made v1.0.52 "latest" while v1.0.61 was the newest, so codeFromTag(10052) <= installed 10060 and the notice never appeared. check() now reads the whole release list, the repo update.json manifest on main, and /releases/latest, and picks the highest version code above the installed one (pickNewest). Drafts, pre-releases and releases with no APK are ignored. UpdaterChoiceTest covers the rule.
 - NOTE: the fix only helps from 1.0.62 onwards; a phone on 1.0.60 or 1.0.61 still has the old check and needs 1.0.62 installed once by hand.
 
+## Release policy (Dec 18, latest instruction)
+- Keep only the newest two releases. /tmp/pub_keep.py prunes after every publish (KEEP_RELEASES = 2), highest version code kept. The old "never delete a release" rule is superseded by the user's own instruction; releases 1.0.38-1.0.60 were deleted on that instruction.
+- The updater must never assume an older release exists: it compares the newest published versionCode against the installed one (Updater.check / pickNewest).
+
