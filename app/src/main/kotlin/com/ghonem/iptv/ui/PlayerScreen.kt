@@ -264,6 +264,23 @@ fun PlayerScreen(
     var controlsVisible by remember { mutableStateOf(true) }
     var interaction by remember { mutableStateOf(0) }
     var isPlaying by remember { mutableStateOf(false) }
+    // The screen stays on while a stream is actually playing, on the window itself rather than
+    // only on the video view: a view-level flag is dropped when the view is re-attached, which
+    // is how the screen started timing out mid-playback.
+    androidx.compose.runtime.DisposableEffect(isPlaying, activity) {
+        val window = activity?.window
+        if (window != null) {
+            if (isPlaying) {
+                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            } else {
+                window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
+        onDispose {
+            window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
     var positionMs by remember { mutableStateOf(0L) }
     var durationMs by remember { mutableStateOf(0L) }
     var scrubbing by remember { mutableStateOf(false) }

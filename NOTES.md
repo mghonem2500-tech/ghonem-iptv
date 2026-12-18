@@ -639,3 +639,6 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 ## 1.0.75
 - Seek path: the media data source sends "Connection: close" on every request, so the request that a seek replaces is closed by the server instead of sitting in HttpURLConnection's keep-alive cache while the seek's Range request opens. Live playback is unaffected (it is one long request).
 
+## 1.0.76
+- Keep screen on: FLAG_KEEP_SCREEN_ON is set on the activity window while the player reports isPlaying, and cleared when playback stops or the player screen is disposed. The view-level keepScreenOn stays as a second line. Previously only the PlayerView carried the flag, and a re-attached view drops it, so the screen timed out mid-playback.
+
