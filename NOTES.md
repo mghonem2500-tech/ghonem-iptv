@@ -575,3 +575,9 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - Tagline line removed; logo 44dp (38dp on narrow).
 - All 78 colloquial Arabic strings rewritten into Modern Standard Arabic across errors, empty states, player, login, settings, dialogs and buttons. English file unchanged (meanings already matched).
 
+## 1.0.61
+- Server switch bug: the catalogue now carries an epoch (loadEpoch). Every section job remembers the epoch it started with and refuses to publish results if it has moved on, so a slow answer from the previous server can never land on the new server's screen. switchServer and login call invalidateCatalogue(), which bumps the epoch, cancels in-flight section jobs, clears every list and category, sets all three sections to IDLE and deletes the cached catalogue file, then loads home against the new server.
+- The old code emptied the lists but left the sections LOADING when a load was in flight, so loadCatalogue's per-section guard skipped the new fetch entirely - that is why nothing appeared until the app was restarted.
+- Home rails show the skeleton for an IDLE section as well as a LOADING one.
+- SwitchInvalidationTest covers the invalidation.
+

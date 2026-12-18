@@ -1,7 +1,7 @@
 {
-  "versionCode": 10060,
-  "versionName": "1.0.60",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.60/GhonemIPTV-1.0.60.apk",
-  "sha256": "27b074adb30d7b0a375b06ac5f755ea0316cf6ec9b52c00c212b490b3b6c336a",
-  "notes": "أزرار السيرفرين اتشالت من الشريط العلوي، وبقى في شاشة الحساب مفتاح واحد بيقول السيرفر الحالي وكل ضغطة بتحوّل للتاني. والشعار بقى أكبر، وسطر الوصف تحت الشعار اتشال، وكل نصوص التطبيق بقت بالعربية الفصحى."
+  "versionCode": 10061,
+  "versionName": "1.0.61",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.61/GhonemIPTV-1.0.61.apk",
+  "sha256": "6d4efc98865666d770b2ded6c8d6f2c4ae910325a26f150c8f822ddbdf02fbc7",
+  "notes": "اتصلح تبديل السيرفر: بعد التحويل بقى التطبيق يمسح كل حاجة من السيرفر القديم — القوائم والتصنيفات والطلب اللي لسه شغال والنسخة المحفوظة — ويحمّل من السيرفر الجديد فوراً، فالمحتوى بيظهر من غير ما يقفل التطبيق ويفتحه."
 }

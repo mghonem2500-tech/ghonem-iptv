@@ -928,7 +928,7 @@ private fun HomeFeed(
                 }
             }
         }
-        if (state.vod.isNotEmpty() || state.vodSection == com.ghonem.iptv.data.SectionState.LOADING) {
+        if (state.vod.isNotEmpty() || (state.vodSection == com.ghonem.iptv.data.SectionState.LOADING || state.vodSection == com.ghonem.iptv.data.SectionState.IDLE)) {
             item(key = "films-title") {
                 Spacer(Modifier.height(sectionGap))
                 SectionTitle(stringResource(R.string.nav_movies), trailing = {
@@ -979,7 +979,7 @@ private fun HomeFeed(
                 }
             }
         }
-        if (state.series.isNotEmpty() || state.seriesSection == com.ghonem.iptv.data.SectionState.LOADING) {
+        if (state.series.isNotEmpty() || (state.seriesSection == com.ghonem.iptv.data.SectionState.LOADING || state.seriesSection == com.ghonem.iptv.data.SectionState.IDLE)) {
             item(key = "series-title") {
                 Spacer(Modifier.height(sectionGap))
                 SectionTitle(stringResource(R.string.nav_series), trailing = {

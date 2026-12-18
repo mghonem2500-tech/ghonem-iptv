@@ -11,6 +11,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -86,6 +87,11 @@ class AppState(context: Context) {
         internal set
     // How many section loads are in flight, so one finishing cannot clear the flag for another.
     private var loadDepth = 0
+    // Bumped every time the server or the account changes. A catalogue job remembers the value it
+    // started with and refuses to publish anything if it has moved on: that is what stops a slow
+    // answer from the previous server landing in the new server's screen.
+    private var loadEpoch = 0
+    private val sectionJobs = mutableListOf<Job>()
     var catalogueError by mutableStateOf<String?>(null)
 
     /** True while the launch flow runs: connect, then the first catalogue. */
@@ -350,6 +356,7 @@ class AppState(context: Context) {
                 busy = false
                 error = null
                 booting = showBoot
+                invalidateCatalogue()
                 loadHome()
             } catch (e: CancellationException) {
                 throw e
@@ -419,12 +426,10 @@ class AppState(context: Context) {
                 store.saveLogin(username, password, index)
                 store.saveSessionShape(connected.m3u, connected.apiPath)
                 rememberAccount(username, password, index)
-                liveCats = emptyList()
-                vodCats = emptyList()
-                seriesCats = emptyList()
-                live = emptyList()
-                vod = emptyList()
-                series = emptyList()
+                // The server changed under everything that was on screen, so nothing from the
+                // old one may survive: drop the lists, the in-flight requests and the disk copy,
+                // then fetch the home sections against the new server.
+                invalidateCatalogue()
                 loadHome()
             } catch (e: CancellationException) {
                 throw e
@@ -748,6 +753,7 @@ class AppState(context: Context) {
             }
         }.toSet()
         if (wanted.isEmpty()) return
+        val epoch = loadEpoch
         loadDepth += 1
         catalogueBusy = true
         catalogueError = null
@@ -799,6 +805,7 @@ class AppState(context: Context) {
                         val streams = guarded { withContext(Dispatchers.IO) { api.liveStreams(current.baseUrl, username, password) } }
                         keep(cats)
                         keep(streams)
+                        if (epoch != loadEpoch) return@launch
                         cats.getOrNull()?.let { liveCats = it }
                         streams.getOrNull()?.let { live = it }
                         liveSection = if (cats.isSuccess && streams.isSuccess) SectionState.DONE else SectionState.FAILED
@@ -809,6 +816,7 @@ class AppState(context: Context) {
                         val streams = guarded { withContext(Dispatchers.IO) { api.vodStreams(current.baseUrl, username, password) } }
                         keep(cats)
                         keep(streams)
+                        if (epoch != loadEpoch) return@launch
                         cats.getOrNull()?.let { vodCats = it }
                         streams.getOrNull()?.let { vod = it }
                         vodSection = if (cats.isSuccess && streams.isSuccess) SectionState.DONE else SectionState.FAILED
@@ -819,14 +827,17 @@ class AppState(context: Context) {
                         val items = guarded { withContext(Dispatchers.IO) { api.seriesList(current.baseUrl, username, password) } }
                         keep(cats)
                         keep(items)
+                        if (epoch != loadEpoch) return@launch
                         cats.getOrNull()?.let { seriesCats = it }
                         items.getOrNull()?.let { series = it }
                         seriesSection = if (cats.isSuccess && items.isSuccess) SectionState.DONE else SectionState.FAILED
                         saveCatalogueCache()
                     } else null
+                    listOfNotNull(liveJob, vodJob, seriesJob).forEach { sectionJobs.add(it) }
                     liveJob?.join()
                     vodJob?.join()
                     seriesJob?.join()
+                    listOfNotNull(liveJob, vodJob, seriesJob).forEach { sectionJobs.remove(it) }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -841,6 +852,30 @@ class AppState(context: Context) {
                 catalogueBusy = loadDepth > 0
             }
         }
+    }
+
+    /**
+     * Everything that came from the previous server goes: the lists, the section states, any
+     * request still in flight, and the cached copy on disk. After this the only thing on screen
+     * can be what the new server answers.
+     */
+    internal fun invalidateCatalogue() {
+        loadEpoch += 1
+        sectionJobs.forEach { runCatching { it.cancel() } }
+        sectionJobs.clear()
+        loadDepth = 0
+        catalogueBusy = false
+        catalogueError = null
+        liveCats = emptyList()
+        vodCats = emptyList()
+        seriesCats = emptyList()
+        live = emptyList()
+        vod = emptyList()
+        series = emptyList()
+        liveSection = SectionState.IDLE
+        vodSection = SectionState.IDLE
+        seriesSection = SectionState.IDLE
+        runCatching { cacheFile().delete() }
     }
 
     /** Home shows films and series rails, so that is all it fetches at launch. */
