@@ -228,4 +228,5 @@
     <string name="conn_not_checked">لم يتم الفحص</string>
     <string name="conn_offline">لا يوجد اتصال</string>
     <string name="conn_offline_detail">الجهاز غير متصل بالإنترنت</string>
+    <string name="conn_not_checked_detail">لسه ما اتحملش فحص</string>
 </resources>

@@ -560,3 +560,9 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - Connection indicator moved to the top of the Settings screen (it was only inside the account sheet) and rewritten: a plain verdict word (قوي/متوسط/ضعيف) in green/amber/red, the code-drawn wifi glyph with 3/2/1 arcs lit to match, the ms value and connection type as the detail line, and neutral states «لم يتم الفحص» / «لا يوجد اتصال» / «جارٍ الفحص» so it is never blank. Palette.Amber added. Renders in V58ConnectionShotsTest (six states in one image).
 - build-tools 36.0.0 and SDK platform 36 installed locally for the stable build.
 
+## 1.0.58
+- Server pills moved into the top bar row, beside the profile avatar (ServerPills composable, compact Pill). Under 390dp width they keep a compact row of their own so nothing is clipped on small phones; the row also shrinks the avatar and the round buttons there.
+- The four category tiles are gone from home (CategoryTiles kept in the file and the drawables kept in res, unused). Rails start at the top of the feed.
+- Connection row: the "not checked" state now reads «لسه ما اتحملش فحص» instead of the old no-reply sentence.
+- Renders: V59ShotsTest (360dp phone, 1920x1080 TV).
+

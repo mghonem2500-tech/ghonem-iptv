@@ -185,6 +185,7 @@ fun HomeScreen(
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val compact = maxWidth > maxHeight
+    val narrowTop = maxWidth < 390.dp
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -196,6 +197,7 @@ fun HomeScreen(
         TopBar(
             state,
             compact = compact,
+            narrow = narrowTop,
             unread = state.hasUnreadNotices(),
             onSearch = { searching = true },
             onOpenNotifications = { screen = "notifications" },
@@ -372,18 +374,24 @@ private fun RoundButton(
     icon: ImageVector,
     description: String,
     dot: Boolean = false,
+    size: Dp = 40.dp,
     onClick: () -> Unit
 ) {
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(size)
             .clip(CircleShape)
             .background(Palette.SurfaceHigh)
             .border(1.dp, Palette.VioletFaint, CircleShape)
             .tvClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = description, tint = Palette.TextDim, modifier = Modifier.size(19.dp))
+        Icon(
+            icon,
+            contentDescription = description,
+            tint = Palette.TextDim,
+            modifier = Modifier.size(if (size < 38.dp) 17.dp else 19.dp)
+        )
         if (dot) {
             Box(
                 Modifier
@@ -401,6 +409,7 @@ private fun RoundButton(
 private fun TopBar(
     state: AppState,
     compact: Boolean,
+    narrow: Boolean,
     unread: Boolean,
     onSearch: () -> Unit,
     onOpenNotifications: () -> Unit,
@@ -417,23 +426,36 @@ private fun TopBar(
                 painter = painterResource(R.drawable.logo),
                 contentDescription = null,
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(if (narrow) 30.dp else 34.dp)
                     .clip(RoundedCornerShape(Radius.s))
             )
             Spacer(Modifier.width(Space.s))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "GhonemTv",
-                    color = Palette.Text,
-                    fontSize = Type.section.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            // On a narrow phone the wordmark gives its room to the pills and the buttons: the
+            // logo still says which app this is, and nothing gets squeezed or clipped.
+            if (narrow) {
+                Spacer(Modifier.weight(1f))
+            } else {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "GhonemTv",
+                        color = Palette.Text,
+                        fontSize = Type.section.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            // The server pills belong to the controls row now, right beside the avatar, so they
+            // read as part of it instead of a separate block under the logo. On a phone too narrow
+            // for that (under 390dp) they keep a compact row of their own rather than pushing the
+            // last button off the screen.
+            if (!narrow) {
+                ServerPills(state)
             }
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(if (narrow) 34.dp else 40.dp)
                     .clip(CircleShape)
                     .background(Palette.Violet)
                     .tvClickable(onClick = onOpenProfile),
@@ -447,11 +469,12 @@ private fun TopBar(
                 )
             }
             Spacer(Modifier.width(Space.xs))
-            RoundButton(Icons.Filled.Search, stringResource(R.string.search), onClick = onSearch)
+            val buttonSize = if (narrow) 34.dp else 40.dp
+            RoundButton(Icons.Filled.Search, stringResource(R.string.search), size = buttonSize, onClick = onSearch)
             Spacer(Modifier.width(Space.xs))
-            RoundButton(Icons.Filled.Notifications, stringResource(R.string.notifications), dot = unread, onClick = onOpenNotifications)
+            RoundButton(Icons.Filled.Notifications, stringResource(R.string.notifications), dot = unread, size = buttonSize, onClick = onOpenNotifications)
             Spacer(Modifier.width(Space.xs))
-            RoundButton(Icons.Filled.Settings, stringResource(R.string.settings), onClick = onOpenSettings)
+            RoundButton(Icons.Filled.Settings, stringResource(R.string.settings), size = buttonSize, onClick = onOpenSettings)
         }
         // Landscape: every line of chrome pushes content off a short screen, so the tagline
         // is dropped there and the pills sit straight under the title row.
@@ -465,21 +488,31 @@ private fun TopBar(
             )
             Spacer(Modifier.height(Space.m))
         }
-        Row {
-            Servers.list.forEachIndexed { index, server ->
-                Pill(
-                    text = server.label,
-                    selected = index == state.serverIndex,
-                    enabled = !state.busy,
-                    onClick = { state.switchServer(index) }
-                )
-                Spacer(Modifier.width(Space.s))
-            }
+        if (narrow) {
+            Spacer(Modifier.height(Space.xs))
+            ServerPills(state)
         }
         val errorText = state.error
         if (!errorText.isNullOrBlank()) {
             Spacer(Modifier.height(Space.s))
             Text(errorText, color = Palette.Danger, fontSize = Type.caption.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** The two server buttons, in one place so both layouts use the same look and the same action. */
+@Composable
+private fun ServerPills(state: AppState) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Servers.list.forEachIndexed { index, server ->
+            Pill(
+                text = server.label,
+                selected = index == state.serverIndex,
+                enabled = !state.busy,
+                compact = true,
+                onClick = { state.switchServer(index) }
+            )
+            Spacer(Modifier.width(Space.xs))
         }
     }
 }
@@ -703,9 +736,6 @@ private fun HomeFeed(
             .testTag("home-feed"),
         contentPadding = PaddingValues(bottom = Grid.scrollBottom(landscape))
     ) {
-        item(key = "shortcuts") {
-            CategoryTiles(onOpenTab = onOpenTab)
-        }
         item(key = "latest") {
             LatestSlider(state = state, onPlay = onPlay, onOpenSeries = onOpenSeries)
         }

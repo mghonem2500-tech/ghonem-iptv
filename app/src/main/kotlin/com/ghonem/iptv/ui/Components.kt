@@ -56,7 +56,7 @@ import com.ghonem.iptv.ui.theme.Type
  * bloom behind it. The chosen one is filled with the violet gradient instead.
  */
 @Composable
-fun Pill(text: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+fun Pill(text: String, selected: Boolean, enabled: Boolean = true, compact: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(Radius.pill)
     val foreground = if (selected) Color(0xFF12081F) else Palette.Text
     Box(
@@ -85,13 +85,19 @@ fun Pill(text: String, selected: Boolean, enabled: Boolean = true, onClick: () -
             )
             .alpha(if (enabled) 1f else 0.45f)
             .tvClickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = Space.l, vertical = Space.s)
+            // Compact pills are for the top bar, where the row has to hold the logo, the pills,
+            // the avatar and three round buttons without clipping anything.
+            .padding(
+                horizontal = if (compact) 6.dp else Space.l,
+                vertical = if (compact) 3.dp else Space.s
+            )
     ) {
         Text(
             text,
             color = foreground,
-            fontSize = Type.label.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+            fontSize = if (compact) Type.caption.sp else Type.label.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1
         )
     }
 }

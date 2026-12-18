@@ -271,7 +271,7 @@ internal fun ConnectionBlock(state: AppState, autoCheck: Boolean = true) {
             val detail = when {
                 state.latencyBusy -> stringResource(R.string.profile_pinging)
                 offline -> stringResource(R.string.conn_offline_detail)
-                ms == null -> stringResource(R.string.profile_no_reply)
+                ms == null -> stringResource(R.string.conn_not_checked_detail)
                 else -> ms.toString() + stringResource(R.string.profile_ms)
             }
             Text(
