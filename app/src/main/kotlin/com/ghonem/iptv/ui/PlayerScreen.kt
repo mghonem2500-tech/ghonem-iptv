@@ -520,6 +520,21 @@ fun PlayerScreen(
             modifier = Modifier.fillMaxSize()
         )
 
+        // Watermark: bottom-start, small and faint. Drawn before the gesture layer and the
+        // controls so every control paints over it, and with no pointer input of its own so a
+        // tap on it reaches the player as if it were not there.
+        if (isPlaying || state.demoWatermark) {
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(R.drawable.watermark),
+                contentDescription = null,
+                alpha = 0.35f,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 16.dp, bottom = 16.dp)
+                    .size(56.dp)
+            )
+        }
+
         // One tap shows or hides the controls; a double tap seeks ten seconds either way.
         Box(
             modifier = Modifier

@@ -1222,6 +1222,8 @@ class AppState(context: Context) {
     val weakNet = WeakNet()
     var weakDetected by mutableStateOf(false)
         internal set
+    /** Test hook only: lets a render show the player watermark without a live stream. */
+    internal var demoWatermark by mutableStateOf(false)
     var weakBannerDismissed by mutableStateOf(false)
         private set
     /** Session only: on while the app is open, off again at the next start. Never persisted. */

@@ -1,7 +1,7 @@
 {
-  "versionCode": 10067,
-  "versionName": "1.0.67",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.67/GhonemIPTV-1.0.67.apk",
-  "sha256": "b0b095e57aef79dbaa05a878c8cd9d1fd53466cef8d987ef453f29f955a014d9",
-  "notes": "وضع الاتصال الضعيف: يقيس التطبيق التقطيع والسرعة على مدى فترة، ويقترح الوضع في شريط داخل شاشة القنوات عند ضعف حقيقي، مع بافر أطول وتحويل تلقائي بين السيرفرين وإيقاف تحديث الدليل في الخلفية. إصلاح في دليل البرامج كان يقبل توقيتاً تالفاً."
+  "versionCode": 10068,
+  "versionName": "1.0.68",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.68/GhonemIPTV-1.0.68.apk",
+  "sha256": "905125a39c9afc9d45a0c889a80db80e2f44c6bbdc2c3b4019f4024a5403a159",
+  "notes": "علامة مائية صغيرة بشعار GhonemTv أسفل يسار الفيديو أثناء التشغيل، تحت أزرار التحكم ولا تمنع أي لمس. والتطبيق يعرّف نفسه للمزوّد باسم GhonemTv مع رقم النسخة."
 }

@@ -93,6 +93,6 @@ class V67WeakShotsTest {
         val s = state()
         s.weakDetected = true
         s.enableWeakMode()
-        shot("v67-mode") { SettingsScreen(s, onBack = {}, initialSection = "behaviour") }
+        shot("v67-mode") { SettingsScreen(s, onBack = {}, initialSection = "player") }
     }
 }

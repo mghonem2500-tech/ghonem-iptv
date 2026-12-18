@@ -26,13 +26,18 @@ object UserAgents {
      * What the provider's own app presents: the stock OkHttp default. Panels of this
      * family whitelist it and answer 404 to anything else, which is what we hit.
      */
+    /**
+     * The app's own name to the provider, carrying the real version. Tried first; if a panel
+     * answers 404 to it, the loop over ALL falls back to the value that panel whitelists.
+     */
+    val APP = UserAgent("GhonemTv", "GhonemTv/" + com.ghonem.iptv.BuildConfig.VERSION_NAME)
     const val PLAYER_VALUE = "okhttp/3.8.0"
     val PLAYER = UserAgent("okhttp/3.8.0", PLAYER_VALUE)
     val BROWSER = UserAgent(
         "متصفح",
         "Mozilla/5.0 (Linux; Android 13; SM-A536B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
     )
-    val ALL = listOf(PLAYER, BROWSER)
+    val ALL = listOf(APP, PLAYER, BROWSER)
     const val DEFAULT = PLAYER_VALUE
 }
 

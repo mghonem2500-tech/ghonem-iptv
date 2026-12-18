@@ -612,3 +612,7 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - Epg.kt: a programme whose start time cannot be parsed is no longer admitted at epoch 0 (caught by EpgParserTest).
 - Tests added: EpgParserTest (6), PinTest (6).
 
+## 1.0.68
+- Player watermark: the artwork the user sent (res/drawable-nodpi/watermark.jpg), 56dp at 35% opacity, bottom-start, drawn before the gesture layer and the controls so every control paints over it, with no pointer input of its own. Visible only while playing and only on the player screen.
+- User-Agent: UserAgents.APP = "GhonemTv/" + BuildConfig.VERSION_NAME, tried first; the panel-whitelisted okhttp/3.8.0 value stays in ALL as the fallback. NOTE: the okhttp/3.8.0 string is a header constant, not the library version - the app resolves okhttp 4.12.1.
+
