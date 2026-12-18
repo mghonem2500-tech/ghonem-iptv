@@ -157,7 +157,7 @@ private fun describeFailure(context: android.content.Context, url: String, error
         else -> error.errorCodeName
     }
     // The reason goes to logcat; the screen gets one plain sentence.
-    android.util.Log.w("GhonemIPTV", "playback failed: " + detail + " | " + error.errorCodeName)
+    android.util.Log.w("GhonemIPTV", "playback failed: " + com.ghonem.iptv.data.Redact.text(detail) + " | " + error.errorCodeName)
     return com.ghonem.iptv.data.Messages.playFailed(context)
 }
 

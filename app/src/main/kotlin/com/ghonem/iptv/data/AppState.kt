@@ -1147,15 +1147,13 @@ class AppState(context: Context) {
             e is CredentialException -> Messages.credentials(appContext)
             else -> Messages.cannotReach(appContext)
         }
-        Log.w(LOG_TAG, "login/switch failed on " + server.id + " -> " + text + " | " +
-            e.javaClass.simpleName + ": " + e.message)
+        Log.w(LOG_TAG, "login/switch failed on " + server.id + " -> " + text + " | " + Redact.throwable(e))
         return text
     }
 
     /** Catalogue, film and series failures after a working login. */
     private fun loadFailure(e: Throwable, server: ServerConfig): String {
-        Log.w(LOG_TAG, "load failed on " + server.id + " | " +
-            e.javaClass.simpleName + ": " + e.message)
+        Log.w(LOG_TAG, "load failed on " + server.id + " | " + Redact.throwable(e))
         return if (!Connectivity.hasNetwork(appContext)) Messages.noNetwork(appContext) else Messages.loadFailed(appContext)
     }
 

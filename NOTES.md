@@ -597,3 +597,8 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - Film detail hero: the poster + title Row now has fillMaxWidth. Without it the weighted title column was measured against an unbounded width, so the poster was pushed past the right edge of the screen and the title ran under it. Verified with a 1080x1920 Arabic render.
 - Store listing shots: V64StoreShotsTest renders login, home, live and film detail at 1080x1920 in ar-EG.
 
+## 1.0.65
+- Release build (not debug) signed with the same stable keystore as 1.0.64: certificate SHA-256 11d7a5fcea7517a39a29d329393a7a39685fe58601b993617262d0c9c7ad8f04 on both, so it installs over 1.0.64 with no uninstall.
+- Log redaction: Redact.kt strips everything below the host from any URL in an exception message before it reaches logcat, used by the login/switch, load and playback failure logs.
+- Film detail hero fix carried over from 1.0.64.
+
