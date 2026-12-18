@@ -1,5 +1,14 @@
 package com.ghonem.iptv.ui
 
+import android.view.KeyEvent
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,6 +75,29 @@ fun LoginScreen(
     update: com.ghonem.iptv.update.UpdateInfo? = null,
     onDownloadUpdate: () -> Unit = {}
 ) {
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val remote = LocalTv.current || LocalInputModeManager.current.inputMode == InputMode.Keyboard
+    val field = Modifier.fillMaxWidth().onPreviewKeyEvent { event ->
+        val key = event.nativeKeyEvent
+        if (key.action != KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
+        when (key.keyCode) {
+            KeyEvent.KEYCODE_DPAD_DOWN -> focus.moveFocus(FocusDirection.Next)
+            KeyEvent.KEYCODE_DPAD_UP -> focus.moveFocus(FocusDirection.Previous)
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                keyboard?.show()
+                true
+            }
+            else -> false
+        }
+    }
+    val usernameFocus = remember { FocusRequester() }
+    if (LocalTv.current) {
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            androidx.compose.runtime.withFrameNanos { }
+            usernameFocus.requestFocus()
+        }
+    }
     var username by remember { mutableStateOf(state.store.user().orEmpty()) }
     var password by remember { mutableStateOf(state.store.pass().orEmpty()) }
     var choosing by remember { mutableStateOf(false) }
@@ -173,7 +205,8 @@ fun LoginScreen(
                 label = { Text(stringResource(R.string.username)) },
                 singleLine = true,
                 shape = RoundedCornerShape(Radius.m),
-                modifier = Modifier.fillMaxWidth()
+                keyboardOptions = KeyboardOptions(showKeyboardOnFocus = !remote),
+                modifier = field.focusRequester(usernameFocus)
             )
             Spacer(Modifier.height(Space.m))
             OutlinedTextField(
@@ -183,8 +216,8 @@ fun LoginScreen(
                 singleLine = true,
                 shape = RoundedCornerShape(Radius.m),
                 visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                modifier = Modifier.fillMaxWidth()
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, showKeyboardOnFocus = !remote),
+                modifier = field
             )
             Spacer(Modifier.height(Space.xl))
             if (state.busy) {

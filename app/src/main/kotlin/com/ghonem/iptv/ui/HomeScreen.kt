@@ -144,10 +144,6 @@ fun HomeScreen(
     var screen by remember { mutableStateOf("") }
     // On a TV the first D-pad press has to do something: focus starts on the active tab.
     val startFocus = remember { androidx.compose.ui.focus.FocusRequester() }
-    LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(250)
-        runCatching { startFocus.requestFocus() }
-    }
     var profileOpen by remember { mutableStateOf(false) }
     // Back from a tab goes home instead of leaving the app with no explanation.
     androidx.activity.compose.BackHandler(enabled = tab != 0) { tab = 0 }
@@ -509,6 +505,11 @@ private fun BottomBar(
     startFocus: androidx.compose.ui.focus.FocusRequester,
     onSelect: (Int) -> Unit
 ) {
+    // Request focus only once the bar is composed, including on return from subpages.
+    val remoteMode = LocalTv.current || androidx.compose.ui.platform.LocalInputModeManager.current.inputMode == androidx.compose.ui.input.InputMode.Keyboard
+    LaunchedEffect(startFocus) {
+        if (remoteMode) startFocus.requestFocus()
+    }
     val shape = RoundedCornerShape(Radius.l)
     Box(
         modifier = Modifier

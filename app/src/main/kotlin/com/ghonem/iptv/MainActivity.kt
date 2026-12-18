@@ -1,5 +1,8 @@
 package com.ghonem.iptv
 
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.runtime.LaunchedEffect
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
@@ -46,8 +49,13 @@ class MainActivity : ComponentActivity() {
             isAppearanceLightNavigationBars = false
         }
         val tv = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) ==
-            android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+            android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ||
+            packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
         setContent {
+            val inputMode = LocalInputModeManager.current
+            LaunchedEffect(tv) {
+                if (tv) inputMode.requestInputMode(InputMode.Keyboard)
+            }
             GhonemTheme {
                 androidx.compose.runtime.CompositionLocalProvider(com.ghonem.iptv.ui.LocalTv provides tv) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {

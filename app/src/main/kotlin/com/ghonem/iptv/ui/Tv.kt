@@ -1,5 +1,6 @@
 package com.ghonem.iptv.ui
 
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -108,6 +109,8 @@ fun Modifier.tvClickable(enabled: Boolean = true, onClick: () -> Unit): Modifier
         .hoverable(hoverSource)
         .semantics { tvActive = active }
         .tvFocusVisual(active, RoundedCornerShape(Radius.m))
+        // Some TV boxes report touch mode even when a remote is attached.
+        .focusProperties { canFocus = enabled }
         .clickable(
             interactionSource = source,
             indication = LocalIndication.current,

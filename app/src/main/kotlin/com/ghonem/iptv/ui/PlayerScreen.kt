@@ -1,5 +1,12 @@
 package com.ghonem.iptv.ui
 
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import android.app.Activity
 import android.media.AudioManager
 import android.content.Context
@@ -261,6 +268,10 @@ fun PlayerScreen(
     var trackDialog by remember { mutableStateOf(0) }
     var errorText by remember { mutableStateOf<String?>(null) }
     var attempt by remember(request.url) { mutableStateOf(0) }
+    val channelsFocus = remember { FocusRequester() }
+    val videoFocus = remember { FocusRequester() }
+    val playFocus = remember { FocusRequester() }
+    var playFocused by remember { mutableStateOf(false) }
     var controlsVisible by remember { mutableStateOf(true) }
     var interaction by remember { mutableStateOf(0) }
     var isPlaying by remember { mutableStateOf(false) }
@@ -363,7 +374,9 @@ fun PlayerScreen(
     }
     fun touch() { interaction += 1 }
 
-    BackHandler(enabled = true) { onClose() }
+    BackHandler(enabled = true) {
+        if (channelListOpen) channelListOpen = false else onClose()
+    }
 
     DisposableEffect(Unit) {
         val previous = activity?.requestedOrientation
@@ -404,9 +417,17 @@ fun PlayerScreen(
         onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
     }
 
+    LaunchedEffect(controlsVisible, channelListOpen) {
+        when {
+            channelListOpen -> channelsFocus.requestFocus()
+            controlsVisible -> playFocus.requestFocus()
+            else -> videoFocus.requestFocus()
+        }
+    }
+
     // Controls hide themselves a few seconds after the last touch, never mid-scrub.
-    LaunchedEffect(controlsVisible, interaction) {
-        if (controlsVisible) {
+    LaunchedEffect(controlsVisible, interaction, channelListOpen) {
+        if (controlsVisible && !channelListOpen) {
             delay(3500)
             if (!scrubbing) controlsVisible = false
         }
@@ -536,6 +557,30 @@ fun PlayerScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
+            .onPreviewKeyEvent { event ->
+                val key = event.nativeKeyEvent
+                when (key.keyCode) {
+                    android.view.KeyEvent.KEYCODE_DPAD_UP,
+                    android.view.KeyEvent.KEYCODE_DPAD_DOWN,
+                    android.view.KeyEvent.KEYCODE_DPAD_LEFT,
+                    android.view.KeyEvent.KEYCODE_DPAD_RIGHT,
+                    android.view.KeyEvent.KEYCODE_DPAD_CENTER,
+                    android.view.KeyEvent.KEYCODE_ENTER,
+                    android.view.KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                        val reveal = !controlsVisible
+                        if (key.action == android.view.KeyEvent.ACTION_DOWN) {
+                            touch()
+                            controlsVisible = true
+                        }
+                        reveal
+                    }
+                    else -> false
+                }
+            }
+            .focusProperties { onExit = { cancelFocusChange() } }
+            .focusGroup()
+            .focusRequester(videoFocus)
+            .focusable(enabled = !controlsVisible)
     ) {
         AndroidView(
             factory = { ctx ->
@@ -564,6 +609,8 @@ fun PlayerScreen(
                     }
                     keepScreenOn = true
                     useController = false
+                    descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                    isFocusable = false
                     setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
                 }
             },
@@ -821,6 +868,10 @@ fun PlayerScreen(
                             if (player.isPlaying) player.pause() else player.play()
                         },
                         modifier = Modifier.size(48.dp)
+                            .focusRequester(playFocus)
+                            .onFocusChanged { playFocused = it.isFocused }
+                            .tvFocusVisual(playFocused, androidx.compose.foundation.shape.CircleShape)
+                            .focusProperties { canFocus = true }
                     ) {
                         Text(if (isPlaying) "⏸" else "▶", color = Palette.Violet, fontSize = 20.sp)
                     }
@@ -971,6 +1022,8 @@ fun PlayerScreen(
             Column(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
+                    .focusProperties { onExit = { cancelFocusChange() } }
+                    .focusGroup()
                     .fillMaxHeight(0.78f)
                     .width(260.dp)
                     .clip(RoundedCornerShape(Radius.m))
@@ -995,6 +1048,7 @@ fun PlayerScreen(
                         color = Palette.Violet,
                         fontSize = Type.caption.sp,
                         modifier = Modifier
+                            .focusRequester(channelsFocus)
                             .tvClickable {
                                 touch()
                                 channelListOpen = false
