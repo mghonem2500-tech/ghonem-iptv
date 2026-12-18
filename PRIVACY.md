@@ -15,6 +15,11 @@ GhonemTv مشغل IPTV. لا يجمع التطبيق أي بيانات عنك، 
 
 حذف التطبيق يحذف كل ما خزّنه على الجهاز.
 
+## الرقابة الأبوية ودليل البرامج
+- الرقم السري للرقابة الأبوية مكوّن من أربعة أرقام، ويُخزَّن على جهازك كبصمة SHA-256 مع ملح عشوائي خاص بكل تثبيت، ولا يُخزَّن نصاً صريحاً ولا يُرسَل إلى أي جهة. ويمكن استخدام كلمة مرور الاشتراك لإزالة رقم سري منسي، وهذا يلغي الرقم السري وكل القيود المفروضة معه.
+- دليل البرامج متوقف افتراضياً. عند تشغيله يطلب التطبيق ملف الدليل (XMLTV) من سيرفر مزوّد الاشتراك نفسه، ولا يذهب هذا الطلب إلى أي جهة أخرى.
+- الرقابة الأبوية ودليل البرامج متوقفتان افتراضياً، ولا يعمل أيٌّ منهما قبل أن يشتغّله المستخدم من الإعدادات.
+
 ## English
 
 GhonemTv is an IPTV player. It does not collect any data about you and sends nothing to the developer.
@@ -29,6 +34,11 @@ GhonemTv is an IPTV player. It does not collect any data about you and sends not
 2. `github.com`, `raw.githubusercontent.com` and `api.github.com`, only to check whether a newer version exists. That request carries no personal data.
 3. `wa.me`, only when the WhatsApp contact line on the sign-in screen is tapped, and it carries nothing but the contact number.
 4. Only when the "fast DNS" option is switched on in settings: the app creates a tunnel that carries only the two name-server addresses `1.1.1.1` and `1.0.0.1`, and DNS queries go to them unencrypted. No other traffic enters the tunnel. The option is off by default, and turning it off returns DNS to the system.
+
+### Parental lock and TV guide
+- The parental PIN is a four-digit code stored on your device as a salted SHA-256 hash with a random salt created for each installation. It is never stored in plain text and never transmitted. The subscription password can clear a forgotten PIN, which removes the PIN and every restriction set with it.
+- The TV guide is off by default. When it is switched on, the app requests the guide file (XMLTV) from the subscription provider's own server, and that request goes nowhere else.
+- Both the parental lock and the TV guide are off by default, and neither does anything until the user turns it on in settings.
 
 Uninstalling the app removes everything it stored on the device.
 
