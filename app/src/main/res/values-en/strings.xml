@@ -261,4 +261,6 @@
     <string name="exit_body">Do you want to close IPTV Player now?</string>
     <string name="exit_stay">Stay</string>
     <string name="exit_confirm">Exit</string>
+    <string name="pass_show">Show</string>
+    <string name="pass_hide">Hide</string>
 </resources>

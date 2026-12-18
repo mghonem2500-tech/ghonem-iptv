@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -453,7 +454,48 @@ class AppState(context: Context) {
         }
     }
 
+    private var bootWatchdog: Job? = null
+
+    /**
+     * Nothing may leave the app on a spinner. A boot or a load that has not answered after
+     * twenty seconds gives up, says what happened and leaves the screen usable, because a
+     * weak connection can otherwise leave "جارٍ" up forever with no way out.
+     */
+    private fun armWatchdog() {
+        bootWatchdog?.cancel()
+        val epoch = loadEpoch
+        bootWatchdog = scope.launch {
+            delay(20_000)
+            if (epoch != loadEpoch) return@launch
+            val stuck = booting || liveSection == SectionState.LOADING ||
+                vodSection == SectionState.LOADING || seriesSection == SectionState.LOADING
+            if (!stuck) return@launch
+            booting = false
+            busy = false
+            if (liveSection == SectionState.LOADING) liveSection = SectionState.FAILED
+            if (vodSection == SectionState.LOADING) vodSection = SectionState.FAILED
+            if (seriesSection == SectionState.LOADING) seriesSection = SectionState.FAILED
+            loadDepth = 0
+            catalogueBusy = false
+            if (catalogueError == null) {
+                catalogueError = if (Connectivity.hasNetwork(appContext)) {
+                    Messages.loadFailed(appContext)
+                } else {
+                    Messages.noNetwork(appContext)
+                }
+            }
+        }
+    }
+
+    /** The retry under the message on the home screen: starts the same work again from zero. */
+    fun retryHome() {
+        catalogueError = null
+        armWatchdog()
+        if (session == null) restore() else loadCatalogue()
+    }
+
     fun restore() {
+        armWatchdog()
         val savedLink = store.customLink()
         val savedUser = store.user()
         val savedPass = store.pass()
@@ -761,6 +803,7 @@ class AppState(context: Context) {
         }.toSet()
         if (wanted.isEmpty()) return
         val epoch = loadEpoch
+        armWatchdog()
         loadDepth += 1
         catalogueBusy = true
         catalogueError = null

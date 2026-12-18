@@ -261,4 +261,6 @@
     <string name="exit_body">هل تريد إغلاق مشغل IPTV الآن؟</string>
     <string name="exit_stay">البقاء</string>
     <string name="exit_confirm">خروج</string>
+    <string name="pass_show">إظهار</string>
+    <string name="pass_hide">إخفاء</string>
 </resources>

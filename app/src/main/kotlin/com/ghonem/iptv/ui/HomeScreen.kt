@@ -47,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -237,6 +238,13 @@ fun HomeScreen(
             onOpenSettings = { screen = "settings" },
             onOpenProfile = { profileOpen = true }
         )
+        // Nothing to show and something went wrong: say so here, with a way to try again.
+        // It used to be possible to sit on a spinner with no explanation at all.
+        val stuckEmpty = state.catalogueError != null &&
+            state.vod.isEmpty() && state.series.isEmpty() && state.live.isEmpty()
+        if (stuckEmpty) {
+            HomeErrorBanner(message = state.catalogueError.orEmpty(), onRetry = { state.retryHome() })
+        }
         Box(Modifier.weight(1f)) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
             androidx.compose.runtime.CompositionLocalProvider(LocalFeedHeight provides maxHeight) {
@@ -574,9 +582,18 @@ private fun BottomBar(
     LaunchedEffect(startFocus) {
         if (remoteMode) runCatching { startFocus.requestFocus() }
     }
-    // Back asked for the bar: put focus back on the section that is open.
+    // Back asked for the bar. The card that had focus can leave composition in the same frame
+    // and the bar item may not be attached yet, so the request is retried for a few frames
+    // instead of being fired once into the void - which is how focus used to land on the top
+    // row of buttons instead of the bar.
+    var barHasFocus by remember { mutableStateOf(false) }
     LaunchedEffect(focusPulse) {
-        if (focusPulse > 0) runCatching { startFocus.requestFocus() }
+        if (focusPulse <= 0) return@LaunchedEffect
+        repeat(12) {
+            withFrameNanos { }
+            if (barHasFocus) return@LaunchedEffect
+            runCatching { startFocus.requestFocus() }
+        }
     }
     val shape = RoundedCornerShape(Radius.l)
     Box(
@@ -624,7 +641,10 @@ private fun BottomBar(
                 .widthIn(max = 1150.dp)
                 .fillMaxWidth()
                 .padding(vertical = if (compact) Space.xs else Space.s, horizontal = Space.s)
-                .onFocusChanged { onBarFocus(it.hasFocus) },
+                .onFocusChanged {
+                    barHasFocus = it.hasFocus
+                    onBarFocus(it.hasFocus)
+                },
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1628,6 +1648,44 @@ private fun CategoryArt(kind: Int, accent: Color, modifier: Modifier) {
                     fx += 28f
                 }
             }
+        }
+    }
+}
+
+/** The one line that turns a blank screen into something he can act on. */
+@Composable
+private fun HomeErrorBanner(message: String, onRetry: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Space.l, vertical = Space.s)
+            .clip(RoundedCornerShape(Radius.m))
+            .background(Palette.SurfaceHigh)
+            .border(1.dp, Palette.Violet.copy(alpha = 0.35f), RoundedCornerShape(Radius.m))
+            .padding(horizontal = Space.m, vertical = Space.s),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = message,
+            color = Palette.TextDim,
+            fontSize = Type.caption.sp,
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(Modifier.width(Space.s))
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(Radius.s))
+                .background(Brush.verticalGradient(listOf(Palette.VioletSoft, Palette.VioletDeep)))
+                .tvClickable { onRetry() }
+                .padding(horizontal = Space.m, vertical = Space.xs),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = stringResource(R.string.retry),
+                color = Color(0xFF12081F),
+                fontSize = Type.caption.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }

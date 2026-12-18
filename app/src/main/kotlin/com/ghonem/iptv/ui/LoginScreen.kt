@@ -52,6 +52,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -102,6 +103,8 @@ fun LoginScreen(
     var username by remember { mutableStateOf(state.store.user().orEmpty()) }
     var password by remember { mutableStateOf(state.store.pass().orEmpty()) }
     var choosing by remember { mutableStateOf(false) }
+    // He wants to read what he types: the password is visible until he hides it.
+    var passVisible by remember { mutableStateOf(true) }
 
     Box(
         modifier = Modifier
@@ -216,8 +219,25 @@ fun LoginScreen(
                 label = { Text(stringResource(R.string.password)) },
                 singleLine = true,
                 shape = RoundedCornerShape(Radius.m),
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (passVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, showKeyboardOnFocus = !remote),
+                trailingIcon = {
+                    Box(
+                        modifier = Modifier
+                            .padding(end = Space.xs)
+                            .clip(RoundedCornerShape(Radius.s))
+                            .tvClickable { passVisible = !passVisible }
+                            .padding(horizontal = Space.s, vertical = Space.xs),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(if (passVisible) R.string.pass_hide else R.string.pass_show),
+                            color = Palette.Violet,
+                            fontSize = Type.caption.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                },
                 modifier = field
             )
             Spacer(Modifier.height(Space.xl))
