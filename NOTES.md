@@ -667,3 +667,14 @@ composed yet cannot crash the screen.
 Known and reported: every card in the app already goes through tvClickable, so cards were
 already focus targets with a violet focus ring and bring-into-view; whether his box now moves
 between them is unverified without the device.
+
+## 1.0.78 - the focus ring over the artwork
+
+The ring was drawn by a `border` on the card node, so the poster, which is drawn after it,
+covered it. `tvFocusVisual` now draws the ring and its halo inside one `drawWithContent`, after
+the content. The 1.05 lift went with the graphics layer that was suppressing the ring; a ring
+that shows beats a lift that hides it.
+
+Proof: FocusRenderTest's walk, frame focus-4-left, shows the film card 210 in the Films rail
+with the ring on top of its artwork. RingProbeTest renders a card with an opaque child and the
+ring forced on, so a regression shows up without a remote.

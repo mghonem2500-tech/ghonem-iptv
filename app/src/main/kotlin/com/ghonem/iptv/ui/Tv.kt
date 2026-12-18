@@ -2,7 +2,6 @@ package com.ghonem.iptv.ui
 
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,6 +20,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -49,27 +53,39 @@ var SemanticsPropertyReceiver.tvActive by TvActive
  * from across a room, so it is deliberately not a tint.
  */
 fun Modifier.tvFocusVisual(active: Boolean, shape: Shape): Modifier {
-    val lift = if (active) 1.05f else 1f
+    if (!active) return this
     return this
-        .graphicsLayer {
-            scaleX = lift
-            scaleY = lift
+        // The ring has to sit on top of the artwork. A card's poster is drawn after a border in
+        // the same chain, which hides the border on every card that has an image; drawing the
+        // ring after the content puts it back on top. The glow is drawn here too, as a wider
+        // translucent stroke, so it does not depend on a shadow layer.
+        .drawWithContent {
+            drawContent()
+            val stroke = 3.dp.toPx()
+            val inset = stroke / 2f
+            val radius = when (shape) {
+                is RoundedCornerShape -> shape.topStart.toPx(size, this) - inset
+                else -> 0f
+            }.coerceAtLeast(0f)
+            val w = (size.width - stroke).coerceAtLeast(0f)
+            val h = (size.height - stroke).coerceAtLeast(0f)
+            val topLeft = Offset(inset, inset)
+            val corner = CornerRadius(radius, radius)
+            drawRoundRect(
+                color = Palette.Violet.copy(alpha = 0.22f),
+                topLeft = topLeft,
+                size = Size(w, h),
+                cornerRadius = corner,
+                style = Stroke(width = stroke * 3.2f)
+            )
+            drawRoundRect(
+                color = Palette.Violet,
+                topLeft = topLeft,
+                size = Size(w, h),
+                cornerRadius = corner,
+                style = Stroke(width = stroke)
+            )
         }
-        .then(
-            if (active) {
-                Modifier
-                    .shadow(
-                        elevation = 18.dp,
-                        shape = shape,
-                        clip = false,
-                        ambientColor = Palette.Violet,
-                        spotColor = Palette.Violet
-                    )
-                    .border(3.dp, Palette.Violet, shape)
-            } else {
-                Modifier
-            }
-        )
 }
 
 /**

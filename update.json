@@ -1,7 +1,7 @@
 {
-  "versionCode": 10077,
-  "versionName": "1.0.77",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.77/GhonemIPTV-1.0.77.apk",
-  "sha256": "72485e9b0016ead656ef801ad3d4f71593342195fae7597ad69757169dbc7175",
-  "notes": "التنقل بالريموت بقى شغّال: في شاشة الدخول بين خانة اسم المستخدم وخانة كلمة المرور وزر الدخول، وفي الشاشة الرئيسية بين التبويبات، وفي المشغل بين أزرار التحكم وقائمة القنوات. وزر الرجوع بقى يقفل قائمة القنوات الأول بدل ما يخرج من الفيلم."
+  "versionCode": 10078,
+  "versionName": "1.0.78",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.78/GhonemIPTV-1.0.78.apk",
+  "sha256": "f5baf0374cc3f3aef4e9d3cbc337d789b7339af126f08af6fb299884b761ac2c",
+  "notes": "إطار الفوكس البنفسجي بقى يبان على الكروت اللي ليها صور. قبل كده كان بيترسم تحت صورة الفيلم فمكانش بيظهر، وده اللي كان بيخلي التنقل بالريموت يبان كأنه مش شغال."
 }
