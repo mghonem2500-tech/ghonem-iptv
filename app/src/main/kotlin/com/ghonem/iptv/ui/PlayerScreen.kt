@@ -230,6 +230,28 @@ fun PlayerScreen(
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, http)))
             .build()
     }
+    // Leaving the app closes the stream, so a panel never keeps counting a session the user has
+    // walked away from. The player object survives; coming back re-prepares it.
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> {
+                    runCatching { player.stop() }
+                    state.releaseStreamConnections()
+                }
+                androidx.lifecycle.Lifecycle.Event.ON_START -> {
+                    runCatching {
+                        if (player.playbackState == androidx.media3.common.Player.STATE_IDLE) player.prepare()
+                    }
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     var resizeMode by remember { mutableStateOf(aspectToResizeMode(state.aspect())) }
     var trackDialog by remember { mutableStateOf(0) }
     var errorText by remember { mutableStateOf<String?>(null) }
@@ -444,18 +466,23 @@ fun PlayerScreen(
             return@LaunchedEffect
         }
         errorText = null
+        // One request, not two: the resume position goes to the player with the media item
+        // instead of a seek after prepare, because a seek on a progressive stream closes the
+        // first HTTP request and opens a second one, which a panel counts as a second
+        // connection for a single film.
+        val startAt = if (state.resumeEnabled()) state.resumeFor(request.key) else 0L
         val item = MediaItem.Builder().setUri(url).apply {
             mimeFor(url)?.let { setMimeType(it) }
         }.build()
-        player.setMediaItem(item)
+        runCatching { player.stop() }
+        runCatching { player.clearMediaItems() }
+        player.setMediaItem(item, if (startAt > 5000L) startAt else 0L)
         player.prepare()
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_TEXT, !state.subtitleOn())
             .setPreferredTextLanguage(state.subtitleLanguage().ifBlank { null })
             .setPreferredAudioLanguage(state.audioLanguage().ifBlank { null })
             .build()
-        val resumeAt = if (state.resumeEnabled()) state.resumeFor(request.key) else 0L
-        if (resumeAt > 5000L) player.seekTo(resumeAt)
         player.playWhenReady = true
     }
 

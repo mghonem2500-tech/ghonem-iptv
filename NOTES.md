@@ -629,3 +629,7 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 ## 1.0.72
 - Expiry notice: a small card (max 320dp, 74% width) on the dark palette with a gold-to-violet hairline border and a soft violet glow, the app logo as its badge, gold title, 12sp body, and the two actions side by side («حسنا» and «تواصل معنا عبر واتساب»).
 
+## 1.0.73
+- One film, one connection: the resume position is passed to setMediaItem(item, startAt) instead of a seekTo after prepare, because a seek on a progressive stream closes the first HTTP request and opens a second one - which a panel counts as a second connection. Any candidate switch now stops and clears the previous media item first.
+- App exit closes the stream: a lifecycle observer on the player screen stops the player and evicts the socket pool on ON_STOP, so leaving the app ends the session even before composition is disposed; ON_START re-prepares if the player is idle.
+

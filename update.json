@@ -1,7 +1,7 @@
 {
-  "versionCode": 10072,
-  "versionName": "1.0.72",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.72/GhonemIPTV-1.0.72.apk",
-  "sha256": "6023ea984ad2fe996bebc20900e2173faf10c318c942f643e20ae9e4df940e47",
-  "notes": "نافذة الاشتراك بقت أصغر وأشيك: كارت داكن بحدود ذهبية وشعار التطبيق، ونوع خط أصغر، والزرين جنب بعض."
+  "versionCode": 10073,
+  "versionName": "1.0.73",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.73/GhonemIPTV-1.0.73.apk",
+  "sha256": "31a19ecbe05492b9c4000a78f7a9919d382202ee36035c8787ae96430bb4c025",
+  "notes": "الفيلم بقى ياخد اتصال واحد بدل اتنين: موضع الاستكمال بيتبعت مع الطلب بدل ما يتعمل بعد الفتح، والبث بيتقفل لما تخرج من التطبيق."
 }
