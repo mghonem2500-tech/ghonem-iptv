@@ -581,3 +581,7 @@ agent needs any of it, it has to be built. The notes were wrong, not the code.
 - Home rails show the skeleton for an IDLE section as well as a LOADING one.
 - SwitchInvalidationTest covers the invalidation.
 
+## 1.0.62
+- Update check bug: Updater.check trusted GitHub's /releases/latest, which follows creation date. Restoring older releases made v1.0.52 "latest" while v1.0.61 was the newest, so codeFromTag(10052) <= installed 10060 and the notice never appeared. check() now reads the whole release list, the repo update.json manifest on main, and /releases/latest, and picks the highest version code above the installed one (pickNewest). Drafts, pre-releases and releases with no APK are ignored. UpdaterChoiceTest covers the rule.
+- NOTE: the fix only helps from 1.0.62 onwards; a phone on 1.0.60 or 1.0.61 still has the old check and needs 1.0.62 installed once by hand.
+

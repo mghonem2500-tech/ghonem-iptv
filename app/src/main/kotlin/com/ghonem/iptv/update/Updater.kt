@@ -31,6 +31,8 @@ data class UpdateInfo(
 object Updater {
 
     private const val API = "https://api.github.com/repos/mghonem2500-tech/ghonem-iptv/releases/latest"
+    private const val API_LIST = "https://api.github.com/repos/mghonem2500-tech/ghonem-iptv/releases?per_page=100"
+    private const val MANIFEST_JSON = "https://raw.githubusercontent.com/mghonem2500-tech/ghonem-iptv/main/update.json"
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(8, TimeUnit.SECONDS)
@@ -46,41 +48,104 @@ object Updater {
         return major * 10000 + minor * 100 + patch
     }
 
-    /** Null when the network is down or there is nothing newer, so callers never block. */
+    /**
+     * The newest published release that is actually newer than what is installed.
+     *
+     * It reads the whole release list and takes the highest version code, rather than trusting
+     * the "latest" release GitHub points at: that pointer follows creation date, so an older
+     * build republished or restored later can become "latest" while a newer one exists. Three
+     * sources are tried in order and the highest wins, so one failing endpoint cannot hide an
+     * update. Null means "nothing newer or nothing reachable", never an exception.
+     */
     suspend fun check(currentVersionCode: Int): UpdateInfo? = withContext(Dispatchers.IO) {
+        val found = mutableListOf<UpdateInfo>()
+        fetchReleaseList()?.let { found.addAll(it) }
+        fetchManifest()?.let { found.add(it) }
+        fetchLatest()?.let { found.add(it) }
+        pickNewest(found, currentVersionCode)
+    }
+
+    /** Pure, so it can be tested: the newest candidate that beats the installed version. */
+    fun pickNewest(candidates: List<UpdateInfo>, currentVersionCode: Int): UpdateInfo? =
+        candidates
+            .filter { it.versionCode > currentVersionCode && it.apkUrl.isNotBlank() }
+            .maxByOrNull { it.versionCode }
+
+    private fun http(url: String): String? = try {
         val request = Request.Builder()
-            .url(API)
+            .url(url)
             .header("User-Agent", "GhonemIPTV")
             .header("Accept", "application/vnd.github+json")
             .build()
-        try {
-            client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return@withContext null
-                val body = response.body?.string() ?: return@withContext null
-                val json = JSONObject(body)
-                val tag = json.optString("tag_name", "")
-                val code = codeFromTag(tag)
-                if (code <= currentVersionCode) return@withContext null
-                val assets = json.optJSONArray("assets")
-                var apk = ""
-                if (assets != null) {
-                    for (i in 0 until assets.length()) {
-                        val asset = assets.optJSONObject(i) ?: continue
-                        val name = asset.optString("name", "")
-                        if (name.endsWith(".apk", true)) {
-                            apk = asset.optString("browser_download_url", "")
-                            break
-                        }
-                    }
-                }
-                if (apk.isBlank()) return@withContext null
-                UpdateInfo(
-                    versionCode = code,
-                    versionName = tag.removePrefix("v"),
-                    apkUrl = apk,
-                    notes = json.optString("body", "").ifBlank { null }
-                )
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) null else response.body?.string()
+        }
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun apkFrom(json: JSONObject): String {
+        val assets = json.optJSONArray("assets") ?: return ""
+        for (i in 0 until assets.length()) {
+            val asset = assets.optJSONObject(i) ?: continue
+            val name = asset.optString("name", "")
+            if (name.endsWith(".apk", true)) return asset.optString("browser_download_url", "")
+        }
+        return ""
+    }
+
+    private fun infoFromRelease(json: JSONObject): UpdateInfo? {
+        if (json.optBoolean("draft", false) || json.optBoolean("prerelease", false)) return null
+        val tag = json.optString("tag_name", "")
+        val code = codeFromTag(tag)
+        if (code <= 0) return null
+        val apk = apkFrom(json)
+        if (apk.isBlank()) return null
+        return UpdateInfo(
+            versionCode = code,
+            versionName = tag.removePrefix("v"),
+            apkUrl = apk,
+            notes = json.optString("body", "").ifBlank { null }
+        )
+    }
+
+    /** Every published release, ignoring drafts and pre-releases. */
+    private fun fetchReleaseList(): List<UpdateInfo>? {
+        val body = http(API_LIST) ?: return null
+        return try {
+            val array = org.json.JSONArray(body)
+            (0 until array.length()).mapNotNull { i ->
+                array.optJSONObject(i)?.let { infoFromRelease(it) }
             }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** The manifest kept in the repo: independent of which release GitHub calls latest. */
+    private fun fetchManifest(): UpdateInfo? {
+        val body = http(MANIFEST_JSON) ?: return null
+        return try {
+            val json = JSONObject(body)
+            val code = json.optInt("versionCode", 0)
+            val apk = json.optString("apkUrl", "")
+            if (code <= 0 || apk.isBlank()) return null
+            UpdateInfo(
+                versionCode = code,
+                versionName = json.optString("versionName", "").ifBlank { code.toString() },
+                apkUrl = apk,
+                notes = json.optString("notes", "").ifBlank { null }
+            )
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Last resort: the release GitHub currently calls latest. */
+    private fun fetchLatest(): UpdateInfo? {
+        val body = http(API) ?: return null
+        return try {
+            infoFromRelease(JSONObject(body))
         } catch (e: Exception) {
             null
         }
