@@ -50,6 +50,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.gestures.Orientation
@@ -113,7 +115,7 @@ private fun progressOf(state: AppState, key: String): Float {
     return (entry.posMs.toFloat() / entry.durMs).coerceIn(0f, 1f)
 }
 
-private class NavItem(
+internal class NavItem(
     @androidx.annotation.StringRes val titleRes: Int,
     val icon: ImageVector,
     val accent: Color,
@@ -124,7 +126,7 @@ private class NavItem(
  * Each tab keeps its own colour. Four of the five carry his own artwork; home keeps the vector
  * mark because the strip he drew has four tiles, not five.
  */
-private val navItems = listOf(
+internal val navItems = listOf(
     NavItem(R.string.nav_home, Icons.Filled.Home, Color(0xFF8B5CF6)),
     NavItem(R.string.nav_live, Icons.Filled.PlayArrow, Color(0xFFFF6B8A), R.drawable.nav_channels),
     NavItem(R.string.nav_movies, Icons.Filled.Star, Color(0xFFF2C14E), R.drawable.nav_films),
@@ -138,15 +140,29 @@ fun HomeScreen(
     onPlay: (PlayRequest) -> Unit,
     initialTab: Int = 0,
     onCheckUpdate: () -> Unit = {},
-    updateVersion: String? = null
+    updateVersion: String? = null,
+    onExit: () -> Unit = {}
 ) {
     var tab by remember { mutableStateOf(initialTab) }
     var screen by remember { mutableStateOf("") }
     // On a TV the first D-pad press has to do something: focus starts on the active tab.
     val startFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     var profileOpen by remember { mutableStateOf(false) }
-    // Back from a tab goes home instead of leaving the app with no explanation.
-    androidx.activity.compose.BackHandler(enabled = tab != 0) { tab = 0 }
+    // Back inside a section moves focus to the sections bar first, so changing section never
+    // means scrolling to the bottom of a long list. Back on the bar does what it always did.
+    var barFocused by remember { mutableStateOf(false) }
+    var barPulse by remember { mutableStateOf(0) }
+    var sectionsOpen by remember { mutableStateOf(false) }
+    var exitAsk by remember { mutableStateOf(false) }
+    var centerDownAt by remember { mutableStateOf(0L) }
+    androidx.activity.compose.BackHandler(enabled = tab != 0) {
+        if (barFocused) tab = 0 else barPulse += 1
+    }
+    // Leaving the app asks first. This is the only place it can happen, so it never gets in
+    // the way of moving around inside the app.
+    androidx.activity.compose.BackHandler(enabled = tab == 0 && !sectionsOpen && !exitAsk) {
+        exitAsk = true
+    }
     // Tapping a series card on the home rail opens the series itself, the same detail screen
     // the series tab uses. It used to do nothing at all.
     var openSeries by remember { mutableStateOf<com.ghonem.iptv.data.SeriesItem?>(null) }
@@ -186,6 +202,27 @@ fun HomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Palette.Bg)
+            // A long press on OK anywhere on the screen brings the sections to the middle.
+            .onPreviewKeyEvent { event ->
+                val key = event.nativeKeyEvent
+                val center = key.keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER ||
+                    key.keyCode == android.view.KeyEvent.KEYCODE_ENTER ||
+                    key.keyCode == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER
+                if (!center) {
+                    false
+                } else if (key.action == android.view.KeyEvent.ACTION_DOWN) {
+                    if (key.repeatCount == 0) centerDownAt = System.currentTimeMillis()
+                    false
+                } else {
+                    val held = System.currentTimeMillis() - centerDownAt
+                    if (held >= 600L) {
+                        sectionsOpen = true
+                        true
+                    } else {
+                        false
+                    }
+                }
+            }
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = if (LocalTv.current) 24.dp else 0.dp)
     ) {
@@ -238,8 +275,33 @@ fun HomeScreen(
             showLabels = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 700 &&
                 androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 520,
             startFocus = startFocus,
+            focusPulse = barPulse,
+            onBarFocus = { barFocused = it },
             onSelect = { searching = false; tab = it }
         )
+        if (sectionsOpen) {
+            SectionsWindow(
+                selected = if (searching) -1 else tab,
+                onSelect = { chosen ->
+                    sectionsOpen = false
+                    searching = false
+                    tab = chosen
+                    barPulse += 1
+                },
+                onDismiss = {
+                    sectionsOpen = false
+                    // Focus goes back to the bar, so it is visible the moment the window closes
+                    // instead of being lost at the top of the page.
+                    barPulse += 1
+                }
+            )
+        }
+        if (exitAsk) {
+            ExitConfirmDialog(
+                onConfirm = { exitAsk = false; onExit() },
+                onDismiss = { exitAsk = false }
+            )
+        }
     }
     // Switching servers: the old catalogue is gone and the new one is not in yet, so the screen
     // says what is happening and stays that way until the new server answers or refuses.
@@ -503,12 +565,18 @@ private fun BottomBar(
     compact: Boolean,
     showLabels: Boolean,
     startFocus: androidx.compose.ui.focus.FocusRequester,
+    focusPulse: Int = 0,
+    onBarFocus: (Boolean) -> Unit = {},
     onSelect: (Int) -> Unit
 ) {
     // Request focus only once the bar is composed, including on return from subpages.
     val remoteMode = LocalTv.current || androidx.compose.ui.platform.LocalInputModeManager.current.inputMode == androidx.compose.ui.input.InputMode.Keyboard
     LaunchedEffect(startFocus) {
-        if (remoteMode) startFocus.requestFocus()
+        if (remoteMode) runCatching { startFocus.requestFocus() }
+    }
+    // Back asked for the bar: put focus back on the section that is open.
+    LaunchedEffect(focusPulse) {
+        if (focusPulse > 0) runCatching { startFocus.requestFocus() }
     }
     val shape = RoundedCornerShape(Radius.l)
     Box(
@@ -555,7 +623,8 @@ private fun BottomBar(
                 .align(Alignment.Center)
                 .widthIn(max = 1150.dp)
                 .fillMaxWidth()
-                .padding(vertical = if (compact) Space.xs else Space.s, horizontal = Space.s),
+                .padding(vertical = if (compact) Space.xs else Space.s, horizontal = Space.s)
+                .onFocusChanged { onBarFocus(it.hasFocus) },
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {

@@ -256,4 +256,9 @@
     <string name="weak_banner_title">اتصالك بالإنترنت ضعيف</string>
     <string name="weak_banner_action">وضع الاتصال الضعيف</string>
     <string name="set_weak_mode">وضع الاتصال الضعيف</string>
+    <string name="sections_title">الأقسام</string>
+    <string name="exit_title">الخروج من التطبيق؟</string>
+    <string name="exit_body">هل تريد إغلاق مشغل IPTV الآن؟</string>
+    <string name="exit_stay">البقاء</string>
+    <string name="exit_confirm">خروج</string>
 </resources>

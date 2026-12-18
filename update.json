@@ -1,7 +1,7 @@
 {
-  "versionCode": 10078,
-  "versionName": "1.0.78",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.78/GhonemIPTV-1.0.78.apk",
-  "sha256": "f5baf0374cc3f3aef4e9d3cbc337d789b7339af126f08af6fb299884b761ac2c",
-  "notes": "إطار الفوكس البنفسجي بقى يبان على الكروت اللي ليها صور. قبل كده كان بيترسم تحت صورة الفيلم فمكانش بيظهر، وده اللي كان بيخلي التنقل بالريموت يبان كأنه مش شغال."
+  "versionCode": 10079,
+  "versionName": "1.0.79",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.79/GhonemIPTV-1.0.79.apk",
+  "sha256": "735eb3402df730833f36519af94914fe747512bca67c4668b59657650c40f9ae",
+  "notes": "زر الرجوع بقى ينقلك على شريط الأقسام بدل ما تخرج من القسم، وضغطة طويلة على OK بتفتح نافذة الأقسام في وسط الشاشة، والخروج من التطبيق بقى بيسأل الأول، وزرار الإغلاق في المشغل بقى بيبان عليه الفوكس."
 }

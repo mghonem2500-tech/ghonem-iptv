@@ -37,6 +37,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun Root(state: AppState) {
+    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
     var request by remember { mutableStateOf<PlayRequest?>(null) }
     var update by remember { mutableStateOf<UpdateInfo?>(null) }
     var progress by remember { mutableStateOf(-1) }
@@ -148,7 +149,9 @@ fun Root(state: AppState) {
                 state,
                 onPlay = { play(it) },
                 onCheckUpdate = { runUpdateCheck(announceIfCurrent = true) },
-                updateVersion = update?.versionName
+                updateVersion = update?.versionName,
+                // Leaving is the one thing that needs asking first.
+                onExit = { activity?.finish() }
             )
         } else {
             LoginScreen(

@@ -272,6 +272,7 @@ fun PlayerScreen(
     val videoFocus = remember { FocusRequester() }
     val playFocus = remember { FocusRequester() }
     var playFocused by remember { mutableStateOf(false) }
+    var closeFocused by remember { mutableStateOf(false) }
     var controlsVisible by remember { mutableStateOf(true) }
     var interaction by remember { mutableStateOf(0) }
     var isPlaying by remember { mutableStateOf(false) }
@@ -759,6 +760,9 @@ fun PlayerScreen(
                             onClose()
                         },
                         modifier = Modifier.size(48.dp)
+                            .onFocusChanged { closeFocused = it.isFocused }
+                            .tvFocusVisual(closeFocused, androidx.compose.foundation.shape.CircleShape)
+                            .focusProperties { canFocus = true }
                     ) {
                         Text("✕", color = Color.White, fontSize = 22.sp)
                     }
