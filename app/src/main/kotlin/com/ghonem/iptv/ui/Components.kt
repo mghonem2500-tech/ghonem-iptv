@@ -127,8 +127,8 @@ fun ScreenHeader(
             .padding(
                 start = Space.l,
                 end = Space.l,
-                top = if (compact) Space.xs else Space.s,
-                bottom = if (compact) Space.s else Space.m
+                top = if (compact) 0.dp else Space.s,
+                bottom = if (compact) Space.xs else Space.m
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -675,4 +675,12 @@ fun DividerLine() {
             .height(1.dp)
             .background(Palette.Stroke)
     )
+}
+
+/**
+ * A tab whose content draws its own header hides the tab's row, so a group screen has one back
+ * affordance and the section name beside the group name instead of two stacked back rows.
+ */
+val LocalTabHeaderState = androidx.compose.runtime.compositionLocalOf {
+    androidx.compose.runtime.mutableStateOf(false)
 }

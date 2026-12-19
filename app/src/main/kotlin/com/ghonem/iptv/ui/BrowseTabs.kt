@@ -124,6 +124,8 @@ fun LiveTab(state: AppState, onPlay: (PlayRequest) -> Unit, initialCategory: Cat
     androidx.compose.runtime.LaunchedEffect(Unit) { state.ensureLive() }
     var selected by remember { mutableStateOf<Category?>(initialCategory) }
     val category = selected
+    val tabHeader = LocalTabHeaderState.current
+    androidx.compose.runtime.SideEffect { tabHeader.value = category != null }
     if (category == null) {
         CategoryGrid(
             categories = state.liveCats,
@@ -168,7 +170,7 @@ fun LiveTab(state: AppState, onPlay: (PlayRequest) -> Unit, initialCategory: Cat
         )
     }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(category.name, onBack = { selected = null })
+        ScreenHeader(stringResource(R.string.nav_live) + " · " + category.name, onBack = { selected = null }, compact = true)
         if (state.weakDetected && !state.weakBannerDismissed && !state.weakMode) {
             WeakBanner(
                 onEnable = { state.enableWeakMode() },
@@ -209,41 +211,36 @@ fun LiveTab(state: AppState, onPlay: (PlayRequest) -> Unit, initialCategory: Cat
         if (channels.isEmpty()) {
             EmptyBox(stringResource(R.string.empty_channels_category))
         } else {
-            LazyColumn(contentPadding = PaddingValues(bottom = Space.xl)) {
-                items(channels, key = { it.id }) { channel ->
+            ChannelCardGrid(
+                channels = channels,
+                lockedOf = { state.isChannelLocked(it.id.toString()) },
+                favOf = { state.isFavourite("live:" + it.id) },
+                onFav = { channel ->
                     val key = "live:" + channel.id
-                    val locked = state.isChannelLocked(channel.id.toString())
-                    val guide = if (state.epgOn) state.nowNext(channel).first?.title else null
-                    ChannelRow(
-                        name = channel.name,
-                        icon = channel.icon,
-                        locked = locked,
-                        trailing = guide,
-                        fav = state.isFavourite(key),
-                        onFav = {
-                            state.toggleFavourite(
-                                FavEntry(key, "live", channel.name, category.name, channel.icon, channel.id.toString(), "")
-                            )
-                        },
-                        onClick = {
-                            if (locked) {
-                                askPinFor = channel
-                            } else onPlay(
-                                PlayRequest(
-                                    url = state.streamUrl("live", channel.id.toString(), ""),
-                                    title = channel.name,
-                                    subtitle = category.name,
-                                    kind = "live",
-                                    key = key,
-                                    icon = channel.icon,
-                                    id = channel.id.toString(),
-                                    ext = ""
-                                )
-                            )
-                        }
+                    state.toggleFavourite(
+                        FavEntry(key, "live", channel.name, category.name, channel.icon, channel.id.toString(), "")
                     )
+                },
+                onOpen = { channel ->
+                    val key = "live:" + channel.id
+                    if (state.isChannelLocked(channel.id.toString())) {
+                        askPinFor = channel
+                    } else {
+                        onPlay(
+                            PlayRequest(
+                                url = state.streamUrl("live", channel.id.toString(), ""),
+                                title = channel.name,
+                                subtitle = category.name,
+                                kind = "live",
+                                key = key,
+                                icon = channel.icon,
+                                id = channel.id.toString(),
+                                ext = ""
+                            )
+                        )
+                    }
                 }
-            }
+            )
         }
     }
 }
@@ -253,6 +250,8 @@ fun VodTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
     androidx.compose.runtime.LaunchedEffect(Unit) { state.ensureVod() }
     var selected by remember { mutableStateOf<Category?>(null) }
     var detail by remember { mutableStateOf<VodItem?>(null) }
+    val tabHeaderVod = LocalTabHeaderState.current
+    androidx.compose.runtime.SideEffect { tabHeaderVod.value = selected != null }
 
     val movie = detail
     if (movie != null) {
@@ -297,7 +296,7 @@ fun VodTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
     var sort by remember { mutableStateOf(0) }
     val ordered = remember(sort, movies) { orderBy(movies, sort, { it.name }, { it.rating }) }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(category.name, onBack = { selected = null })
+        ScreenHeader(stringResource(R.string.nav_movies) + " · " + category.name, onBack = { selected = null }, compact = true)
         if (movies.isEmpty()) {
             EmptyBox(stringResource(R.string.empty_movies_category))
         } else {
@@ -618,6 +617,8 @@ fun MovieDetailScreen(
 fun SeriesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
     androidx.compose.runtime.LaunchedEffect(Unit) { state.ensureSeries() }
     var selectedCategory by remember { mutableStateOf<Category?>(null) }
+    val tabHeaderSeries = LocalTabHeaderState.current
+    androidx.compose.runtime.SideEffect { tabHeaderSeries.value = selectedCategory != null }
     var selectedSeries by remember { mutableStateOf<SeriesItem?>(null) }
 
     val series = selectedSeries
@@ -653,7 +654,7 @@ fun SeriesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
     var sort by remember { mutableStateOf(0) }
     val ordered = remember(sort, shows) { orderBy(shows, sort, { it.name }, { it.rating }) }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(category.name, onBack = { selectedCategory = null })
+        ScreenHeader(stringResource(R.string.nav_series) + " · " + category.name, onBack = { selectedCategory = null }, compact = true)
         if (shows.isEmpty() && state.catalogueBusy) {
             SkeletonGrid()
         } else if (shows.isEmpty()) {

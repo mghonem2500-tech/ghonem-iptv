@@ -247,7 +247,10 @@ fun HomeScreen(
         }
         Box(Modifier.weight(1f)) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalFeedHeight provides maxHeight) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalFeedHeight provides maxHeight,
+                LocalTabHeaderState provides remember { androidx.compose.runtime.mutableStateOf(false) }
+            ) {
             if (searching) {
                 SearchTab(state, scope = tab, onPlay = { searching = false; onPlay(it) })
             } else {
@@ -429,7 +432,10 @@ private fun TabPage(title: String, onBack: () -> Unit, content: @Composable () -
         // held sideways has little height to spare, so the header also gets tighter padding.
         val landscape = maxWidth > maxHeight
         Column(Modifier.fillMaxSize()) {
-            ScreenHeader(title, onBack = onBack, topInset = false, compact = landscape)
+            val hidden by LocalTabHeaderState.current
+            if (!hidden) {
+                ScreenHeader(title, onBack = onBack, topInset = false, compact = landscape)
+            }
             Box(Modifier.weight(1f)) { content() }
         }
     }
