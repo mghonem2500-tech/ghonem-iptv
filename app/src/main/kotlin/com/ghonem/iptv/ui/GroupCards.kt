@@ -61,7 +61,11 @@ fun ChannelCardGrid(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > 900.dp
-        val columns = maxOf(2, (maxWidth / 430.dp).toInt())
+        val columns = when {
+            maxWidth >= 1600.dp -> 4
+            maxWidth >= 840.dp -> 3
+            else -> 2
+        }
         val cardHeight = if (wide) 96.dp else 64.dp
         val firstFocus = remember { FocusRequester() }
         LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }

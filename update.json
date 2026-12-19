@@ -1,7 +1,7 @@
 {
-  "versionCode": 10082,
-  "versionName": "1.0.82",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.82/GhonemIPTV-1.0.82.apk",
-  "sha256": "4d1fcbda086b1f2ee7b12de95e0abcef4efa2a1a06af7f3d034944ab5a856d46",
-  "notes": "كروت القنوات جوّه الجروب اتظبطت — اسم القناة بقى يبان كامل على سطر واحد، وشلت رقم القناة وأيقونة الكورة وزرار التشغيل من الموبايل، والكارت بقى أقصر فيبان منه أكتر في الشاشة."
+  "versionCode": 10083,
+  "versionName": "1.0.83",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.83/GhonemIPTV-1.0.83.apk",
+  "sha256": "1933bbd59b0a0fd99e7d4510170463a482de33d60959ae47ab571f28efbda976",
+  "notes": "التطبيق على الهاتف يعمل الآن بالوضع الأفقي افتراضياً، فتعرض شبكة القنوات داخل المجموعة ثلاثة أعمدة بدل عمودين. وأضيف في الإعدادات قسم السلوك مفتاح «الوضع الطولي» لمن يفضّل الهاتف طولياً، وهو مغلق افتراضياً، ولا يظهر على التلفاز لأنه أفقي دائماً."
 }

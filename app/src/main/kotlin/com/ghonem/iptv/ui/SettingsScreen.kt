@@ -209,6 +209,12 @@ private fun SettingsSectionScreen(state: AppState, section: String, onBack: () -
                             SwitchRow(stringResource(R.string.set_guide), state.epgOn) {
                                 state.setEpgEnabled(!state.epgOn)
                             }
+                            // A TV is always landscape, so the switch is only for a phone.
+                            if (!LocalTv.current) {
+                                SwitchRow(stringResource(R.string.set_portrait), state.portrait) {
+                                    state.setPortraitMode(!state.portrait)
+                                }
+                            }
                             SwitchRow(stringResource(R.string.set_autoplay), state.autoplayNext()) {
                                 state.setAutoplayNext(!state.autoplayNext()); version++
                             }

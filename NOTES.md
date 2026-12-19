@@ -678,3 +678,19 @@ that shows beats a lift that hides it.
 Proof: FocusRenderTest's walk, frame focus-4-left, shows the film card 210 in the Films rail
 with the ring on top of its artwork. RingProbeTest renders a card with an opaque child and the
 ring forced on, so a regression shows up without a remote.
+
+## 1.0.83 - landscape phone by default, with a portrait switch
+
+`MainActivity` sets the requested orientation from `state.portrait` and the `tv` flag inside a
+`LaunchedEffect(state.portrait, tv)`, so flipping the switch re-applies it without a restart:
+`SCREEN_ORIENTATION_SENSOR_LANDSCAPE` unless the switch is on, and nothing at all on a TV. The
+flag lives in `Store.portraitMode()` / `AppState.portrait` (pref key `portrait_mode`, default
+false). `SettingsScreen` shows one row, `set_portrait`, inside the behaviour card, guarded by
+`if (!LocalTv.current)`.
+
+`ChannelCardGrid` columns are now `maxWidth >= 1600.dp -> 4`, `>= 840.dp -> 3`, else 2, so a
+landscape phone (~870dp) gets three.
+
+Renders: V83ShotsTest, `v83-channels-land.png` (three columns) and `v83-settings-behaviour.png`
+(the portrait row, off). Not verified on the device: that the phone honours the lock through the
+player, which sets its own orientation, and how the switch reads at arm's length.

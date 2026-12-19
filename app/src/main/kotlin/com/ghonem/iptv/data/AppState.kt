@@ -1089,6 +1089,14 @@ class AppState(context: Context) {
         return out
     }
 
+    /** False = the app runs landscape (the default on a phone). True = portrait. */
+    var portrait by mutableStateOf(store.portraitMode())
+        private set
+    fun setPortraitMode(v: Boolean) {
+        portrait = v
+        store.setPortraitMode(v)
+    }
+
     fun subtitleOn(): Boolean = store.subtitleOn()
     fun setSubtitleOn(v: Boolean) = store.setSubtitleOn(v)
     fun subtitleSize(): Int = store.subtitleSize()

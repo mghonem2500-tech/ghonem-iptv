@@ -88,6 +88,9 @@ class Store(context: Context) {
     }
 
     // ---- player, subtitles, audio, parental ----
+    /** Landscape is the default on a phone; this is the one switch that overrides it. */
+    fun portraitMode(): Boolean = prefs.getBoolean("portrait_mode", false)
+    fun setPortraitMode(v: Boolean) { prefs.edit().putBoolean("portrait_mode", v).apply() }
     fun subtitleOn(): Boolean = prefs.getBoolean("subtitle_on", true)
     fun setSubtitleOn(v: Boolean) { prefs.edit().putBoolean("subtitle_on", v).apply() }
     fun subtitleSize(): Int = prefs.getInt("subtitle_size", 1)

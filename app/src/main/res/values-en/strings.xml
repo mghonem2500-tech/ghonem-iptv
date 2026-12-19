@@ -263,4 +263,5 @@
     <string name="exit_confirm">Exit</string>
     <string name="pass_show">Show</string>
     <string name="pass_hide">Hide</string>
+    <string name="set_portrait">Portrait mode</string>
 </resources>

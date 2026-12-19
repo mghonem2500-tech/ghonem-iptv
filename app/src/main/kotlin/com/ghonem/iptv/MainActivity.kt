@@ -58,6 +58,18 @@ class MainActivity : ComponentActivity() {
             window.decorView.requestFocus()
         }
         setContent {
+            // Landscape by default on a phone, so lists and cards get the width they need. The
+            // settings switch is the one thing that overrides it, and a TV never sees it.
+            val portrait = state.portrait
+            LaunchedEffect(portrait, tv) {
+                if (!tv) {
+                    requestedOrientation = if (portrait) {
+                        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    } else {
+                        android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    }
+                }
+            }
             val inputMode = LocalInputModeManager.current
             LaunchedEffect(tv) {
                 if (tv) inputMode.requestInputMode(InputMode.Keyboard)

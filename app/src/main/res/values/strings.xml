@@ -263,4 +263,5 @@
     <string name="exit_confirm">خروج</string>
     <string name="pass_show">إظهار</string>
     <string name="pass_hide">إخفاء</string>
+    <string name="set_portrait">الوضع الطولي</string>
 </resources>
