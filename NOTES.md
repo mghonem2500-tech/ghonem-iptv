@@ -694,3 +694,19 @@ landscape phone (~870dp) gets three.
 Renders: V83ShotsTest, `v83-channels-land.png` (three columns) and `v83-settings-behaviour.png`
 (the portrait row, off). Not verified on the device: that the phone honours the lock through the
 player, which sets its own orientation, and how the switch reads at arm's length.
+
+## 1.0.84 - the login screen on a landscape phone
+
+A landscape phone pushed the form off the bottom: the logo, name and hint filled the height and the
+password field was cut by the edge. `LoginScreen.kt` is now a `BoxWithConstraints` with the screen
+split into two blocks, `branding` (logo, update card, "GhonemTv", hint) and `form` (both fields, the
+password toggle, the button, the WhatsApp line, the error, the server row). When it is not a TV and
+`maxWidth > maxHeight`, the two sit in a `Row` of two equal columns inside a `verticalScroll`
+Column, so a very short landscape screen can still scroll to everything. Every other case draws the
+same single centred column with the same 420dp cap and the same spacers, so portrait and TV are
+byte-for-byte the old layout. The WhatsApp number dialog moved to screen level so it is not declared
+once per branch.
+
+Renders: V84ShotsTest, `v84-login-land.png`, `v84-login-land-update.png` (tallest branding case),
+`v84-login-portrait.png`, `v84-login-tv.png`. Not verified on the device: scrolling on a real short
+screen, and how the keyboard covers the form when a field is focused in landscape.

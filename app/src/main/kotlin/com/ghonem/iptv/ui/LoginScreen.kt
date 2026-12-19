@@ -11,10 +11,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -105,247 +108,284 @@ fun LoginScreen(
     var choosing by remember { mutableStateOf(false) }
     // He wants to read what he types: the password is visible until he hides it.
     var passVisible by remember { mutableStateOf(true) }
+    // Secondary on purpose: someone without a subscription needs a way to ask for one.
+    var numberShown by remember { mutableStateOf(false) }
+    val loginContext = androidx.compose.ui.platform.LocalContext.current
 
-    Box(
+    val branding: @Composable () -> Unit = {
+        Box(
+            modifier = Modifier
+                .size(112.dp)
+                .shadow(18.dp, RoundedCornerShape(Radius.xl))
+                .clip(RoundedCornerShape(Radius.xl))
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.logo),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        if (update != null) {
+            val cardShape = RoundedCornerShape(Radius.m)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(cardShape)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Palette.Violet.copy(alpha = 0.30f), Palette.Surface)
+                        )
+                    )
+                    .border(1.dp, Palette.Violet.copy(alpha = 0.55f), cardShape)
+                    .padding(Space.m),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.login_update_title),
+                        color = Palette.Text,
+                        fontSize = Type.label.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    // The version sits on its own line: joining it to the sentence with a
+                    // separator mangles the order in RTL.
+                    Text(
+                        update.versionName,
+                        color = Palette.Violet,
+                        fontSize = Type.caption.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        stringResource(R.string.login_update_body),
+                        color = Palette.TextDim,
+                        fontSize = Type.caption.sp,
+                        // Let each language lay itself out: an English sentence in an RTL
+                        // row otherwise throws its full stop to the wrong end.
+                        style = androidx.compose.ui.text.TextStyle(
+                            textDirection = androidx.compose.ui.text.style.TextDirection.Content
+                        )
+                    )
+                }
+                Spacer(Modifier.width(Space.s))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(Radius.pill))
+                        .background(Palette.Violet)
+                        .tvClickable(onClick = onDownloadUpdate)
+                        .padding(horizontal = Space.m, vertical = Space.s)
+                ) {
+                    Text(
+                        stringResource(R.string.login_update_button),
+                        color = Color(0xFF12081F),
+                        fontSize = Type.caption.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            Spacer(Modifier.height(Space.xl))
+        }
+        Spacer(Modifier.height(Space.xl))
+        Text("GhonemTv", color = Palette.Text, fontSize = Type.display.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(Space.xs))
+        Text(
+            stringResource(R.string.login_hint),
+            color = Palette.TextDim,
+            fontSize = Type.label.sp,
+            textAlign = TextAlign.Center
+        )
+    }
+    val form: @Composable () -> Unit = {
+        OutlinedTextField(
+            value = username,
+            onValueChange = { username = it },
+            label = { Text(stringResource(R.string.username)) },
+            singleLine = true,
+            shape = RoundedCornerShape(Radius.m),
+            keyboardOptions = KeyboardOptions(showKeyboardOnFocus = !remote),
+            modifier = field.focusRequester(usernameFocus)
+        )
+        Spacer(Modifier.height(Space.m))
+        OutlinedTextField(
+            value = password,
+            onValueChange = { password = it },
+            label = { Text(stringResource(R.string.password)) },
+            singleLine = true,
+            shape = RoundedCornerShape(Radius.m),
+            visualTransformation = if (passVisible) VisualTransformation.None else PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, showKeyboardOnFocus = !remote),
+            trailingIcon = {
+                Box(
+                    modifier = Modifier
+                        .padding(end = Space.xs)
+                        .clip(RoundedCornerShape(Radius.s))
+                        .tvClickable { passVisible = !passVisible }
+                        .padding(horizontal = Space.s, vertical = Space.xs),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(if (passVisible) R.string.pass_hide else R.string.pass_show),
+                        color = Palette.Violet,
+                        fontSize = Type.caption.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            modifier = field
+        )
+        Spacer(Modifier.height(Space.xl))
+        if (state.busy) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .clip(RoundedCornerShape(Radius.m))
+                    .background(Palette.Surface),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    color = Palette.Violet,
+                    strokeWidth = 2.dp
+                )
+            }
+        } else {
+            GoldButton(
+                text = stringResource(R.string.login_button),
+                enabled = username.isNotBlank() && password.isNotBlank(),
+                onClick = { state.login(username.trim(), password, "") }
+            )
+        }
+        // Secondary on purpose: it must never compete with the login button above it.
+        Spacer(Modifier.height(Space.m))
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(Radius.s))
+                .tvClickable {
+                    val prefill = loginContext.getString(R.string.login_whatsapp_text)
+                    val opened = openWhatsApp(loginContext, com.ghonem.iptv.data.Messages.RENEW_PHONE, prefill)
+                    if (!opened) numberShown = true
+                }
+                .padding(horizontal = Space.m, vertical = Space.s)
+        ) {
+            Text(
+                stringResource(R.string.login_whatsapp),
+                color = Palette.TextDim,
+                fontSize = Type.caption.sp,
+                textAlign = TextAlign.Center
+            )
+        }
+        val message = state.error
+        if (message != null) {
+            Spacer(Modifier.height(Space.l))
+            Text(
+                message,
+                color = Palette.Danger,
+                fontSize = Type.caption.sp,
+                textAlign = TextAlign.Center
+            )
+        }
+        Spacer(Modifier.height(Space.xl))
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(Radius.s))
+                .tvClickable(enabled = !state.busy) { choosing = true }
+                .padding(horizontal = Space.m, vertical = Space.s),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                stringResource(R.string.server_prefix, Servers.byIndex(state.serverIndex).label),
+                color = Palette.TextDim,
+                fontSize = Type.label.sp
+            )
+            Spacer(Modifier.size(Space.s))
+            Text(stringResource(R.string.change), color = Palette.Violet, fontSize = Type.label.sp)
+        }
+    }
+
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(Palette.Bg)
             .windowInsetsPadding(WindowInsets.safeDrawing),
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 420.dp)
-                .padding(Space.xl),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Box(
+        // A landscape phone has the width for two columns and not the height for one long one:
+        // the branding goes beside the form, so the fields and the button are never pushed past
+        // the bottom edge. Portrait and a TV keep the single centred column they always had.
+        if (!onTv && maxWidth > maxHeight) {
+            Column(
                 modifier = Modifier
-                    .size(112.dp)
-                    .shadow(18.dp, RoundedCornerShape(Radius.xl))
-                    .clip(RoundedCornerShape(Radius.xl))
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.logo),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-            if (update != null) {
-                val cardShape = RoundedCornerShape(Radius.m)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(cardShape)
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(Palette.Violet.copy(alpha = 0.30f), Palette.Surface)
-                            )
-                        )
-                        .border(1.dp, Palette.Violet.copy(alpha = 0.55f), cardShape)
-                        .padding(Space.m),
+                        .padding(horizontal = Space.xl, vertical = Space.l),
+                    horizontalArrangement = Arrangement.spacedBy(Space.xxl),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.login_update_title),
-                            color = Palette.Text,
-                            fontSize = Type.label.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        // The version sits on its own line: joining it to the sentence with a
-                        // separator mangles the order in RTL.
-                        Text(
-                            update.versionName,
-                            color = Palette.Violet,
-                            fontSize = Type.caption.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            stringResource(R.string.login_update_body),
-                            color = Palette.TextDim,
-                            fontSize = Type.caption.sp,
-                            // Let each language lay itself out: an English sentence in an RTL
-                            // row otherwise throws its full stop to the wrong end.
-                            style = androidx.compose.ui.text.TextStyle(
-                                textDirection = androidx.compose.ui.text.style.TextDirection.Content
-                            )
-                        )
-                    }
-                    Spacer(Modifier.width(Space.s))
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(Radius.pill))
-                            .background(Palette.Violet)
-                            .tvClickable(onClick = onDownloadUpdate)
-                            .padding(horizontal = Space.m, vertical = Space.s)
-                    ) {
-                        Text(
-                            stringResource(R.string.login_update_button),
-                            color = Color(0xFF12081F),
-                            fontSize = Type.caption.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) { branding() }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) { form() }
                 }
-                Spacer(Modifier.height(Space.xl))
             }
-            Spacer(Modifier.height(Space.xl))
-            Text("GhonemTv", color = Palette.Text, fontSize = Type.display.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(Space.xs))
-            Text(
-                stringResource(R.string.login_hint),
-                color = Palette.TextDim,
-                fontSize = Type.label.sp,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(Space.xxl))
-            OutlinedTextField(
-                value = username,
-                onValueChange = { username = it },
-                label = { Text(stringResource(R.string.username)) },
-                singleLine = true,
-                shape = RoundedCornerShape(Radius.m),
-                keyboardOptions = KeyboardOptions(showKeyboardOnFocus = !remote),
-                modifier = field.focusRequester(usernameFocus)
-            )
-            Spacer(Modifier.height(Space.m))
-            OutlinedTextField(
-                value = password,
-                onValueChange = { password = it },
-                label = { Text(stringResource(R.string.password)) },
-                singleLine = true,
-                shape = RoundedCornerShape(Radius.m),
-                visualTransformation = if (passVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, showKeyboardOnFocus = !remote),
-                trailingIcon = {
-                    Box(
-                        modifier = Modifier
-                            .padding(end = Space.xs)
-                            .clip(RoundedCornerShape(Radius.s))
-                            .tvClickable { passVisible = !passVisible }
-                            .padding(horizontal = Space.s, vertical = Space.xs),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(if (passVisible) R.string.pass_hide else R.string.pass_show),
-                            color = Palette.Violet,
-                            fontSize = Type.caption.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                },
-                modifier = field
-            )
-            Spacer(Modifier.height(Space.xl))
-            if (state.busy) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                        .clip(RoundedCornerShape(Radius.m))
-                        .background(Palette.Surface),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = Palette.Violet,
-                        strokeWidth = 2.dp
-                    )
-                }
-            } else {
-                GoldButton(
-                    text = stringResource(R.string.login_button),
-                    enabled = username.isNotBlank() && password.isNotBlank(),
-                    onClick = { state.login(username.trim(), password, "") }
-                )
-            }
-            // Secondary on purpose: someone without a subscription needs a way to ask for one,
-            // and this must never compete with the login button above it.
-            var numberShown by remember { mutableStateOf(false) }
-            val loginContext = androidx.compose.ui.platform.LocalContext.current
-            Spacer(Modifier.height(Space.m))
-            Box(
+        } else {
+            Column(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(Radius.s))
-                    .tvClickable {
-                        val prefill = loginContext.getString(R.string.login_whatsapp_text)
-                        val opened = openWhatsApp(loginContext, com.ghonem.iptv.data.Messages.RENEW_PHONE, prefill)
-                        if (!opened) numberShown = true
-                    }
-                    .padding(horizontal = Space.m, vertical = Space.s)
+                    .widthIn(max = 420.dp)
+                    .padding(Space.xl),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                Text(
-                    stringResource(R.string.login_whatsapp),
-                    color = Palette.TextDim,
-                    fontSize = Type.caption.sp,
-                    textAlign = TextAlign.Center
-                )
-            }
-            if (numberShown) {
-                AlertDialog(
-                    onDismissRequest = { numberShown = false },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            val clipboard = loginContext.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
-                                as? android.content.ClipboardManager
-                            clipboard?.setPrimaryClip(
-                                android.content.ClipData.newPlainText("whatsapp", "+" + com.ghonem.iptv.data.Messages.RENEW_PHONE)
-                            )
-                            android.widget.Toast.makeText(
-                                loginContext,
-                                loginContext.getString(R.string.login_whatsapp_copied),
-                                android.widget.Toast.LENGTH_SHORT
-                            ).show()
-                            numberShown = false
-                        }) { Text(stringResource(R.string.login_whatsapp_copy), color = Palette.Violet) }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { numberShown = false }) {
-                            Text(stringResource(R.string.cancel), color = Palette.TextDim)
-                        }
-                    },
-                    title = { Text(stringResource(R.string.whatsapp_missing), color = Palette.Text) },
-                    text = {
-                        Text(
-                            stringResource(R.string.login_whatsapp_number, "+" + com.ghonem.iptv.data.Messages.RENEW_PHONE),
-                            color = Palette.TextDim
-                        )
-                    },
-                    containerColor = Palette.Surface
-                )
-            }
-            val message = state.error
-            if (message != null) {
-                Spacer(Modifier.height(Space.l))
-                Text(
-                    message,
-                    color = Palette.Danger,
-                    fontSize = Type.caption.sp,
-                    textAlign = TextAlign.Center
-                )
-            }
-            Spacer(Modifier.height(Space.xl))
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(Radius.s))
-                    .tvClickable(enabled = !state.busy) { choosing = true }
-                    .padding(horizontal = Space.m, vertical = Space.s),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    stringResource(R.string.server_prefix, Servers.byIndex(state.serverIndex).label),
-                    color = Palette.TextDim,
-                    fontSize = Type.label.sp
-                )
-                Spacer(Modifier.size(Space.s))
-                Text(stringResource(R.string.change), color = Palette.Violet, fontSize = Type.label.sp)
+                branding()
+                Spacer(Modifier.height(Space.xxl))
+                form()
             }
         }
     }
+
+    if (numberShown) {
+            AlertDialog(
+                onDismissRequest = { numberShown = false },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val clipboard = loginContext.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                            as? android.content.ClipboardManager
+                        clipboard?.setPrimaryClip(
+                            android.content.ClipData.newPlainText("whatsapp", "+" + com.ghonem.iptv.data.Messages.RENEW_PHONE)
+                        )
+                        android.widget.Toast.makeText(
+                            loginContext,
+                            loginContext.getString(R.string.login_whatsapp_copied),
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                        numberShown = false
+                    }) { Text(stringResource(R.string.login_whatsapp_copy), color = Palette.Violet) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { numberShown = false }) {
+                        Text(stringResource(R.string.cancel), color = Palette.TextDim)
+                    }
+                },
+                title = { Text(stringResource(R.string.whatsapp_missing), color = Palette.Text) },
+                text = {
+                    Text(
+                        stringResource(R.string.login_whatsapp_number, "+" + com.ghonem.iptv.data.Messages.RENEW_PHONE),
+                        color = Palette.TextDim
+                    )
+                },
+                containerColor = Palette.Surface
+            )
+        }
+
     if (choosing) {
         AlertDialog(
             onDismissRequest = { choosing = false },
