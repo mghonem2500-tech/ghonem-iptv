@@ -77,7 +77,7 @@ class GroupsShotTest {
                         ChannelCardGrid(
                             channels = channels,
                             lockedOf = { false },
-                            favOf = { it.id == 103 },
+                            favOf = { false },
                             onFav = {},
                             onOpen = {}
                         )

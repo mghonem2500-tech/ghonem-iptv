@@ -40,15 +40,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ghonem.iptv.R
 import com.ghonem.iptv.data.LiveChannel
-import com.ghonem.iptv.ui.theme.Gold
 import com.ghonem.iptv.ui.theme.Palette
 import com.ghonem.iptv.ui.theme.Radius
 import com.ghonem.iptv.ui.theme.Space
 import com.ghonem.iptv.ui.theme.Type
 
 /**
- * The channels inside a group, as wide cards two to a row, over the brand art.
- * This is the list inside one group only; the groups themselves keep their own look.
+ * The channels inside a group, as wide cards, over the brand art.
+ *
+ * On a phone the name is the only thing that matters: no mark under it, no badge beside it, one
+ * line across the whole card. On a wide screen there is room for the badge, so it comes back.
  */
 @Composable
 fun ChannelCardGrid(
@@ -59,10 +60,9 @@ fun ChannelCardGrid(
     onOpen: (LiveChannel) -> Unit
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        // Two cards on a phone, more on a TV: a fixed two would stretch each card across half a
-        // 4K screen, which reads as a banner rather than a card.
+        val wide = maxWidth > 900.dp
         val columns = maxOf(2, (maxWidth / 430.dp).toInt())
-        val cardHeight = if (maxWidth > 900.dp) 122.dp else 104.dp
+        val cardHeight = if (wide) 96.dp else 64.dp
         val firstFocus = remember { FocusRequester() }
         LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
         Image(
@@ -80,19 +80,22 @@ fun ChannelCardGrid(
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = Space.l, end = Space.l, top = Space.s, bottom = Space.xl),
-            horizontalArrangement = Arrangement.spacedBy(Space.m),
-            verticalArrangement = Arrangement.spacedBy(Space.m)
+            contentPadding = PaddingValues(
+                start = Space.l,
+                end = Space.l,
+                top = Space.s,
+                bottom = Space.xl
+            ),
+            horizontalArrangement = Arrangement.spacedBy(if (wide) Space.m else Space.s),
+            verticalArrangement = Arrangement.spacedBy(if (wide) Space.m else Space.s)
         ) {
             itemsIndexed(channels, key = { _, c -> c.id }) { index, channel ->
                 ChannelCard(
                     firstFocus = if (index == 0) firstFocus else null,
+                    wide = wide,
                     height = cardHeight,
                     name = channel.name,
-                    number = channel.id.toString(),
                     locked = lockedOf(channel),
-                    fav = favOf(channel),
-                    onFav = { onFav(channel) },
                     onClick = { onOpen(channel) }
                 )
             }
@@ -100,21 +103,16 @@ fun ChannelCardGrid(
     }
 }
 
-/** One channel: play badge, name, a small mark, the number, a chevron, and the favourite star. */
 @Composable
 private fun ChannelCard(
     firstFocus: FocusRequester?,
+    wide: Boolean,
     height: androidx.compose.ui.unit.Dp,
     name: String,
-    number: String,
     locked: Boolean,
-    fav: Boolean,
-    onFav: () -> Unit,
     onClick: () -> Unit
 ) {
     val shape = RoundedCornerShape(Radius.l)
-    val sporty = name.contains("beIN", true) || name.contains("SS", true) ||
-        name.contains("رياض", true) || name.contains("sport", true)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -124,46 +122,37 @@ private fun ChannelCard(
             .background(Brush.verticalGradient(listOf(Color(0xF2161E38), Color(0xF20B1024))))
             .border(1.dp, Color(0x33FFFFFF), shape)
             .tvClickable(onClick = onClick)
-            .padding(horizontal = Space.m, vertical = Space.m)
+            .padding(horizontal = if (wide) Space.m else Space.s, vertical = Space.xs)
     ) {
         Row(
             modifier = Modifier.fillMaxSize(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Right edge in Arabic: the play badge, or a lock when the channel is locked.
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(Palette.Violet.copy(alpha = 0.18f))
-                    .border(1.dp, Palette.Violet.copy(alpha = 0.55f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(if (locked) "🔒" else "▶", color = Palette.Violet, fontSize = 13.sp)
-            }
-            Spacer(Modifier.width(Space.m))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = name,
-                    color = Palette.Text,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (sporty) {
-                    Spacer(Modifier.height(2.dp))
-                    Text("⚽", color = Gold, fontSize = 13.sp)
+            // On a phone the badge would take the width the name needs, so it is only on TV.
+            if (wide) {
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(Palette.Violet.copy(alpha = 0.18f))
+                        .border(1.dp, Palette.Violet.copy(alpha = 0.55f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(if (locked) "🔒" else "▶", color = Palette.Violet, fontSize = 11.sp)
                 }
+                Spacer(Modifier.width(Space.m))
             }
-            Spacer(Modifier.width(Space.s))
             Text(
-                text = number,
-                color = Palette.TextFaint,
-                fontSize = Type.caption.sp
+                text = name,
+                color = Palette.Text,
+                fontSize = if (wide) 17.sp else 15.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
-            Spacer(Modifier.width(Space.s))
-            Text("‹", color = Palette.TextDim, fontSize = 22.sp)
+            Spacer(Modifier.width(Space.xs))
+            Text("‹", color = Palette.TextDim, fontSize = if (wide) 20.sp else 16.sp)
         }
     }
 }

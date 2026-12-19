@@ -1,7 +1,7 @@
 {
-  "versionCode": 10081,
-  "versionName": "1.0.81",
-  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.81/GhonemIPTV-1.0.81.apk",
-  "sha256": "36270dafd33bb8774915d13078a4d25388842c421a57b5a544b81615f3498085",
-  "notes": "قنوات الجروب بقت كروت كارت جنب كارت بدل سطر لكل قناة، وخلفية الجروب من صورة البراند، والجزء العلوي في شاشات الأفلام والمسلسلات والقنوات اتقلّص لصف واحد بدل أربعة."
+  "versionCode": 10082,
+  "versionName": "1.0.82",
+  "apkUrl": "https://github.com/mghonem2500-tech/ghonem-iptv/releases/download/v1.0.82/GhonemIPTV-1.0.82.apk",
+  "sha256": "4d1fcbda086b1f2ee7b12de95e0abcef4efa2a1a06af7f3d034944ab5a856d46",
+  "notes": "كروت القنوات جوّه الجروب اتظبطت — اسم القناة بقى يبان كامل على سطر واحد، وشلت رقم القناة وأيقونة الكورة وزرار التشغيل من الموبايل، والكارت بقى أقصر فيبان منه أكتر في الشاشة."
 }
