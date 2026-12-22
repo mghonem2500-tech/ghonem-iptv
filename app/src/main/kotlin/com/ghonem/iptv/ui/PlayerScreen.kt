@@ -860,6 +860,47 @@ fun PlayerScreen(
 
                 Spacer(Modifier.weight(1f))
 
+                // An episode of a series shows the episodes around it, so picking the next one
+                // or jumping to another is one tap without leaving the film.
+                val episodeStrip = if (request.kind == "episode") {
+                    state.cachedEpisodes(request.seriesId)
+                } else {
+                    emptyList<com.ghonem.iptv.data.Episode>()
+                }
+                if (episodeStrip.isNotEmpty()) {
+                    androidx.compose.foundation.lazy.LazyRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Palette.Bg.copy(alpha = 0.86f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(episodeStrip.size) { index ->
+                            val episode = episodeStrip[index]
+                            val current = episode.season == request.season && episode.number == request.number
+                            Box(
+                                modifier = Modifier
+                                    .height(34.dp)
+                                    .clip(RoundedCornerShape(Radius.s))
+                                    .background(if (current) Palette.Violet else Palette.Surface)
+                                    .tvClickable {
+                                        touch()
+                                        if (!current) playEpisode(episode)
+                                    }
+                                    .padding(horizontal = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    context.getString(R.string.episode_short, episode.season, episode.number),
+                                    color = if (current) Color(0xFF12081F) else Palette.Text,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (current) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
+                        }
+                    }
+                }
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

@@ -732,3 +732,17 @@ Renders: V85ShotsTest, `v85-movie-detail-land.png`, `v85-movie-detail-portrait.p
 bar disappears when `detailOpen` is set. Not verified on the device: how it looks with real
 artwork, and the series screen's episode list (the render harness cannot run LaunchedEffect, so it
 shows its loading state).
+
+### 1.0.85 rebuilt in place - series top, episode strip, one load per open
+
+- `SeriesDetailScreen` cover is 110dp in landscape and 160dp in portrait (was 180/230).
+- `PlayerScreen` draws an episode strip above its control bar when the film being played is an
+  episode and the series' list is known: a `LazyRow` of "S1 E3" chips, the current one filled, a tap
+  on another switches playback through the existing `playEpisode`. Backed by the new
+  `AppState.cachedEpisodes(seriesId)`.
+- `login()` now calls `loadCatalogue()` (all three sections) instead of `loadHome()`, so the lists
+  are fetched once per app open, and it only calls `invalidateCatalogue()` when the account changed
+  - a same-account launch keeps what is on screen and refreshes behind it instead of wiping the
+  lists and the disk cache. `loadCatalogue` no longer sets a section to LOADING when that section
+  already has content, so no spinner covers a list that is already there. Section entry still goes
+  through `ensureSection`, which only fetches when the section is IDLE or failed empty.

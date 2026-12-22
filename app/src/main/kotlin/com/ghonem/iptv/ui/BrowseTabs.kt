@@ -781,7 +781,9 @@ fun SeriesDetailScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(if (landscape) 180.dp else 230.dp)
+                                // Short on purpose: the seasons and then the episodes have to
+                                // fit on the same screen as the top of the series.
+                                .height(if (landscape) 110.dp else 160.dp)
                         ) {
                             val backdrop = details?.backdrop ?: details?.poster ?: series.cover
                             if (backdrop.isNullOrBlank()) {
@@ -789,7 +791,7 @@ fun SeriesDetailScreen(
                                     series.name,
                                     details?.rating ?: series.rating,
                                     null,
-                                    if (landscape) 180 else 230,
+                                    if (landscape) 110 else 160,
                                     showText = false
                                 )
                             } else {

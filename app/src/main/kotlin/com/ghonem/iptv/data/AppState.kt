@@ -350,6 +350,9 @@ class AppState(context: Context) {
         customActive = false
         customLink = null
         store.saveCustomLink(null)
+        // A login for the account that is already on screen keeps its lists and its cache.
+        // Wiping them here is what made every section ask the panel for its groups again.
+        val sameAccount = loggedIn && user != null && user == username
         scope.launch {
             // Only the server picked on the login screen is tried. No silent fallback:
             // what the chooser says is what the login uses.
@@ -367,8 +370,9 @@ class AppState(context: Context) {
                 busy = false
                 error = null
                 booting = showBoot
-                invalidateCatalogue()
-                loadHome()
+                if (!sameAccount) invalidateCatalogue()
+                // One load at open for all three lists, not one per section entry.
+                loadCatalogue()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -441,7 +445,7 @@ class AppState(context: Context) {
                 // old one may survive: drop the lists, the in-flight requests and the disk copy,
                 // then fetch the home sections against the new server.
                 invalidateCatalogue()
-                loadHome()
+                loadCatalogue()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -810,9 +814,11 @@ class AppState(context: Context) {
         loadDepth += 1
         catalogueBusy = true
         catalogueError = null
-        if ("live" in wanted) liveSection = SectionState.LOADING
-        if ("vod" in wanted) vodSection = SectionState.LOADING
-        if ("series" in wanted) seriesSection = SectionState.LOADING
+        // A section that already has its list keeps it on screen while it refreshes: a loading
+        // state over content that is already there is what made moving around feel slow.
+        if ("live" in wanted && live.isEmpty()) liveSection = SectionState.LOADING
+        if ("vod" in wanted && vod.isEmpty()) vodSection = SectionState.LOADING
+        if ("series" in wanted && series.isEmpty()) seriesSection = SectionState.LOADING
         scope.launch {
             var firstFailure: Throwable? = null
             fun keep(result: Result<*>) {
@@ -1008,6 +1014,12 @@ class AppState(context: Context) {
     /** Bumped whenever an episode list arrives, so screens can recompute "next". */
     var episodeCacheVersion by mutableStateOf(0)
         internal set
+
+    /** The episode list the series screen already loaded, for the player's episode strip. */
+    fun cachedEpisodes(seriesId: Int?): List<Episode> {
+        if (seriesId == null) return emptyList()
+        return episodeCache[seriesId].orEmpty()
+    }
 
     /** The next episode in the same season, or null at the end of that season. */
     fun nextEpisode(request: PlayRequest): Episode? {
