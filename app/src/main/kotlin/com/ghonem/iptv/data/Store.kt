@@ -43,7 +43,12 @@ class Store(context: Context) {
                 val item = array.optJSONObject(index) ?: return@mapNotNull null
                 val user = item.optString("user", "")
                 if (user.isBlank()) null
-                else SavedAccount(user, item.optString("pass", ""), item.optInt("server", 0))
+                else SavedAccount(
+                    user,
+                    item.optString("pass", ""),
+                    item.optInt("server", 0),
+                    item.optString("expires", "").ifBlank { null }
+                )
             }
         } catch (e: Exception) {
             emptyList()
@@ -57,6 +62,7 @@ class Store(context: Context) {
                 put("user", account.user)
                 put("pass", account.pass)
                 put("server", account.serverIndex)
+                put("expires", account.expires ?: "")
             })
         }
         prefs.edit().putString("accounts", array.toString()).apply()

@@ -771,3 +771,13 @@ season and episode lists, so it is there whatever state the screen is in; the en
 `FavouritesTab` now opens a series instead of trying to play it: an entry with kind "series" builds a
 `SeriesItem` from the stored fields and pushes `SeriesDetailScreen`, the same screen the series tab
 opens. Films still go straight to `playFromFav`.
+
+### 1.0.86 rebuilt - saved users on the login screen
+
+`SavedAccount` gained `expires`, written from `connected.auth?.expires` on every successful login and
+kept in the accounts JSON. `AppState.accountState()` turns it into WORKING / EXPIRED / UNKNOWN by
+parsing "yyyy-MM-dd HH:mm:ss" (or epoch seconds) and comparing with now. `switchToAccount` no longer
+refuses when the typed username already matches, so picking the same name on the login screen signs
+in. LoginScreen draws a pill above the fields ("تبديل الحساب" plus the count) and a dialog listing
+each saved login with its server label and state, the active one marked, a two-tap remove, and "إضافة
+حساب" which closes the list and clears the fields. No host, port or address appears anywhere in it.

@@ -48,7 +48,16 @@ data class Episode(
 data class AuthResult(val status: String?, val expires: String?)
 
 /** One saved login, so several subscriptions can live in the app at once. */
-data class SavedAccount(val user: String, val pass: String, val serverIndex: Int)
+/** How a saved login looks from the expiry the panel last reported. */
+enum class AccountState { WORKING, EXPIRED, UNKNOWN }
+
+data class SavedAccount(
+    val user: String,
+    val pass: String,
+    val serverIndex: Int,
+    /** What the panel said the subscription expires on, last time this account was used. */
+    val expires: String? = null
+)
 
 data class PlayRequest(
     val url: String,

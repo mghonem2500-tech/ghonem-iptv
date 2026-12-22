@@ -8,6 +8,16 @@
     <string name="nav_series">Series</string>
     <string name="fav_add">Add to favourites</string>
     <string name="fav_in">In favourites</string>
+    <string name="users_switch">Switch account</string>
+    <string name="users_title">Saved accounts</string>
+    <string name="users_add">Add account</string>
+    <string name="users_empty">No saved accounts yet.</string>
+    <string name="users_delete">Remove</string>
+    <string name="users_delete_confirm">Remove this account?</string>
+    <string name="users_current">Current</string>
+    <string name="state_working">Working</string>
+    <string name="state_expired">Expired</string>
+    <string name="state_unknown">Unknown</string>
     <string name="nav_favourites">Favourites</string>
     <string name="tile_channels">Channels</string>
     <string name="search">Search</string>

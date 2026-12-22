@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -110,6 +111,8 @@ fun LoginScreen(
     var passVisible by remember { mutableStateOf(true) }
     // Secondary on purpose: someone without a subscription needs a way to ask for one.
     var numberShown by remember { mutableStateOf(false) }
+    var usersOpen by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf<String?>(null) }
     val loginContext = androidx.compose.ui.platform.LocalContext.current
 
     val branding: @Composable () -> Unit = {
@@ -197,6 +200,32 @@ fun LoginScreen(
         )
     }
     val form: @Composable () -> Unit = {
+        if (state.accounts.isNotEmpty()) {
+            // A switch between the logins already used on this phone, so an expired account and a
+            // working one are one tap apart instead of a retype.
+            Row(
+                modifier = Modifier
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(Radius.pill))
+                    .background(Palette.Surface)
+                    .border(1.dp, Palette.Violet.copy(alpha = 0.45f), RoundedCornerShape(Radius.pill))
+                    .tvClickable { usersOpen = true }
+                    .padding(horizontal = Space.l),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("\u25C9", color = Palette.Violet, fontSize = 14.sp)
+                Spacer(Modifier.width(Space.s))
+                Text(
+                    stringResource(R.string.users_switch),
+                    color = Palette.Text,
+                    fontSize = Type.label.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.width(Space.s))
+                Text(state.accounts.size.toString(), color = Palette.TextDim, fontSize = Type.caption.sp)
+            }
+            Spacer(Modifier.height(Space.l))
+        }
         OutlinedTextField(
             value = username,
             onValueChange = { username = it },
@@ -386,6 +415,127 @@ fun LoginScreen(
             )
         }
 
+    if (usersOpen) {
+        AlertDialog(
+            onDismissRequest = { usersOpen = false; confirmDelete = null },
+            containerColor = Palette.Surface,
+            shape = RoundedCornerShape(Radius.l),
+            title = {
+                Text(
+                    stringResource(R.string.users_title),
+                    color = Palette.Text,
+                    fontSize = Type.section.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { usersOpen = false; confirmDelete = null }) {
+                    Text(stringResource(R.string.lock), color = Palette.Violet)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    // Adding a new one is just typing it: close the list and clear the fields.
+                    usersOpen = false
+                    confirmDelete = null
+                    username = ""
+                    password = ""
+                }) {
+                    Text(stringResource(R.string.users_add), color = Palette.Violet)
+                }
+            },
+            text = {
+                Column {
+                    if (state.accounts.isEmpty()) {
+                        Text(stringResource(R.string.users_empty), color = Palette.TextDim, fontSize = Type.label.sp)
+                    }
+                    state.accounts.forEach { account ->
+                        val current = account.user == state.user
+                        val armed = confirmDelete == account.user
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(Radius.s))
+                                .tvClickable {
+                                    if (!armed) {
+                                        usersOpen = false
+                                        confirmDelete = null
+                                        state.switchToAccount(account)
+                                    }
+                                }
+                                .padding(vertical = Space.s, horizontal = Space.s),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        account.user,
+                                        color = if (current) Palette.Violet else Palette.Text,
+                                        fontSize = Type.body.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (current) {
+                                        Spacer(Modifier.width(Space.s))
+                                        Text(
+                                            stringResource(R.string.users_current),
+                                            color = Palette.Violet,
+                                            fontSize = Type.caption.sp
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(2.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    // The server by its label only: no address, host or port.
+                                    Text(
+                                        Servers.byIndex(account.serverIndex).label,
+                                        color = Palette.TextDim,
+                                        fontSize = Type.caption.sp
+                                    )
+                                    Spacer(Modifier.width(Space.s))
+                                    val accountState = state.accountState(account)
+                                    Text(
+                                        stringResource(
+                                            when (accountState) {
+                                                com.ghonem.iptv.data.AccountState.WORKING -> R.string.state_working
+                                                com.ghonem.iptv.data.AccountState.EXPIRED -> R.string.state_expired
+                                                else -> R.string.state_unknown
+                                            }
+                                        ),
+                                        color = when (accountState) {
+                                            com.ghonem.iptv.data.AccountState.WORKING -> Palette.Success
+                                            com.ghonem.iptv.data.AccountState.EXPIRED -> Palette.Danger
+                                            else -> Palette.TextFaint
+                                        },
+                                        fontSize = Type.caption.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                            Text(
+                                stringResource(if (armed) R.string.users_delete_confirm else R.string.users_delete),
+                                color = if (armed) Palette.Danger else Palette.TextDim,
+                                fontSize = Type.caption.sp,
+                                fontWeight = if (armed) FontWeight.Bold else FontWeight.Normal,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(Radius.s))
+                                    .tvClickable {
+                                        if (armed) {
+                                            confirmDelete = null
+                                            state.deleteAccount(account.user)
+                                        } else {
+                                            confirmDelete = account.user
+                                        }
+                                    }
+                                    .padding(horizontal = Space.s, vertical = Space.xs)
+                            )
+                        }
+                    }
+                }
+            }
+        )
+    }
     if (choosing) {
         AlertDialog(
             onDismissRequest = { choosing = false },

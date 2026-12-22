@@ -298,9 +298,23 @@ class AppState(context: Context) {
 
     fun switchToAccount(account: SavedAccount) {
         if (busy) return
-        if (account.user == user) return
+        // On the login screen the same name can already be typed in the field; that must still
+        // sign in, so only a session that is already open is skipped.
+        if (account.user == user && loggedIn) return
         chooseServer(account.serverIndex)
         login(account.user, account.pass, "")
+    }
+
+    /** Working, expired or unknown, from the expiry date the panel last reported. */
+    fun accountState(account: SavedAccount): AccountState {
+        val raw = account.expires?.trim().orEmpty()
+        if (raw.isBlank() || raw.equals("null", ignoreCase = true)) return AccountState.UNKNOWN
+        val millis = runCatching {
+            java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).parse(raw)?.time
+        }.getOrNull()
+            ?: raw.toLongOrNull()?.let { if (it < 100_000_000_000L) it * 1000L else it }
+            ?: return AccountState.UNKNOWN
+        return if (millis > System.currentTimeMillis()) AccountState.WORKING else AccountState.EXPIRED
     }
 
     /** Forgets a saved account. Logging out of the active one is the caller's choice. */
@@ -311,8 +325,10 @@ class AppState(context: Context) {
         if (user == username) logout()
     }
 
-    private fun rememberAccount(username: String, password: String, index: Int) {
-        val updated = accounts.filterNot { it.user == username } + SavedAccount(username, password, index)
+    private fun rememberAccount(username: String, password: String, index: Int, expires: String? = null) {
+        val previous = accounts.firstOrNull { it.user == username }
+        val updated = accounts.filterNot { it.user == username } +
+            SavedAccount(username, password, index, expires ?: previous?.expires)
         accounts = updated
         store.saveAccounts(updated)
     }
@@ -365,7 +381,7 @@ class AppState(context: Context) {
                 status = describe(connected, null)
                 store.saveLogin(username, password, serverIndex)
                 store.saveSessionShape(connected.m3u, connected.apiPath)
-                rememberAccount(username, password, serverIndex)
+                rememberAccount(username, password, serverIndex, connected.auth?.expires)
                 loggedIn = true
                 busy = false
                 error = null
@@ -440,7 +456,7 @@ class AppState(context: Context) {
                 status = describe(connected, null)
                 store.saveLogin(username, password, index)
                 store.saveSessionShape(connected.m3u, connected.apiPath)
-                rememberAccount(username, password, index)
+                rememberAccount(username, password, index, connected.auth?.expires)
                 // The server changed under everything that was on screen, so nothing from the
                 // old one may survive: drop the lists, the in-flight requests and the disk copy,
                 // then fetch the home sections against the new server.

@@ -8,6 +8,16 @@
     <string name="nav_series">مسلسلات</string>
     <string name="fav_add">أضف إلى المفضلة</string>
     <string name="fav_in">في المفضلة</string>
+    <string name="users_switch">تبديل الحساب</string>
+    <string name="users_title">الحسابات المحفوظة</string>
+    <string name="users_add">إضافة حساب</string>
+    <string name="users_empty">لا توجد حسابات محفوظة بعد.</string>
+    <string name="users_delete">حذف</string>
+    <string name="users_delete_confirm">تأكيد الحذف؟</string>
+    <string name="users_current">الحالي</string>
+    <string name="state_working">يعمل</string>
+    <string name="state_expired">منتهي</string>
+    <string name="state_unknown">غير معروف</string>
     <string name="nav_favourites">المفضلة</string>
     <string name="tile_channels">قنوات</string>
     <string name="search">بحث</string>
