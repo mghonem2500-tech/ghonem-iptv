@@ -2,6 +2,7 @@ package com.ghonem.iptv.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -75,6 +76,40 @@ private fun playFromProgress(state: AppState, entry: ProgressEntry): PlayRequest
         id = entry.id,
         ext = entry.ext
     )
+
+/**
+ * The one favourite control that says what it does: an outlined star and "أضف إلى المفضلة" when
+ * the title is not in the list, a filled star and "في المفضلة" when it is. A bare star beside a
+ * play button did not say anything on a phone.
+ */
+@Composable
+private fun FavouriteButton(fav: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(Radius.m)
+    Row(
+        modifier = modifier
+            .height(44.dp)
+            .clip(shape)
+            .background(if (fav) Palette.Violet.copy(alpha = 0.16f) else Palette.Surface)
+            .border(1.dp, if (fav) Palette.Violet.copy(alpha = 0.65f) else Palette.SurfaceHigh, shape)
+            .tvClickable(onClick = onClick)
+            .padding(horizontal = Space.l),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            if (fav) "★" else "☆",
+            color = if (fav) Palette.Violet else Palette.TextDim,
+            fontSize = 18.sp
+        )
+        Spacer(Modifier.width(Space.s))
+        Text(
+            stringResource(if (fav) R.string.fav_in else R.string.fav_add),
+            color = if (fav) Palette.Violet else Palette.Text,
+            fontSize = Type.label.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+    }
+}
 
 private fun playFromFav(state: AppState, entry: FavEntry): PlayRequest =
     PlayRequest(
@@ -766,6 +801,8 @@ fun SeriesDetailScreen(
         onDispose { state.detailOpen = false }
     }
     val categoryName = state.seriesCats.firstOrNull { it.id == series.categoryId }?.name
+    val seriesKey = "series:" + series.id
+    val seriesFav = state.isFavourite(seriesKey)
     Column(Modifier.fillMaxSize()) {
         // Same slim top as the film screen: back arrow, title and category in one row.
         ScreenHeader(
@@ -779,6 +816,18 @@ fun SeriesDetailScreen(
                 null
             }
         )
+        // Under the header, so it is there whether a season is open or not.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Space.l, vertical = Space.xs)
+        ) {
+            FavouriteButton(fav = seriesFav, onClick = {
+                state.toggleFavourite(
+                    FavEntry(seriesKey, "series", series.name, categoryName.orEmpty(), series.cover, series.id.toString(), "")
+                )
+            })
+        }
         when {
             failure != null -> ErrorBox(failure, onRetry = { reload = reload + 1 })
             list == null -> LoadingBox(stringResource(R.string.loading_episodes))
@@ -983,6 +1032,15 @@ fun SeriesDetailScreen(
 
 @Composable
 fun FavouritesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
+    // A series has no single stream: tapping one in the list opens the series, exactly as
+    // tapping it in the series tab does.
+    var openSeries by remember { mutableStateOf<SeriesItem?>(null) }
+    val seriesToOpen = openSeries
+    if (seriesToOpen != null) {
+        BackHandler { openSeries = null }
+        SeriesDetailScreen(state, seriesToOpen, onBack = { openSeries = null }, onPlay = onPlay)
+        return
+    }
     Column(Modifier.fillMaxSize()) {
         // The page header already says المفضلة.
         if (state.favList.isEmpty()) {
@@ -994,7 +1052,16 @@ fun FavouritesTab(state: AppState, onPlay: (PlayRequest) -> Unit) {
                         name = entry.title,
                         icon = entry.icon,
                         trailing = entry.subtitle,
-                        onClick = { onPlay(playFromFav(state, entry)) }
+                        onClick = {
+                            if (entry.kind == "series") {
+                                val id = entry.id.toIntOrNull()
+                                if (id != null) {
+                                    openSeries = SeriesItem(id, entry.title, entry.icon, null, null)
+                                }
+                            } else {
+                                onPlay(playFromFav(state, entry))
+                            }
+                        }
                     )
                 }
             }

@@ -759,3 +759,15 @@ rating and the category chip; everything below it starts that much higher.
 `MovieDetailScreen`: `heroHeight = (min(screenWidthDp, screenHeightDp) * 0.20f).dp.coerceIn(76, 200)`,
 poster 0.68 x 0.82 of it. `SeriesDetailScreen`: 0.17f, clamped 64..180. A landscape phone gets 82dp,
 a portrait phone 82dp, a 720dp-tall TV 144dp.
+
+## 1.0.86 - series favourites
+
+`FavouriteButton` in BrowseTabs.kt is the labelled control: outlined star plus the add label, filled
+star plus the in-list label. The series screen draws it directly under the header, outside the
+season and episode lists, so it is there whatever state the screen is in; the entry is
+`FavEntry("series:<id>", "series", name, category, cover, id, "")` through the existing
+`toggleFavourite`, which writes `favList` and the store, so it survives a restart and is per account.
+
+`FavouritesTab` now opens a series instead of trying to play it: an entry with kind "series" builds a
+`SeriesItem` from the stored fields and pushes `SeriesDetailScreen`, the same screen the series tab
+opens. Films still go straight to `playFromFav`.
