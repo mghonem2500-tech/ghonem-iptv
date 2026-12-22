@@ -753,3 +753,9 @@ shows its loading state).
 beside the title instead of a 92x138 one. `SeriesDetailScreen`: cover 96dp landscape / 120dp
 portrait (was 110/160). The banner keeps the gradient and the monogram fallback, the title, the
 rating and the category chip; everything below it starts that much higher.
+
+### 1.0.85 third rebuild - banner height follows the screen
+
+`MovieDetailScreen`: `heroHeight = (min(screenWidthDp, screenHeightDp) * 0.20f).dp.coerceIn(76, 200)`,
+poster 0.68 x 0.82 of it. `SeriesDetailScreen`: 0.17f, clamped 64..180. A landscape phone gets 82dp,
+a portrait phone 82dp, a 720dp-tall TV 144dp.

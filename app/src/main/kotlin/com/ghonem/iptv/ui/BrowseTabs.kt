@@ -415,11 +415,14 @@ fun MovieDetailScreen(
     val rating = details?.rating ?: movie.rating
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val landscape = configuration.screenWidthDp > configuration.screenHeightDp
-    // The artwork is a banner here, not a poster wall: a small poster beside the title, so the
-    // play row and the details start high on the screen. He asked for it obviously smaller.
-    val heroHeight = if (landscape) 104.dp else 140.dp
-    val posterWidth = if (landscape) 60.dp else 78.dp
-    val posterHeight = if (landscape) 88.dp else 114.dp
+    // The artwork is a banner, not a poster wall: a small poster beside the title, so the play
+    // row and the details start high on the screen. The height follows the shorter side of the
+    // screen, so it stays small on a phone in both orientations and grows on a TV, where the
+    // screen is far bigger and the viewer sits much further away.
+    val shortSide = minOf(configuration.screenWidthDp, configuration.screenHeightDp)
+    val heroHeight = (shortSide * 0.20f).dp.coerceIn(76.dp, 200.dp)
+    val posterHeight = heroHeight * 0.82f
+    val posterWidth = posterHeight * 0.68f
     val similar = remember(movie.id, state.vod) {
         state.vod.filter { it.categoryId == movie.categoryId && it.id != movie.id }.take(14)
     }
@@ -451,7 +454,7 @@ fun MovieDetailScreen(
                     .height(heroHeight)
             ) {
                 if (backdrop.isNullOrBlank()) {
-                    HeroFallback(movie.name, rating, category, if (landscape) 104 else 140, showText = false)
+                    HeroFallback(movie.name, rating, category, heroHeight.value.toInt(), showText = false)
                 } else {
                     AsyncImage(
                         model = backdrop,
@@ -724,6 +727,9 @@ fun SeriesDetailScreen(
     var reload by remember(series.id) { mutableStateOf(0) }
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val landscape = configuration.screenWidthDp > configuration.screenHeightDp
+    // Smaller than the film's banner: a series has seasons and episodes under it.
+    val seriesBanner = (minOf(configuration.screenWidthDp, configuration.screenHeightDp) * 0.17f)
+        .dp.coerceIn(64.dp, 180.dp)
     var openSeason by remember(series.id) { mutableStateOf<Int?>(startSeason) }
     var details by remember(series.id) { mutableStateOf<TitleDetails?>(detailsOverride) }
     LaunchedEffect(series.id) {
@@ -783,9 +789,10 @@ fun SeriesDetailScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                // A banner, not a wall: the seasons and the episodes below it have
-                                // to be usable without scrolling.
-                                .height(if (landscape) 96.dp else 120.dp)
+                                // A banner, not a wall, and sized off the screen like the film's:
+                                // the seasons and the episodes below it have to be usable
+                                // without scrolling.
+                                .height(seriesBanner)
                         ) {
                             val backdrop = details?.backdrop ?: details?.poster ?: series.cover
                             if (backdrop.isNullOrBlank()) {
@@ -793,7 +800,7 @@ fun SeriesDetailScreen(
                                     series.name,
                                     details?.rating ?: series.rating,
                                     null,
-                                    if (landscape) 96 else 120,
+                                    seriesBanner.value.toInt(),
                                     showText = false
                                 )
                             } else {
