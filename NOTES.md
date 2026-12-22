@@ -710,3 +710,25 @@ once per branch.
 Renders: V84ShotsTest, `v84-login-land.png`, `v84-login-land-update.png` (tallest branding case),
 `v84-login-portrait.png`, `v84-login-tv.png`. Not verified on the device: scrolling on a real short
 screen, and how the keyboard covers the form when a field is focused in landscape.
+
+## 1.0.85 - the top of the film and series screens
+
+His screenshot: the top of the film screen spent its height on three blocks and a gap (the app bar,
+the title row, the category row) before the backdrop started, and on a landscape phone the play
+button sat below the fold. Now:
+
+- `AppState.detailOpen` is set by `MovieDetailScreen` and `SeriesDetailScreen` through a
+  `DisposableEffect` (cleared on dispose), and `HomeScreen` skips its `TopBar` while it is true.
+- Both screens draw one `ScreenHeader` with `topInset = false` (home already clears the status bar
+  for the whole column) and `compact = landscape`, with the category chip in its `trailing` slot.
+  The separate category row is gone.
+- The film hero is 170dp in landscape instead of 190, which keeps the play row above the bottom bar.
+- `HeroFallback` takes `showText = false` on both detail screens: it used to draw the title and
+  rating under the overlay that already draws them, so the hero showed two overlapping titles
+  whenever the panel gave no artwork.
+
+Renders: V85ShotsTest, `v85-movie-detail-land.png`, `v85-movie-detail-portrait.png`,
+`v85-series-detail-land.png`, and `v85-home-with-bar.png` / `v85-home-no-bar.png` proving the app
+bar disappears when `detailOpen` is set. Not verified on the device: how it looks with real
+artwork, and the series screen's episode list (the render harness cannot run LaunchedEffect, so it
+shows its loading state).

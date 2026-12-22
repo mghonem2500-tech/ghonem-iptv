@@ -137,6 +137,9 @@ class AppState(context: Context) {
     var progressList by mutableStateOf<List<ProgressEntry>>(emptyList())
         internal set
     var favList by mutableStateOf<List<FavEntry>>(emptyList())
+    // True while a film or series detail screen is on top: the app bar above it steps out of
+    // the way there, because that screen carries its own back arrow and title.
+    var detailOpen by mutableStateOf(false)
         internal set
 
     var accounts by mutableStateOf<List<SavedAccount>>(emptyList())

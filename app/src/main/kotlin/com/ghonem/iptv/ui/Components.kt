@@ -274,7 +274,15 @@ fun SkeletonGrid(count: Int = 6) {
  * the title and a large monogram, so the screen still looks designed.
  */
 @Composable
-fun HeroFallback(title: String, rating: String?, category: String? = null, height: Int = 200) {
+fun HeroFallback(
+    title: String,
+    rating: String?,
+    category: String? = null,
+    height: Int = 200,
+    // A detail screen draws its own title and rating over this, so the fallback there must not
+    // draw them a second time underneath: that produced two overlapping titles on one hero.
+    showText: Boolean = true
+) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -295,7 +303,7 @@ fun HeroFallback(title: String, rating: String?, category: String? = null, heigh
                 .align(Alignment.CenterEnd)
                 .padding(end = Space.m)
         )
-        Column(
+        if (showText) Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(Space.l)
@@ -684,3 +692,4 @@ fun DividerLine() {
 val LocalTabHeaderState = androidx.compose.runtime.compositionLocalOf {
     androidx.compose.runtime.mutableStateOf(false)
 }
+

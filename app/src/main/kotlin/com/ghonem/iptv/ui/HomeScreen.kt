@@ -228,16 +228,20 @@ fun HomeScreen(
             .padding(horizontal = if (LocalTv.current) 24.dp else 0.dp)
     ) {
         var searching by remember { mutableStateOf(false) }
-        TopBar(
-            state,
-            compact = compact,
-            narrow = narrowTop,
-            unread = state.hasUnreadNotices(),
-            onSearch = { searching = true },
-            onOpenNotifications = { screen = "notifications" },
-            onOpenSettings = { screen = "settings" },
-            onOpenProfile = { profileOpen = true }
-        )
+        // A detail screen draws its own back arrow and title, so the app bar above it is only
+        // taking height away from the poster and the buttons under it.
+        if (!state.detailOpen) {
+            TopBar(
+                state,
+                compact = compact,
+                narrow = narrowTop,
+                unread = state.hasUnreadNotices(),
+                onSearch = { searching = true },
+                onOpenNotifications = { screen = "notifications" },
+                onOpenSettings = { screen = "settings" },
+                onOpenProfile = { profileOpen = true }
+            )
+        }
         // Nothing to show and something went wrong: say so here, with a way to try again.
         // It used to be possible to sit on a spinner with no explanation at all.
         val stuckEmpty = state.catalogueError != null &&

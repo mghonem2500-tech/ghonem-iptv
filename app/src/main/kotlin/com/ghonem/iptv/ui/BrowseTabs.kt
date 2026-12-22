@@ -403,6 +403,11 @@ fun MovieDetailScreen(
         state.vodDetails(movie.id) { loaded, _ -> if (loaded != null) details = loaded }
     }
     val key = "movie:" + movie.id
+    // The app bar above steps aside while this screen is on top.
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        state.detailOpen = true
+        onDispose { state.detailOpen = false }
+    }
     val fav = state.isFavourite(key)
     val resume = state.progressList.firstOrNull { it.key == key }
     val backdrop = details?.backdrop ?: details?.poster ?: movie.icon
@@ -410,23 +415,29 @@ fun MovieDetailScreen(
     val rating = details?.rating ?: movie.rating
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val landscape = configuration.screenWidthDp > configuration.screenHeightDp
-    val heroHeight = if (landscape) 190.dp else 260.dp
+    // Sideways the screen has about 320dp of height to spend, and the play button and the
+    // favourite control sit under this: a shorter backdrop is what keeps them above the fold.
+    val heroHeight = if (landscape) 170.dp else 260.dp
     val similar = remember(movie.id, state.vod) {
         state.vod.filter { it.categoryId == movie.categoryId && it.id != movie.id }.take(14)
     }
 
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(movie.name, onBack = onBack)
-        if (category.isNotBlank()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Space.l, vertical = Space.xs),
-                horizontalArrangement = Arrangement.spacedBy(Space.s)
-            ) {
-                Pill(text = category, selected = false, onClick = onBack)
+        // One slim row carries what the top used to spend three blocks and a gap on: the back
+        // arrow, the title and the category chip. Home already clears the status bar for the
+        // whole column, so this header must not clear it again, and the backdrop starts
+        // directly under it.
+        ScreenHeader(
+            movie.name,
+            onBack = onBack,
+            topInset = false,
+            compact = landscape,
+            trailing = if (category.isNotBlank()) {
+                { Pill(text = category, selected = false, compact = landscape, onClick = onBack) }
+            } else {
+                null
             }
-        }
+        )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = Space.xxl)
@@ -438,7 +449,7 @@ fun MovieDetailScreen(
                     .height(heroHeight)
             ) {
                 if (backdrop.isNullOrBlank()) {
-                    HeroFallback(movie.name, rating, category, 260)
+                    HeroFallback(movie.name, rating, category, if (landscape) 170 else 260, showText = false)
                 } else {
                     AsyncImage(
                         model = backdrop,
@@ -742,19 +753,24 @@ fun SeriesDetailScreen(
     val seasons = remember(list) { list?.groupBy { it.season }?.toSortedMap() ?: sortedMapOf<Int, List<Episode>>() }
     val current = openSeason
 
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        state.detailOpen = true
+        onDispose { state.detailOpen = false }
+    }
+    val categoryName = state.seriesCats.firstOrNull { it.id == series.categoryId }?.name
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(series.name, onBack = onBack)
-        val categoryName = state.seriesCats.firstOrNull { it.id == series.categoryId }?.name
-        if (!categoryName.isNullOrBlank()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Space.l, vertical = Space.xs),
-                horizontalArrangement = Arrangement.spacedBy(Space.s)
-            ) {
-                Pill(text = categoryName, selected = false, onClick = onBack)
+        // Same slim top as the film screen: back arrow, title and category in one row.
+        ScreenHeader(
+            series.name,
+            onBack = onBack,
+            topInset = false,
+            compact = landscape,
+            trailing = if (!categoryName.isNullOrBlank()) {
+                { Pill(text = categoryName ?: "", selected = false, compact = landscape, onClick = onBack) }
+            } else {
+                null
             }
-        }
+        )
         when {
             failure != null -> ErrorBox(failure, onRetry = { reload = reload + 1 })
             list == null -> LoadingBox(stringResource(R.string.loading_episodes))
@@ -769,7 +785,13 @@ fun SeriesDetailScreen(
                         ) {
                             val backdrop = details?.backdrop ?: details?.poster ?: series.cover
                             if (backdrop.isNullOrBlank()) {
-                                HeroFallback(series.name, details?.rating ?: series.rating, null, if (landscape) 180 else 230)
+                                HeroFallback(
+                                    series.name,
+                                    details?.rating ?: series.rating,
+                                    null,
+                                    if (landscape) 180 else 230,
+                                    showText = false
+                                )
                             } else {
                                 AsyncImage(
                                     model = backdrop,
