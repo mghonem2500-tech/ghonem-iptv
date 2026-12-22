@@ -415,9 +415,11 @@ fun MovieDetailScreen(
     val rating = details?.rating ?: movie.rating
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val landscape = configuration.screenWidthDp > configuration.screenHeightDp
-    // Sideways the screen has about 320dp of height to spend, and the play button and the
-    // favourite control sit under this: a shorter backdrop is what keeps them above the fold.
-    val heroHeight = if (landscape) 170.dp else 260.dp
+    // The artwork is a banner here, not a poster wall: a small poster beside the title, so the
+    // play row and the details start high on the screen. He asked for it obviously smaller.
+    val heroHeight = if (landscape) 104.dp else 140.dp
+    val posterWidth = if (landscape) 60.dp else 78.dp
+    val posterHeight = if (landscape) 88.dp else 114.dp
     val similar = remember(movie.id, state.vod) {
         state.vod.filter { it.categoryId == movie.categoryId && it.id != movie.id }.take(14)
     }
@@ -449,7 +451,7 @@ fun MovieDetailScreen(
                     .height(heroHeight)
             ) {
                 if (backdrop.isNullOrBlank()) {
-                    HeroFallback(movie.name, rating, category, if (landscape) 170 else 260, showText = false)
+                    HeroFallback(movie.name, rating, category, if (landscape) 104 else 140, showText = false)
                 } else {
                     AsyncImage(
                         model = backdrop,
@@ -479,8 +481,8 @@ fun MovieDetailScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .width(92.dp)
-                            .height(138.dp)
+                            .width(posterWidth)
+                            .height(posterHeight)
                             .shadow(10.dp, RoundedCornerShape(Radius.m))
                             .clip(RoundedCornerShape(Radius.m))
                             .background(Palette.SurfaceHigh)
@@ -781,9 +783,9 @@ fun SeriesDetailScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                // Short on purpose: the seasons and then the episodes have to
-                                // fit on the same screen as the top of the series.
-                                .height(if (landscape) 110.dp else 160.dp)
+                                // A banner, not a wall: the seasons and the episodes below it have
+                                // to be usable without scrolling.
+                                .height(if (landscape) 96.dp else 120.dp)
                         ) {
                             val backdrop = details?.backdrop ?: details?.poster ?: series.cover
                             if (backdrop.isNullOrBlank()) {
@@ -791,7 +793,7 @@ fun SeriesDetailScreen(
                                     series.name,
                                     details?.rating ?: series.rating,
                                     null,
-                                    if (landscape) 110 else 160,
+                                    if (landscape) 96 else 120,
                                     showText = false
                                 )
                             } else {

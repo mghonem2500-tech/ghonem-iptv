@@ -746,3 +746,10 @@ shows its loading state).
   lists and the disk cache. `loadCatalogue` no longer sets a section to LOADING when that section
   already has content, so no spinner covers a list that is already there. Section entry still goes
   through `ensureSection`, which only fetches when the section is IDLE or failed empty.
+
+### 1.0.85 second rebuild - the artwork itself comes down
+
+`MovieDetailScreen`: hero 104dp landscape / 140dp portrait (was 170/260), with a 60x88 poster
+beside the title instead of a 92x138 one. `SeriesDetailScreen`: cover 96dp landscape / 120dp
+portrait (was 110/160). The banner keeps the gradient and the monogram fallback, the title, the
+rating and the category chip; everything below it starts that much higher.
